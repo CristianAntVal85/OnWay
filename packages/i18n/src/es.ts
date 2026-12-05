@@ -399,6 +399,19 @@ export const es: Messages = {
       none: 'Sin oferta',
       status: { pending: 'Pendiente', accepted: 'Aceptado', not_selected: 'No seleccionado', withdrawn: 'Retirada', removed: 'Quitado de la misión' },
     },
+    offer: {
+      title: 'Voluntariado',
+      privacy:
+        'Si te ofreces, en las listas se verá solo tu alias. En tu ficha, el coordinador verá tu nombre y tus habilidades y, mientras tu oferta esté pendiente o aceptada, tu teléfono y tu correo.',
+      profileIncomplete: 'Para ofrecerte como voluntario, completa tu perfil.',
+      goToProfile: 'Ir a Mi perfil',
+      offer: 'Me ofrezco como voluntario',
+      offering: 'Enviando tu oferta…',
+      offered: 'Te has ofrecido como voluntario. El coordinador decidirá.',
+      withdraw: 'Retirar mi oferta',
+      withdrawing: 'Retirando tu oferta…',
+      withdrawn: 'Has retirado tu oferta. Puedes volver a ofrecerte mientras la misión esté activa.',
+    },
     detail: {
       back: 'Volver a Mis misiones',
       readOnly: 'Estás viendo esta misión en solo lectura.',

@@ -399,6 +399,19 @@ export const fr: Messages = {
       none: 'Aucune offre',
       status: { pending: 'En attente', accepted: 'Acceptée', not_selected: 'Non retenue', withdrawn: 'Retirée', removed: 'Retiré de la mission' },
     },
+    offer: {
+      title: 'Volontariat',
+      privacy:
+        'Si vous vous proposez, seul votre alias apparaîtra dans les listes. Dans votre fiche, le coordinateur verra votre nom et vos compétences et, tant que votre offre est en attente ou acceptée, votre téléphone et votre e-mail.',
+      profileIncomplete: 'Pour vous proposer comme volontaire, complétez votre profil.',
+      goToProfile: 'Aller à Mon profil',
+      offer: 'Je me propose comme volontaire',
+      offering: 'Envoi de votre offre…',
+      offered: 'Vous vous êtes proposé comme volontaire. Le coordinateur décidera.',
+      withdraw: 'Retirer mon offre',
+      withdrawing: 'Retrait de votre offre…',
+      withdrawn: 'Vous avez retiré votre offre. Vous pouvez vous proposer à nouveau tant que la mission est active.',
+    },
     detail: {
       back: 'Retour à Mes missions',
       readOnly: 'Vous consultez cette mission en lecture seule.',

@@ -333,8 +333,9 @@ test('the rescuer sees the active mission in read only, with its points and no r
   await expect(page.getByRole('region', { name: es.myMissions.detail.environmentTitle, exact: true })).toBeVisible();
   await expect(mapRegion(page)).toBeVisible();
   await expect(mapRegion(page).getByText(es.map.cursor.hintNoElevation)).toBeVisible();
-  // Ningún control de escritura ni de oferta (la oferta llega en H6).
-  await expect(main(page).getByRole('button', { name: /Activar|Cerrar misión|Reabrir|Duplicar|Editar|Añadir|Borrar|Guardar|ofrezco|voluntari/i })).toHaveCount(0);
+  // Ningún control de escritura del personal; solo ofrecerse (RF-605, H6), que se prueba en `h6-voluntariado-demo.spec.ts`.
+  await expect(main(page).getByRole('button', { name: /Activar|Cerrar misión|Reabrir|Duplicar|Editar|Añadir|Borrar|Guardar/i })).toHaveCount(0);
+  await expect(main(page).getByRole('button', { name: es.myMissions.offer.offer })).toBeVisible();
   await expect(main(page).getByRole('textbox')).toHaveCount(0);
   await expectNoHorizontalOverflow(page);
 

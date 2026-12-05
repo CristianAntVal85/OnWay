@@ -335,6 +335,18 @@ export interface Messages {
     empty: { active: string; closed: string };
     coordinatorNeutral: string;
     participation: { label: string; none: string; status: Record<'pending' | 'accepted' | 'not_selected' | 'withdrawn' | 'removed', string> };
+    offer: {
+      title: string;
+      privacy: string;
+      profileIncomplete: string;
+      goToProfile: string;
+      offer: string;
+      offering: string;
+      offered: string;
+      withdraw: string;
+      withdrawing: string;
+      withdrawn: string;
+    };
     detail: { back: string; readOnly: string; routesTitle: string; noRoutes: string; environmentTitle: string; pointsTitle: string };
     routes: {
       intro: string;
