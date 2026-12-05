@@ -121,6 +121,35 @@ export class Fixtures {
     await this.query(`INSERT INTO team_members (team_id, user_id, organization_id) VALUES ($1, $2, $3)`, [teamId, member.userId, member.orgId]);
   }
 
+  /**
+   * A participation made as `onway_owner`, reached the way the life cycle allows (doc 02 §5; the guard checks each step): an offer is
+   * born Pendiente in an active mission; Aceptado comes from the coordinator (or a team, with `viaTeamId`); the rest from there.
+   */
+  async participation(
+    missionId: string,
+    member: Member,
+    status: 'pending' | 'accepted' | 'not_selected' | 'withdrawn' | 'removed',
+    decidedBy: string,
+    options: { viaTeamId?: string; offeredAt?: string } = {},
+  ): Promise<string> {
+    if (status === 'accepted' || status === 'removed') {
+      const origin = options.viaTeamId ? 'team' : 'coordinator';
+      const [row] = await this.query<{ id: string }>(
+        `INSERT INTO participations (organization_id, mission_id, user_id, status, origin, via_team_id, decided_by, decided_at) VALUES ($1, $2, $3, 'accepted', $4, $5, $6, now()) RETURNING id`,
+        [member.orgId, missionId, member.userId, origin, options.viaTeamId ?? null, decidedBy],
+      );
+      if (status === 'removed') await this.query(`UPDATE participations SET status = 'removed' WHERE id = $1`, [row!.id]);
+      return row!.id;
+    }
+    const [row] = await this.query<{ id: string }>(
+      `INSERT INTO participations (organization_id, mission_id, user_id, status, origin, offered_at) VALUES ($1, $2, $3, 'pending', 'volunteer', COALESCE($4::timestamptz, now())) RETURNING id`,
+      [member.orgId, missionId, member.userId, options.offeredAt ?? null],
+    );
+    if (status === 'withdrawn') await this.query(`UPDATE participations SET status = 'withdrawn' WHERE id = $1`, [row!.id]);
+    if (status === 'not_selected') await this.query(`UPDATE participations SET status = 'not_selected', decided_by = $2, decided_at = now() WHERE id = $1`, [row!.id, decidedBy]);
+    return row!.id;
+  }
+
   /** An organization with one admin, one coordinator, one rescuer and a team holding the rescuer. */
   async fullOrganization(name: string) {
     const orgId = await this.organization(name);

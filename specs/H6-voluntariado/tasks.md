@@ -31,7 +31,7 @@ Plan: `specs/H6-voluntariado/plan.md`. Las tareas van en orden de dependencia, c
   - **Comprobación:** `pnpm --filter @onway/api test:db participations-policy`.
   - **Hecho cuando:** cada invariante de la lista tiene al menos un caso que pasa y otro que falla, contra PostGIS real.
 
-- [ ] **T3. Ofrecerse y retirar la oferta.** Cubre RF-605, INV-09, INV-12, INV-20, RN-15 y S-01. Operaciones `offerToMission` y `withdrawOffer`, y `CURRENT_MILESTONE = 'H6'`.
+- [x] **T3. Ofrecerse y retirar la oferta.** Cubre RF-605, INV-09, INV-12, INV-20, RN-15 y S-01. Operaciones `offerToMission` y `withdrawOffer`, y `CURRENT_MILESTONE = 'H6'`.
   - **Qué se hace:** `MyMissionsService.offer` y `withdraw`, con el orden y los errores del plan §3, la línea de historial de cada paso y los dos métodos del controlador.
   - **Pruebas:**
     - ofrecerse y retirar, y volver a ofrecerse tras retirar;

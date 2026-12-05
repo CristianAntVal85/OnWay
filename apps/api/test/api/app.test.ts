@@ -101,7 +101,24 @@ const TEAMS_OPERATIONS = ['listTeams', 'createTeam', 'getTeam', 'updateTeam', 'a
 const TEAMS_BUILT: string[] = ['listTeams', 'createTeam', 'getTeam', 'updateTeam', 'addTeamMembers', 'removeTeamMember', 'listRescuers'];
 const BUILT_IN_H5 = [...ACCESS_BUILT, ...PROFILE_BUILT, ...SKILLS_BUILT, ...USERS_BUILT, ...TEAMS_BUILT];
 
-const MOUNTED_IDS = [...BUILT, ...BUILT_IN_H5];
+/**
+ * The 9 operations of H6-voluntariado, the first of the two parts of H6 (doc 07, 2026-12-05). They keep `x-milestone: H6`; each task
+ * appends the ids it mounts: T3 offering and withdrawing, T4 the staff's reads, T5 the staff's writes.
+ */
+const VOLUNTEERING_OPERATIONS = [
+  'offerToMission',
+  'withdrawOffer',
+  'listParticipations',
+  'getParticipationCard',
+  'listAttendanceCandidates',
+  'bulkParticipations',
+  'addParticipants',
+  'addMissionTeams',
+  'removeMissionTeam',
+];
+const VOLUNTEERING_BUILT: string[] = ['offerToMission', 'withdrawOffer']; // T3
+
+const MOUNTED_IDS = [...BUILT, ...BUILT_IN_H5, ...VOLUNTEERING_BUILT];
 const routeOf = (e: { method: string; path: string }) => `${e.method} /api/v1${nestPath(e.path)}`;
 
 let real: TestApp;
@@ -151,7 +168,10 @@ describe('routes come from the registry (AC-02, rule 7)', () => {
     expect(USERS_BUILT.filter((id) => !USERS_OPERATIONS.includes(id))).toEqual([]);
     expect(TEAMS_OPERATIONS.filter((id) => !ofH5.includes(id))).toEqual([]);
     expect(TEAMS_BUILT.filter((id) => !TEAMS_OPERATIONS.includes(id))).toEqual([]);
-    expect(MOUNTED_IDS).toHaveLength(53 + ACCESS_BUILT.length + PROFILE_BUILT.length + SKILLS_BUILT.length + USERS_BUILT.length + TEAMS_BUILT.length);
+    const ofH6 = ENDPOINTS.filter((e) => e.milestone === 'H6').map((e) => e.id);
+    expect(VOLUNTEERING_OPERATIONS.filter((id) => !ofH6.includes(id))).toEqual([]);
+    expect(VOLUNTEERING_BUILT.filter((id) => !VOLUNTEERING_OPERATIONS.includes(id))).toEqual([]);
+    expect(MOUNTED_IDS).toHaveLength(53 + BUILT_IN_H5.length + VOLUNTEERING_BUILT.length);
     expect(new Set(MOUNTED_IDS).size).toBe(MOUNTED_IDS.length);
   });
 
@@ -161,7 +181,7 @@ describe('routes come from the registry (AC-02, rule 7)', () => {
     expect(mountedRoutes(real.app)).toEqual(expected.sort());
   });
 
-  it('mounts nothing of H5 beyond the access, profile, skills, users and teams scopes, nor of a later milestone, test controllers included', () => {
+  it('mounts nothing of H5 or H6 beyond their scopes (H6-privacidad included), nor of a later milestone, test controllers included', () => {
     const outside = ENDPOINTS.filter(
       (e) =>
         MILESTONES.indexOf(e.milestone) >= MILESTONES.indexOf('H5') &&
@@ -169,10 +189,12 @@ describe('routes come from the registry (AC-02, rule 7)', () => {
         !PROFILE_OPERATIONS.includes(e.id) &&
         !SKILLS_OPERATIONS.includes(e.id) &&
         !USERS_OPERATIONS.includes(e.id) &&
-        !TEAMS_OPERATIONS.includes(e.id),
+        !TEAMS_OPERATIONS.includes(e.id) &&
+        !VOLUNTEERING_OPERATIONS.includes(e.id),
     );
     expect(outside.filter((e) => e.milestone === 'H5')).toHaveLength(0);
-    expect(outside).toHaveLength(18);
+    expect(outside.filter((e) => e.milestone === 'H6')).toHaveLength(7); // H6-privacidad
+    expect(outside).toHaveLength(9);
     const mounted = new Set([...mountedRoutes(real.app), ...mountedRoutes(stubbed.app)]);
     expect(outside.map(routeOf).filter((route) => mounted.has(route))).toEqual([]);
   });
@@ -182,11 +204,11 @@ describe('routes come from the registry (AC-02, rule 7)', () => {
     const { Operation } = await import('../../src/common/operation.js');
     expect(() => {
       class Later {
-        listParticipations() {}
+        listNearRoutes() {}
       }
       Controller()(Later);
-      Operation('listParticipations')(Later.prototype, 'listParticipations', Object.getOwnPropertyDescriptor(Later.prototype, 'listParticipations')!);
-    }).toThrow(/belongs to H6, but the milestone in progress is H5/);
+      Operation('listNearRoutes')(Later.prototype, 'listNearRoutes', Object.getOwnPropertyDescriptor(Later.prototype, 'listNearRoutes')!);
+    }).toThrow(/belongs to H8, but the milestone in progress is H6/);
     expect(() => Operation('doesNotExist' as never)).toThrow(/not in the ENDPOINTS registry/);
   });
 

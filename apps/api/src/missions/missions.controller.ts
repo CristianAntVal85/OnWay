@@ -100,7 +100,7 @@ export class MissionsController {
   }
 }
 
-/** The rescuer's read-only views of missions (RF-601, RF-602). They are separate on purpose: other response types, other role (doc 06 §6). */
+/** The rescuer's views of missions (RF-601, RF-602) and their only writes, offering and withdrawing (RF-605). They are separate on purpose: other response types, other role (doc 06 §6). */
 @Controller()
 export class MyMissionsController {
   constructor(@Inject(MyMissionsService) private readonly missions: MyMissionsService) {}
@@ -113,5 +113,15 @@ export class MyMissionsController {
   @Operation('getMyMission')
   get(@Input() input: OperationInput, @Req() request: OnwayRequest): Promise<OperationOutput<'getMyMission'>> {
     return this.missions.get(request.principal!, (input.params as MissionParams).missionId);
+  }
+
+  @Operation('offerToMission')
+  offer(@Input() input: OperationInput, @Req() request: OnwayRequest): Promise<OperationOutput<'offerToMission'>> {
+    return this.missions.offer(request.principal!, (input.params as MissionParams).missionId);
+  }
+
+  @Operation('withdrawOffer')
+  withdraw(@Input() input: OperationInput, @Req() request: OnwayRequest): Promise<OperationOutput<'withdrawOffer'>> {
+    return this.missions.withdraw(request.principal!, (input.params as MissionParams).missionId);
   }
 }
