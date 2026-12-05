@@ -5,12 +5,13 @@ Memoria entre sesiones. **Máximo 30 líneas, una idea por línea.** Lo que ya n
 Última actualización: 2026-12-05
 
 ## Dónde estamos
-- En `main`: MVP (H0 a H4), `H5-acceso`, `UI-rediseno`, issues #17 y #18, `UI-simplificacion`, nombre de las rutas y desvincular, pintar ruta y continuar a mano, tres ajustes de interfaz (PR #31), `H5-perfil` y `H5-habilidades` (PR #32 y #33), `H5-usuarios` (migración 0014) y `H5-equipos` (PR #35, migración 0015): H5 completo.
-- `H6-voluntariado` (H6 partido en dos, D-35 alias en las listas) construido en `hito/H6-voluntariado` en 10 tareas, sin migración: 9 operaciones, 90 montadas; validado el 2026-12-05 por los cuatro revisores sin hallazgos altos ni medios; pull request abierta (`specs/H6-voluntariado/`).
-- El CI de GitHub Actions no arranca por la facturación de la cuenta: la verificación completa se hace en local.
+- En `main`: MVP (H0 a H4), `H5-acceso`, `UI-rediseno`, issues #17 y #18, `UI-simplificacion`, nombre de las rutas y desvincular, pintar ruta y continuar a mano, tres ajustes de interfaz (PR #31), `H5-perfil` y `H5-habilidades` (PR #32 y #33), `H5-usuarios` (migración 0014), `H5-equipos` (PR #35, migración 0015; H5 completo) y `H6-voluntariado` (PR #36, a03e1f6).
+- `H6-voluntariado` (H6 partido en dos, D-35 alias en las listas): 9 operaciones, 90 montadas, sin migración; validado por los cuatro revisores y sus bajos corregidos antes de fusionar (2026-12-05, `specs/H6-voluntariado/`).
+- El CI de GitHub Actions vuelve a arrancar (PR #36): todo verde salvo `dependency audit`, que falla por un aviso nuevo de `fast-xml-parser` 5.11.2 (`packages/geo`; moderado, ReDoS; corregido en 5.12.1). No es de H6: falla igual en `main`.
 
 ## Siguiente paso
-- Fusionar la pull request de `H6-voluntariado` y `docker compose up --build` en la pila `onway`.
+- `docker compose up --build --wait -d` en la pila `onway` (sirve la web anterior a H6).
+- `/feature` subir `fast-xml-parser` a >= 5.12.1 en `packages/geo` (pruebas de GPX de `@onway/geo`) para que `dependency audit` vuelva a verde.
 - Después: la issue B-07 (alias en las listas ya construidas) y `/sdd-plan H6-privacidad` (7 operaciones: historial, registro de accesos, exportar y borrar mis datos, `readUserSensitive`, `listAuditLog`).
 
 ## Pendiente del usuario
