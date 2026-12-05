@@ -1118,5 +1118,107 @@ export interface Messages {
     compareTitle: string;
     again: string;
   };
+  volunteers: {
+    title: string;
+    back: string;
+    refresh: string;
+    refreshing: string;
+    tabsLabel: string;
+    tabs: {
+      pending: string;
+      accepted: string;
+      not_selected: string;
+    };
+    filters: {
+      searchLabel: string;
+      searchSubmit: string;
+      team: string;
+      locality: string;
+      allTeams: string;
+      allLocalities: string;
+      clear: string;
+    };
+    summary: string;
+    empty: {
+      pending: string;
+      accepted: string;
+      not_selected: string;
+      planning: string;
+      filtered: string;
+    };
+    list: {
+      label: string;
+      noTeam: string;
+      team: string;
+      select: string;
+      open: string;
+      offeredAt: string;
+      decidedAt: string;
+      origin: {
+        volunteer: string;
+        team: string;
+        coordinator: string;
+      };
+    };
+    selection: {
+      page: string;
+      count: string;
+      pageSelected: string;
+      selectAll: string;
+      allSelected: string;
+      none: string;
+    };
+    actions: {
+      label: string;
+      accept: string;
+      reject: string;
+      reconsider: string;
+      remove: string;
+      working: string;
+    };
+    result: {
+      accept: string;
+      reject: string;
+      reconsider: string;
+      remove: string;
+      skipped: string;
+      stale: string;
+      undo: string;
+      undone: string;
+    };
+    remove: {
+      title: string;
+      description: string;
+      noUndo: string;
+      confirm: string;
+      preparing: string;
+      cancel: string;
+    };
+    readOnlyClosed: string;
+    readOnlyRole: string;
+    card: {
+      title: string;
+      close: string;
+      loading: string;
+      gone: string;
+      alias: string;
+      teams: string;
+      status: string;
+      origin: string;
+      offeredAt: string;
+      skills: string;
+      noSkills: string;
+      contact: string;
+      phone: string;
+      email: string;
+      noContact: string;
+      footer: string;
+      accept: string;
+      reject: string;
+      working: string;
+      accepted: string;
+      rejected: string;
+    };
+  };
   errors: Record<ErrorCode, string>;
 }

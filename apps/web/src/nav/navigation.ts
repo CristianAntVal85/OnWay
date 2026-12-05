@@ -3,12 +3,15 @@
 import type { MemberRole } from '@onway/contracts';
 import type { IconName } from '../components/icon';
 
-export type RouteId = 'home' | 'missions' | 'createMission' | 'routes' | 'createRoute' | 'generateRoutes' | 'teams' | 'admin' | 'profile' | 'account' | 'weather';
+export type RouteId = 'home' | 'missions' | 'missionVolunteers' | 'createMission' | 'routes' | 'createRoute' | 'generateRoutes' | 'teams' | 'admin' | 'profile' | 'account' | 'weather';
 
 export type NextStep = 'home' | 'complete-profile' | 'awaiting-approval';
 
 /** Dirección del detalle de una misión. */
 export const missionPath = (missionId: string) => `${'/missions'}/${missionId}`;
+
+/** Dirección de la bandeja de voluntarios de una misión (H6-voluntariado, D-V9). */
+export const volunteersPath = (missionId: string) => `${'/missions'}/${missionId}/volunteers`;
 
 /** Dirección de la vista de detalle del tiempo (issue #18): con `mission` para el objetivo de una misión; sin ella, la ubicación del dispositivo. */
 export const weatherPath = (missionId?: string | null) => (missionId ? `${'/weather'}?mission=${encodeURIComponent(missionId)}` : '/weather');
@@ -27,6 +30,7 @@ export const PATHS = {
   waiting: '/waiting',
   home: '/home',
   missions: '/missions',
+  missionVolunteers: '/missions/:missionId/volunteers',
   createMission: '/missions/new',
   routes: '/routes',
   createRoute: '/routes/draw',
@@ -48,6 +52,7 @@ const EVERYONE: readonly MemberRole[] = ['admin', 'coordinator', 'rescuer'];
 export const ROUTE_ROLES: Readonly<Record<RouteId, readonly MemberRole[]>> = {
   home: STAFF,
   missions: EVERYONE,
+  missionVolunteers: STAFF,
   createMission: MISSION_WRITERS,
   routes: STAFF,
   createRoute: MISSION_WRITERS,
