@@ -28,7 +28,12 @@ export interface MemberOptions {
   /** Gives the account a real Argon2id hash of this password so it can log in. */
   password?: string;
   profile?: 'incomplete' | 'complete';
+  /** Sets `memberships.alias` (as `set_member_alias` would): a given one, or `true` for a random one of letters only. */
+  alias?: string | true;
 }
+
+/** A random alias that fits the `memberships.alias` check (lowercase letters only). */
+const randomAlias = () => Array.from(randomBytes(10), (byte) => String.fromCharCode(97 + (byte % 26))).join('');
 
 export class Fixtures {
   private readonly pool: pg.Pool;
@@ -62,7 +67,14 @@ export class Fixtures {
       `Fictitious ${role}`,
       accountStatus,
     ]);
-    await this.query(`INSERT INTO memberships (organization_id, user_id, role, status) VALUES ($1, $2, $3, $4)`, [orgId, user!.id, role, accountStatus === 'active' ? 'active' : 'disabled']);
+    const alias = options.alias === true ? randomAlias() : (options.alias ?? null);
+    await this.query(`INSERT INTO memberships (organization_id, user_id, role, status, alias) VALUES ($1, $2, $3, $4, $5)`, [
+      orgId,
+      user!.id,
+      role,
+      accountStatus === 'active' ? 'active' : 'disabled',
+      alias,
+    ]);
     if (role === 'rescuer') {
       const complete = options.profile === 'complete';
       await this.query(`INSERT INTO rescuer_profiles (organization_id, user_id, full_name, status, completed_at) VALUES ($1, $2, 'Fictitious Rescuer', $3, ${complete ? 'now()' : 'NULL'})`, [
@@ -107,6 +119,35 @@ export class Fixtures {
 
   async addToTeam(teamId: string, member: Member): Promise<void> {
     await this.query(`INSERT INTO team_members (team_id, user_id, organization_id) VALUES ($1, $2, $3)`, [teamId, member.userId, member.orgId]);
+  }
+
+  /**
+   * A participation made as `onway_owner`, reached the way the life cycle allows (doc 02 §5; the guard checks each step): an offer is
+   * born Pendiente in an active mission; Aceptado comes from the coordinator (or a team, with `viaTeamId`); the rest from there.
+   */
+  async participation(
+    missionId: string,
+    member: Member,
+    status: 'pending' | 'accepted' | 'not_selected' | 'withdrawn' | 'removed',
+    decidedBy: string,
+    options: { viaTeamId?: string; offeredAt?: string } = {},
+  ): Promise<string> {
+    if (status === 'accepted' || status === 'removed') {
+      const origin = options.viaTeamId ? 'team' : 'coordinator';
+      const [row] = await this.query<{ id: string }>(
+        `INSERT INTO participations (organization_id, mission_id, user_id, status, origin, via_team_id, decided_by, decided_at) VALUES ($1, $2, $3, 'accepted', $4, $5, $6, now()) RETURNING id`,
+        [member.orgId, missionId, member.userId, origin, options.viaTeamId ?? null, decidedBy],
+      );
+      if (status === 'removed') await this.query(`UPDATE participations SET status = 'removed' WHERE id = $1`, [row!.id]);
+      return row!.id;
+    }
+    const [row] = await this.query<{ id: string }>(
+      `INSERT INTO participations (organization_id, mission_id, user_id, status, origin, offered_at) VALUES ($1, $2, $3, 'pending', 'volunteer', COALESCE($4::timestamptz, now())) RETURNING id`,
+      [member.orgId, missionId, member.userId, options.offeredAt ?? null],
+    );
+    if (status === 'withdrawn') await this.query(`UPDATE participations SET status = 'withdrawn' WHERE id = $1`, [row!.id]);
+    if (status === 'not_selected') await this.query(`UPDATE participations SET status = 'not_selected', decided_by = $2, decided_at = now() WHERE id = $1`, [row!.id, decidedBy]);
+    return row!.id;
   }
 
   /** An organization with one admin, one coordinator, one rescuer and a team holding the rescuer. */

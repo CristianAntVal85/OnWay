@@ -503,7 +503,7 @@ describe('rescatista: detalle en solo lectura (RF-602)', () => {
     expect(screen.queryByText(M.coordinatorNeutral)).toBeNull();
   });
 
-  it('muestra puntos, mapa y el tiempo del objetivo, sin rutas, sin altitud en las coordenadas y sin ninguna escritura', async () => {
+  it('muestra puntos, mapa y el tiempo del objetivo, sin rutas, sin altitud en las coordenadas y sin escrituras del personal', async () => {
     mockGeolocation('granted');
     const { calls } = setup(`/missions/${MISSION_ID}`, detailHandlers(), { user: complete() });
     expect(await screen.findByRole('heading', { level: 1, name: 'Simulacro ficticio · Valle de Ordesa' })).toBeTruthy();
@@ -538,14 +538,14 @@ describe('rescatista: detalle en solo lectura (RF-602)', () => {
     expect(env[0]!.query.get('lat')).toBeNull();
     expect(screen.queryByRole('button', { name: E.backToDevice })).toBeNull();
 
-    // Sin rutas ni oferta ni escritura
+    // Sin rutas ni escritura del personal; ofrecerse sí (H6, se prueba en my-mission-offer.test.tsx)
     expect(await screen.findByText(M.detail.noRoutes)).toBeTruthy();
     const names = screen.queryAllByRole('button').map((b) => b.getAttribute('aria-label') ?? b.textContent ?? '');
-    expect(names.filter((n) => /ofrezc|ofrec|offre|Editar|Borrar|Añadir|Guardar|Activar|Cerrar|Reabrir|Duplicar/i.test(n))).toEqual([]);
+    expect(names.filter((n) => /Editar|Borrar|Añadir|Guardar|Activar|Cerrar|Reabrir|Duplicar/i.test(n))).toEqual([]);
     expect(screen.getByRole('main').querySelectorAll('input, textarea, select')).toHaveLength(0);
   });
 
-  it('muestra el estado de mi oferta cuando existe, sin permitir cambiarla', async () => {
+  it('muestra el estado de mi oferta aceptada, sin permitir cambiarla (la decisión es del coordinador)', async () => {
     mockGeolocation('none');
     setup(
       `/missions/${MISSION_ID}`,

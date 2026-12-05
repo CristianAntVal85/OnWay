@@ -302,13 +302,18 @@ test('error: forma única', () => {
 
 test('ejemplos de respuesta válidos para los listados clave', () => {
   const t = { id: U(5), name: 'Rescate Huesca', locality: 'Huesca' };
-  const item = { id: U(1), userId: U(2), displayName: 'Ana', teams: [t], status: 'pending', origin: 'volunteer', offeredAt: '2026-10-29T10:00:00Z', decidedAt: null };
+  const item = { id: U(1), userId: U(2), alias: 'anagarlop ALC', teams: [t], status: 'pending', origin: 'volunteer', offeredAt: '2026-10-29T10:00:00Z', decidedAt: null };
   ok(C.ParticipationsPage, { items: [item], page: 1, pageSize: 25, total: 1, counts: { pending: 1, accepted: 0, notSelected: 0 } });
-  bad(C.ParticipationListItem, { ...item, phone: '600' });
-  bad(C.ParticipationListItem, { ...item, email: 'a@b.c' });
-  ok(C.VolunteerCard, { participation: item, skills: [], contact: { phone: '600111222', email: 'ana@x.org' } });
-  ok(C.VolunteerCard, { participation: item, skills: [], contact: null });
-  bad(C.VolunteerCard, { participation: item, skills: [], contact: null, document: '123' });
+  // D-V2: en las listas, el alias y nunca el nombre ni el contacto
+  for (const extra of [{ phone: '600' }, { email: 'a@b.c' }, { displayName: 'Ana' }, { fullName: 'Ana García' }]) {
+    bad(C.ParticipationListItem, { ...item, ...extra });
+    bad(C.AttendanceCandidate, { participationId: U(1), alias: 'anagarlop ALC', teams: [], ...extra });
+  }
+  ok(C.AttendanceCandidate, { participationId: U(1), alias: 'anagarlop ALC', teams: [t] });
+  ok(C.VolunteerCard, { participation: item, fullName: 'Ana García López', skills: [], contact: { phone: '600111222', email: 'ana@x.org' } });
+  ok(C.VolunteerCard, { participation: item, fullName: 'Ana García López', skills: [], contact: null });
+  bad(C.VolunteerCard, { participation: item, skills: [], contact: null });
+  bad(C.VolunteerCard, { participation: item, fullName: 'Ana', skills: [], contact: null, document: '123' });
   const sin = { ...item, teams: [] };
   ok(C.ParticipationListItem, sin);
 });

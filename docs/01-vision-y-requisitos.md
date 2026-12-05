@@ -1,6 +1,6 @@
 # OnWay — Documento 01: Visión, alcance y requisitos funcionales
 
-Versión: 1.11 (borrador) · Fecha: 2026-11-22 · Estado: pendiente de revisión por el propietario del producto
+Versión: 1.12 (borrador) · Fecha: 2026-12-05 · Estado: pendiente de revisión por el propietario del producto
 
 Los elementos marcados como *(propuesto)* los ha añadido el arquitecto como consecuencia de tus decisiones y están pendientes de confirmar. El resto sale directamente de lo que has definido. El nombre del producto es **OnWay** (antes OnCourse).
 
@@ -52,7 +52,7 @@ OnWay es una aplicación para equipos de rescate en montaña. Un coordinador def
 | D-19 | **La misión fija una versión concreta de cada ruta.** Si aparece una versión nueva validada, la misión lo indica y el coordinador decide si actualiza | Nada cambia bajo los pies de un equipo que ya salió | *(propuesto)* |
 | D-20 | **Proyecto didáctico para portfolio.** Sin ánimo comercial y sin usuarios reales | Planes gratuitos no comerciales de proveedores. Datos de demostración ficticios. Despliegue de bajo coste (hasta 20 €/mes). Se resuelven Q-07 y Q-19 | Confirmada |
 | D-21 | **Entrega en dos fases.** La primera entrega de v1 incluye todo salvo la búsqueda de rutas por punto y la adaptación del tramo final, que van en la segunda entrega | El alcance de la primera entrega se reduce. El modelo de datos soporta ambas desde el inicio | Confirmada |
-| D-22 | **La lista de voluntarios muestra solo nombre, equipo (si pertenece a alguno) y la localidad del equipo o agrupación de procedencia**, no la del rescatista | Los equipos tienen localidad. Un rescatista sin equipo no muestra localidad | Confirmada |
+| D-22 | **La lista de voluntarios muestra solo el alias (D-35), el equipo (si pertenece a alguno) y la localidad del equipo o agrupación de procedencia**, no la del rescatista | Los equipos tienen localidad. Un rescatista sin equipo no muestra localidad. Hasta 2026-12-05 decía «nombre» | Confirmada |
 | D-23 | **Alta de rescatista con formulario de datos personales:** nombre completo, documento de identidad, dirección completa, teléfono y correo, cursos y habilidades. **Se guarda el historial de misiones** en que ha participado | Entidad de perfil con datos sensibles. Historial derivado de las participaciones confirmadas | Confirmada |
 | D-24 | **Los datos sensibles (documento de identidad y dirección) solo los ve el propio rescatista y el administrador de organización**, y nunca aparecen en listas. El coordinador ve nombre, equipo, localidad del equipo, cursos y habilidades, y los datos de contacto (D-28), pero no el historial de misiones | Respuesta a Q-24 | Confirmada |
 | D-25 | **El rescatista se registra él mismo y un administrador de organización aprueba la cuenta** y le asigna el rol. Hasta entonces solo ve una pantalla de espera | Estado de cuenta *Pendiente de aprobación*. Vista de administración con solicitudes en bloque. Un código de invitación de la organización asocia el registro a su organización *(propuesto)*. El rol de coordinador solo lo concede el administrador | Confirmada (código de invitación *propuesto*) |
@@ -64,6 +64,7 @@ OnWay es una aplicación para equipos de rescate en montaña. Un coordinador def
 | D-31 | **El producto se llama OnWay** | Sustituye a OnCourse en todos los documentos y bocetos | Confirmada |
 | D-32 | **Stack y despliegue:** TypeScript, NestJS, React + Vite, PostgreSQL con PostGIS, servidor único de 8 GB con techo de 20 €/mes | Detalle y alternativas descartadas en el documento 04 | Confirmada |
 | D-33 | **Construcción por hitos pequeños (H0–H9), con el MVP en H0–H4.** Cada hito termina en algo que se puede demostrar | Documento 07. La biblioteca de rutas (H2) va antes del motor (H3) para aislar el mayor riesgo. El despliegue va al final de la primera entrega | Propuesta |
+| D-35 | **El alias sustituye al nombre en cualquier lista, para todo el mundo** (Q-36). El nombre real solo lo ven la propia persona, el administrador y el coordinador en la ficha individual de un voluntario, que ya le da su teléfono y su correo (INV-28) | Minimización de datos personales (regla 3, RGPD). El alias es único en la organización y fijo. Nace con las listas de `H6-voluntariado` (bandeja de voluntarios, «¿Quién participó?», selector de rescatistas de la misión); las listas construidas antes (miembros de equipo, responsable en la lista de misiones, historial de la misión, «validado por») pasan a alias en una issue aparte (backlog B-02) | Confirmada (2026-12-05) |
 | D-34 | **Un rescatista ve el nombre y la localidad de su equipo y de los demás equipos de su organización** (por ejemplo, el equipo asignado a cada ruta de una misión). Sigue sin ver quién es miembro de cada uno | Para saber qué equipo sigue cada ruta aunque no sea el suyo. La lectura de `teams` hoy solo deja ver los propios; se amplía en H5 (backlog B-01) | Confirmada (2026-11-02), construcción en H5 |
 
 ## 3. Usuarios y roles
@@ -358,17 +359,17 @@ Formato: ID, descripción, criterios de aceptación. Prioridad MoSCoW entre par�
 **RF-802 (Must) Asignar equipos a una misión**, desde el detalle de la misión (RF-205).
 - Los miembros del equipo quedan como participantes *Aceptados* *(propuesto)*.
 
-**RF-803 (Must) Gestionar voluntarios y participantes de una misión.** Lista con una **casilla de selección a la izquierda** y, a la derecha, los datos del rescatista: **nombre, equipo (si pertenece a alguno) y localidad del equipo**, más el estado y la fecha de la oferta (D-22).
+**RF-803 (Must) Gestionar voluntarios y participantes de una misión.** Lista con una **casilla de selección a la izquierda** y, a la derecha, los datos del rescatista: **alias (D-35), equipo (si pertenece a alguno) y localidad del equipo**, más el estado y la fecha de la oferta (D-22).
 - Un rescatista sin equipo aparece sin localidad.
 - Si pertenece a varios equipos, se muestran todos con su localidad.
 - Seleccionar todos, ninguno o los de la página, y "seleccionar los N resultados" cuando hay varias páginas, como en el correo electrónico.
 - Acciones en bloque sobre lo seleccionado: aceptar, rechazar y quitar.
 - Contador de seleccionados y barra de acciones que aparece al seleccionar.
-- Filtros por estado (pendientes, aceptados, no seleccionados), equipo y localidad, y búsqueda por nombre.
+- Filtros por estado (pendientes, aceptados, no seleccionados), equipo y localidad, y búsqueda por alias.
 - Las acciones destructivas en bloque piden confirmación y ofrecen deshacer *(propuesto)*.
 - Un rescatista no puede aceptarse a sí mismo (RN-15).
 - La lista no muestra datos personales más allá de los indicados (RN-21).
-- Al pulsar sobre un voluntario se abre su ficha (RF-808): equipo y localidad, cursos y habilidades con acceso a su certificado, teléfono y correo. Sin documento de identidad ni dirección, y sin historial de misiones (D-24, D-28).
+- Al pulsar sobre un voluntario se abre su ficha (RF-808): nombre real (D-35), equipo y localidad, cursos y habilidades con acceso a su certificado, teléfono y correo. Sin documento de identidad ni dirección, y sin historial de misiones (D-24, D-28).
 
 **RF-804 (Should) Añadir rescatistas directamente** a una misión por el coordinador. Entran como *Aceptados*.
 
@@ -432,7 +433,7 @@ Offline (v2), campo a través (v2), seguimiento en vivo (v3+), notificaciones (v
 - **RN-18** El documento de identidad y la dirección de un rescatista solo los ven él mismo y el administrador de organización (D-24).
 - **RN-19** El historial de misiones de un rescatista se genera a partir de las participaciones **confirmadas al cerrar la misión** y no se edita a mano. Un aceptado desmarcado no cuenta (D-27).
 - **RN-20** Un rescatista no puede ofrecerse a una misión si su perfil no está completo *(propuesto)*.
-- **RN-21** La lista de voluntarios solo muestra nombre, equipo y localidad del equipo. Ningún otro dato personal sale en listados. La ficha de un voluntario es una consulta individual, no un listado.
+- **RN-21** La lista de voluntarios solo muestra alias (D-35), equipo y localidad del equipo. Ningún otro dato personal sale en listados. La ficha de un voluntario es una consulta individual, no un listado.
 - **RN-22** Eliminar los datos de un rescatista anonimiza su historial. No lo borra, para no alterar el registro de las misiones *(propuesto)*.
 - **RN-23** Teléfono y correo son obligatorios y los ven el administrador y los coordinadores. El coordinador solo los de los rescatistas ofrecidos o añadidos a misiones de su organización *(propuesto, D-28)*.
 - **RN-24** Un certificado de curso es privado. Solo lo abren el propio rescatista, el administrador y los coordinadores, y cada apertura ajena queda registrada *(propuesto, D-29)*.
@@ -509,7 +510,7 @@ Los riesgos técnicos R-11 a R-16 (motor de rutas, análisis de terreno en la v2
 - ~~**Q-33** Recuperar contraseña~~ **Cerrada:** por correo transaccional (Resend tras el puerto `Mailer`), enlace de un solo uso que caduca en 1 h. Pendiente solo el dominio para enviar a terceros (Q-28)
 - **Q-34** Solicitudes de alta sin «equipo indicado» ni «datos completos»: el registro solo recoge correo, nombre, contraseña y código, y el perfil nace al aprobar **Cerrada:** confirmada (documento 06 §5)
 - ~~**Q-35** Días de validación antigua (RF-519)~~ **Cerrada:** 90, configurable por organización
-- ~~**Q-36** Alias de coordinadores y rescatistas, del estilo `criantval ALC`~~ **Decidida (2026-11-22): generado y fijo.** Tres letras del nombre y de cada apellido, más el código de tres letras de la localidad del primer equipo (sin equipo, sin código); una colisión lleva sufijo numérico. El rescatista lo ve en lugar del nombre en las listas y el personal ve ambos. Se construye en `H5-equipos`. **Detalle (2026-11-22):** el código de localidad es un campo del equipo (`teams.code`, tres caracteres en mayúscula, obligatorio y único en la organización; la interfaz propone uno con la primera letra y las consonantes siguientes y se puede corregir); el alias sale del **nombre completo del perfil** en el rescatista (al completarlo) y del **nombre visible** en el coordinador y el administrador (al aprobar la cuenta); el código se añade una sola vez, al entrar en el primer equipo, y desde ahí no cambia; en esta entrega solo se muestra al rescatista, como alias del coordinador responsable en Mis misiones y en el detalle de la misión. Detalle en `docs/backlog-post-mvp.md` (B-02)
+- ~~**Q-36** Alias de coordinadores y rescatistas, del estilo `criantval ALC`~~ **Decidida (2026-11-22): generado y fijo.** Tres letras del nombre y de cada apellido, más el código de tres letras de la localidad del primer equipo (sin equipo, sin código); una colisión lleva sufijo numérico. El rescatista lo ve en lugar del nombre en las listas y el personal ve ambos. Se construye en `H5-equipos`. **Detalle (2026-11-22):** el código de localidad es un campo del equipo (`teams.code`, tres caracteres en mayúscula, obligatorio y único en la organización; la interfaz propone uno con la primera letra y las consonantes siguientes y se puede corregir); el alias sale del **nombre completo del perfil** en el rescatista (al completarlo) y del **nombre visible** en el coordinador y el administrador (al aprobar la cuenta); el código se añade una sola vez, al entrar en el primer equipo, y desde ahí no cambia; en esta entrega solo se muestra al rescatista, como alias del coordinador responsable en Mis misiones y en el detalle de la misión. Detalle en `docs/backlog-post-mvp.md` (B-02). **Ampliada (2026-12-05) por D-35:** el alias sustituye al nombre en cualquier lista, también para el personal
 
 Las preguntas técnicas Q-26 a Q-30 están en el documento 04.
 
@@ -555,6 +556,9 @@ Las preguntas técnicas Q-26 a Q-30 están en el documento 04.
 Los bocetos de baja fidelidad de las 15 vistas están en un lienzo aparte y acompañan al documento 02.
 
 ## 12. Registro de cambios
+
+**1.12 (2026-12-05)**
+- D-35 nueva (decisión del usuario, `H6-voluntariado`): el alias sustituye al nombre en cualquier lista; el nombre real solo en la ficha individual del voluntario, para la propia persona y para el administrador. D-22, RF-803 y RN-21 pasan de «nombre» a «alias». Amplía Q-36, que en `H5-equipos` solo enseñaba el alias al rescatista.
 
 **1.11 (2026-11-22)**
 - Q-36 con su detalle (`H5-equipos`): el código de localidad es un campo del equipo, de qué nombre sale el alias y dónde se ve en esta entrega (el rescatista, en el alias del coordinador responsable). D-34 se construye en `H5-equipos`.

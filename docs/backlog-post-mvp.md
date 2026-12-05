@@ -11,11 +11,12 @@ Cada entrada dice qué es, por qué se aplaza, cuándo conviene retomarla y dón
 | ID | Título | Cuándo |
 |---|---|---|
 | B-01 | El rescatista ve nombre y localidad de todos los equipos | **Construido** en `H5-equipos` (migración 0015) |
-| B-02 | Alias de coordinadores y rescatistas (`criantval ALC`) | **Construido** en `H5-equipos`: generado y fijo (ver B-02); falta mostrarlo en las listas del personal y de voluntarios (H6) |
+| B-02 | Alias de coordinadores y rescatistas (`criantval ALC`) | **Construido** en `H5-equipos`: generado y fijo (ver B-02). D-35: sustituye al nombre en cualquier lista; las de voluntarios nacen con él en `H6-voluntariado` y el resto va en B-07 |
 | B-03 | `forgotPassword` permite agotar los enlaces de recuperación de otra cuenta | Antes del despliegue (H7) |
 | B-04 | `ResetPasswordRequest.token` sin longitud máxima propia | Antes del despliegue (H7) |
 | B-05 | El aviso de «motor de rutas no disponible» tarda de 4,5 a 5,5 s con el motor parado | Con el despliegue (H7) |
 | B-06 | `smoke.sh` falla en una pila de pruebas con muchas rutas archivadas | Cuando moleste |
+| B-07 | Alias en las listas ya construidas (D-35): miembros de un equipo y su selector, responsable en la lista y el detalle de misiones del personal, autor en el historial de la misión, «validado por» y autor en las rutas | Justo después de `H6-voluntariado`, con `/sdd-plan` (toca el contrato: `PersonRef`) |
 
 ---
 
@@ -33,6 +34,7 @@ Cada entrada dice qué es, por qué se aplaza, cuándo conviene retomarla y dón
 ## B-02 · Alias de coordinadores y rescatistas
 
 - **Construido (`H5-equipos`, 2026-11-22):** `memberships.alias`, fijado por `set_member_alias` al completar el perfil, aprobar la cuenta o cambiar el rol, con el código del primer equipo (`teams.code`) añadido una sola vez; el rescatista ve el alias del coordinador responsable en Mis misiones y en el detalle (`coordinatorAlias`, `mission_coordinator_alias`). **Pendiente:** enseñar el alias en las listas del personal y de voluntarios (H6) y cambiarlo a mano (fuera de alcance).
+- **Ampliado (usuario, 2026-12-05, D-35):** el alias sustituye al nombre en **cualquier** lista, también para el personal; el nombre real solo sale en la ficha individual del voluntario, para la propia persona y para el administrador. Las listas de voluntarios lo llevan desde `H6-voluntariado`; el resto, en B-07.
 
 - **Idea (usuario, 2026-11-02):** cada coordinador y rescatista tendrá un **alias** corto, del estilo de cómo le apodan a veces: *Cristian Antón Valdés, Alicante* → **`criantval ALC`** (tres letras del nombre, tres del primer apellido, tres del segundo, y un código de la localidad del equipo).
 - **Por qué interesa:** en las listas (voluntarios, participantes, rutas) mostraría una identificación útil para el equipo sin exponer el nombre completo (regla 3: datos personales mínimos). Podría resolver además el pendiente de que `coordinatorName` llega `null` al rescatista (`docs/estado.md`, pendiente (a)).

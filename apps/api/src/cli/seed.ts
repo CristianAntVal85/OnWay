@@ -13,7 +13,7 @@ try {
   console.log(
     result.seeded
       ? 'demo data loaded (fictitious, R-10)'
-      : result.missions + result.routes + result.missionRoutes + result.profiles + result.skills > 0
+      : result.missions + result.routes + result.missionRoutes + result.profiles + result.skills + result.participations > 0
         ? 'demo data already present: people and teams unchanged'
         : 'demo data already present: nothing changed',
   );
@@ -22,6 +22,7 @@ try {
   console.log(`demo profiles completed now: ${result.profiles} of ${demo.members.filter((m) => m.profile).length}`);
   console.log(`demo courses and skills created now: ${result.skills} of ${demo.members.reduce((total, member) => total + member.skills.length, 0)}`);
   console.log(`demo routes put in the demo missions now: ${result.missionRoutes} of ${demo.missions.reduce((total, mission) => total + mission.routes.length, 0)}`);
+  console.log(`demo participations created now: ${result.participations}`);
 } catch (error) {
   console.error(error);
   process.exitCode = 1;

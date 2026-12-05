@@ -1,6 +1,6 @@
 # OnWay — Documento 03: Modelo de dominio y flujos clave
 
-Versión: 0.12 (borrador) · Fecha: 2026-11-22 · Depende de: documentos 01 (v1.3) y 02 (v0.9)
+Versión: 0.13 (borrador) · Fecha: 2026-12-05 · Depende de: documentos 01 (v1.3) y 02 (v0.9)
 
 Este documento traduce los requisitos y las vistas en un modelo conceptual: qué cosas existen en el sistema, cómo se relacionan, qué reglas deben cumplirse siempre y cómo fluyen los datos en los procesos clave. No fija tecnologías ni tablas: la arquitectura está en el documento 04 y el modelo de datos será el documento 05. Los IDs RF, RN, D y Q remiten al documento 01.
 
@@ -324,13 +324,14 @@ La **biblioteca con lista y mapa** (RF-512) usa la misma idea con un rectángulo
 ### 8.6 Voluntariado con decisión en bloque
 
 1. El rescatista, con el perfil completo (INV-20), se ofrece. Se crea la participación *Pendiente*.
-2. El coordinador consulta la lista. **Cada fila contiene solo nombre, equipo, localidad del equipo, estado y fecha** (INV-18, RN-21).
+2. El coordinador consulta la lista. **Cada fila contiene solo alias, equipo, localidad del equipo, estado y fecha** (INV-18, RN-21, D-35). El nombre real solo sale en la ficha.
 3. Opcionalmente abre la ficha de un voluntario. La ficha añade **cursos y habilidades, teléfono y correo**, con acceso a los certificados (INV-28, 8.11). **No incluye documento, dirección ni historial** (INV-18, INV-21).
 4. El coordinador filtra, selecciona y ejecuta una acción en bloque.
-5. La acción se aplica **solo a las participaciones que sigan en el estado esperado**. Por ejemplo, aceptar solo afecta a las que siguen *Pendiente*. Si alguien retiró su oferta entretanto, se omite.
+5. La acción se aplica **solo a las participaciones que sigan en el estado esperado**: aceptar desde *Pendiente* (y desde *Quitado*, para deshacer un quitar), rechazar desde *Pendiente*, reconsiderar desde *No seleccionado* y quitar solo desde *Aceptado*. Si alguien retiró su oferta entretanto, se omite.
 6. El resultado indica cuántas se aplicaron y cuántas se omitieron y por qué.
 7. Cuando el coordinador selecciona "los N resultados" en varias páginas, la acción se aplica sobre el **conjunto filtrado**, no sobre cada página, y el servidor comprueba los permisos y los estados al ejecutarla.
-8. Quitar en bloque es la única acción destructiva: pide confirmación con el número de afectados y ofrece deshacer.
+8. Quitar en bloque es la única acción destructiva: pide confirmación con el número de afectados y ofrece deshacer, que vuelve a aceptar a los quitados (la asistencia anterior no se recupera).
+9. *Tal como se decidió (`H6-voluntariado`).* Añadir un equipo pasa a *Aceptado* a sus miembros sin participación y a los que estaban *Pendiente*; añadir a una persona por su nombre acepta también a quien estaba *No seleccionado* o *Quitado*. Nunca se acepta a quien retiró su oferta. Solo entran rescatistas activos con el perfil completo.
 
 ### 8.7 Cerrar una misión confirmando la participación
 
@@ -579,6 +580,9 @@ La arquitectura y el stack están en el documento 04, el modelo de datos en el 0
 Consultadas el 29 de octubre de 2026. Las condiciones y precios de terceros pueden cambiar. Hay que confirmarlas directamente con cada proveedor antes de publicar la demo.
 
 ## 19. Registro de cambios
+
+**0.13 (2026-12-05)**
+- `H6-voluntariado`: §8.6 con el alias en las filas (D-35), el estado de partida de cada acción en bloque, el deshacer de un quitar y qué pasa al añadir un equipo o a una persona que ya tenía participación.
 
 **0.12 (2026-11-22)**
 - `H5-equipos` (Q-36): el equipo gana su **código** y la membresía su **alias** (tres letras de cada una de las tres primeras palabras del nombre, más el código del primer equipo; fijo, con sufijo numérico si choca, y el rescatista ve el del coordinador responsable)

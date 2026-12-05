@@ -341,3 +341,21 @@ describe('blanco táctil de los controles de H5-equipos (validación, vuelta 1)'
     expect(minHeightOf(selector)).toContain('var(--tap)');
   });
 });
+
+describe('bandeja y misión de H6-voluntariado (validación, vuelta 1)', () => {
+  const valuesOf = (selector: string, property: string, inMedia = false) =>
+    RULES.filter((rule) => rule.selectors.includes(selector) && rule.media.length > 0 === inMedia).flatMap((rule) =>
+      rule.declarations.filter((declaration) => declaration.property === property).map((declaration) => declaration.value),
+    );
+
+  it('«Quitar» un equipo mide al menos el blanco táctil (var(--tap))', () => {
+    expect(valuesOf('.mission-team-remove', 'min-height')).toContain('var(--tap)');
+  });
+
+  // Pegada al lado de la lista, la ficha no puede ser más alta que la pantalla: si no, «Aceptar» y «Rechazar» quedan fuera de la vista.
+  it('la ficha lateral pegada no pasa del alto de la pantalla y se desplaza por dentro', () => {
+    expect(valuesOf('.volunteer-card', 'position', true)).toContain('sticky');
+    expect(valuesOf('.volunteer-card', 'max-height', true).join()).toMatch(/100dvh/);
+    expect(valuesOf('.volunteer-card', 'overflow-y', true)).toContain('auto');
+  });
+});

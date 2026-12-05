@@ -2,9 +2,12 @@ import { Inject, Injectable } from '@nestjs/common';
 import type { ListMyMissionsQuery, OperationOutput } from '@onway/contracts';
 import { sql, type SQL } from 'drizzle-orm';
 import type { z } from 'zod';
+import { AuditWriter } from '../audit/audit.writer.js';
+import { CLOCK, type Clock } from '../clock/clock.js';
 import { DomainError } from '../common/domain-error.js';
 import type { Principal } from '../common/operation.js';
 import { DatabaseService, type Tx } from '../db/database.service.js';
+import { pgErrorOf } from '../db/errors.js';
 import { isoUtc, viewerOf } from './mission-support.js';
 
 type MyMission = OperationOutput<'getMyMission'>;
@@ -49,9 +52,24 @@ const target = (row: Row): MyMission['target'] => ({ lat: row.lat, lon: row.lon,
 const participation = (row: Row): MyMission['myParticipation'] =>
   row.participation_status === null ? null : { status: row.participation_status, offeredAt: row.offered_at, decidedAt: row.decided_at };
 
+/** What the database says when it refuses an offer (`participations_guard`, the unique index of INV-12): the second defence behind the checks of the service. */
+function translateOfferError(error: unknown): never {
+  const failure = pgErrorOf(error);
+  if (failure?.code === '23505') throw new DomainError('ALREADY_OFFERED');
+  if (failure?.code === '23000') {
+    if (failure.message.includes('INV-20')) throw new DomainError('PROFILE_INCOMPLETE', 'The profile must be complete to offer', { missing: [] });
+    if (failure.message.includes('RN-15') || failure.message.includes('INV-11')) throw new DomainError('MISSION_NOT_ACTIVE');
+  }
+  throw error;
+}
+
 @Injectable()
 export class MyMissionsService {
-  constructor(@Inject(DatabaseService) private readonly database: DatabaseService) {}
+  constructor(
+    @Inject(DatabaseService) private readonly database: DatabaseService,
+    @Inject(AuditWriter) private readonly audit: AuditWriter,
+    @Inject(CLOCK) private readonly clock: Clock,
+  ) {}
 
   private get tx(): Tx {
     return this.database.current();
@@ -125,5 +143,94 @@ export class MyMissionsService {
       canWithdraw: row.status === 'active' && status === 'pending',
       offerBlockedReason,
     };
+  }
+
+  /**
+   * RF-605, INV-09, INV-20, S-01: the rescuer offers themselves (the person comes from the session, never from the request). Only in an
+   * active mission and with the profile complete; after withdrawing they may offer again, after any other answer they may not
+   * (`ALREADY_OFFERED`: only the coordinator reconsiders). The mission is not locked (the rescuer may not `FOR UPDATE` it): the unique
+   * index (INV-12) and the guard settle a race.
+   */
+  async offer(principal: Principal, missionId: string): Promise<OperationOutput<'offerToMission'>> {
+    const viewer = viewerOf(principal);
+    await this.activeMission(viewer.orgId, missionId);
+    await this.assertProfileComplete(viewer.orgId, viewer.userId);
+
+    const mine = await this.ownParticipation(viewer.orgId, missionId, viewer.userId);
+    if (mine && mine.status !== 'withdrawn') throw new DomainError('ALREADY_OFFERED');
+    const now = this.clock.now().toISOString();
+    try {
+      if (mine) {
+        await this.tx.execute(sql`
+          UPDATE participations SET status = 'pending', offered_at = ${now}::timestamptz, decided_by = NULL, decided_at = NULL
+           WHERE id = ${mine.id} AND user_id = ${viewer.userId} AND status = 'withdrawn'`);
+      } else {
+        await this.tx.execute(sql`
+          INSERT INTO participations (organization_id, mission_id, user_id, status, origin, offered_at)
+          VALUES (${viewer.orgId}, ${missionId}, ${viewer.userId}, 'pending', 'volunteer', ${now}::timestamptz)`);
+      }
+    } catch (error) {
+      translateOfferError(error);
+    }
+    await this.audit.recordMission({ orgId: viewer.orgId, missionId, action: 'participation_offered', actorUserId: viewer.userId });
+    return this.myParticipation(viewer.orgId, missionId, viewer.userId);
+  }
+
+  /** RF-605: the rescuer withdraws a Pending offer while the mission is active. Accepted or rejected, it is the coordinator's (`INVALID_STATE_TRANSITION`). */
+  async withdraw(principal: Principal, missionId: string): Promise<OperationOutput<'withdrawOffer'>> {
+    const viewer = viewerOf(principal);
+    await this.activeMission(viewer.orgId, missionId);
+    const mine = await this.ownParticipation(viewer.orgId, missionId, viewer.userId);
+    if (!mine) throw new DomainError('NOT_FOUND');
+    if (mine.status !== 'pending') throw new DomainError('INVALID_STATE_TRANSITION', `An offer that is ${mine.status} cannot be withdrawn`);
+    let changed = 0;
+    try {
+      const result = await this.tx.execute(sql`UPDATE participations SET status = 'withdrawn' WHERE id = ${mine.id} AND user_id = ${viewer.userId} AND status = 'pending'`);
+      changed = result.rowCount ?? 0;
+    } catch (error) {
+      translateOfferError(error);
+    }
+    // The coordinator decided between the read and the UPDATE (the rescuer cannot lock the row): nothing was withdrawn, nothing is recorded.
+    if (changed === 0) throw new DomainError('INVALID_STATE_TRANSITION', 'The offer was decided while withdrawing it');
+    await this.audit.recordMission({ orgId: viewer.orgId, missionId, action: 'participation_withdrawn', actorUserId: viewer.userId });
+    return this.myParticipation(viewer.orgId, missionId, viewer.userId);
+  }
+
+  /** RN-20, INV-20: `PROFILE_INCOMPLETE` says what is missing, as `getMyProfile.missingFields` does (each block read from its own table, INV-32). */
+  private async assertProfileComplete(orgId: string, userId: string): Promise<void> {
+    const [profile] = (
+      await this.tx.execute(sql`
+        SELECT (p.status = 'complete') AS complete,
+               EXISTS (SELECT 1 FROM rescuer_contact c WHERE c.profile_id = p.id) AS has_phone,
+               EXISTS (SELECT 1 FROM rescuer_sensitive s WHERE s.profile_id = p.id) AS has_sensitive
+          FROM rescuer_profiles p WHERE p.user_id = ${userId} AND p.organization_id = ${orgId} LIMIT 1`)
+    ).rows as { complete: boolean; has_phone: boolean; has_sensitive: boolean }[];
+    if (profile?.complete === true) return;
+    const missing: ('phone' | 'document' | 'address')[] = [];
+    if (!profile?.has_phone) missing.push('phone');
+    if (!profile?.has_sensitive) missing.push('document', 'address');
+    throw new DomainError('PROFILE_INCOMPLETE', 'The profile must be complete to offer', { missing });
+  }
+
+  /** A mission the rescuer can see (RLS hides the ones in planning: `NOT_FOUND`), and only active ones take offers (`MISSION_NOT_ACTIVE`). */
+  private async activeMission(orgId: string, missionId: string): Promise<void> {
+    const [mission] = (await this.tx.execute(sql`SELECT status::text AS status FROM missions WHERE id = ${missionId} AND organization_id = ${orgId} AND status IN ('active', 'closed')`)).rows as {
+      status: string;
+    }[];
+    if (!mission) throw new DomainError('NOT_FOUND');
+    if (mission.status !== 'active') throw new DomainError('MISSION_NOT_ACTIVE');
+  }
+
+  private async ownParticipation(orgId: string, missionId: string, userId: string): Promise<{ id: string; status: Participation['status'] } | undefined> {
+    const { rows } = await this.tx.execute(sql`SELECT id, status::text AS status FROM participations WHERE mission_id = ${missionId} AND organization_id = ${orgId} AND user_id = ${userId}`);
+    return (rows as { id: string; status: Participation['status'] }[])[0];
+  }
+
+  private async myParticipation(orgId: string, missionId: string, userId: string): Promise<Participation> {
+    const { rows } = await this.tx.execute(sql`
+      SELECT status::text AS status, ${sql.raw(isoUtc('offered_at'))} AS offered_at, ${sql.raw(isoUtc('decided_at'))} AS decided_at
+        FROM participations WHERE mission_id = ${missionId} AND organization_id = ${orgId} AND user_id = ${userId}`);
+    const row = (rows as { status: Participation['status']; offered_at: string | null; decided_at: string | null }[])[0]!;
+    return { status: row.status, offeredAt: row.offered_at, decidedAt: row.decided_at };
   }
 }

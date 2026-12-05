@@ -1,6 +1,6 @@
 # OnWay — Documento 07: Plan de implementación por hitos
 
-**Versión:** 0.27 · **Estado:** borrador para revisión · **Fecha:** 22 de noviembre de 2026
+**Versión:** 0.30 · **Estado:** borrador para revisión · **Fecha:** 5 de diciembre de 2026
 **Depende de:** 01 a 06
 **Lo acompaña:** `CLAUDE.md` en la raíz del repositorio (resumen operativo, no copia de estos documentos)
 
@@ -246,6 +246,17 @@ Las operaciones de cada hito son las que llevan `x-milestone` con ese valor en e
 
 ### H6 · Voluntariado, cierre con asistencia, historial y privacidad · M
 
+> **Partido por demostración en dos partes (decisión del usuario, 2026-12-05).** Igual que H5, sin cambiar `x-milestone`:
+>
+> | Parte | Operaciones | Montadas al acabar |
+> |---|---|---|
+> | **`H6-voluntariado`** (`specs/H6-voluntariado/`) | `offerToMission`, `withdrawOffer`, `listParticipations`, `getParticipationCard`, `bulkParticipations`, `addParticipants`, `addMissionTeams`, `removeMissionTeam`, `listAttendanceCandidates`, más el diálogo «¿Quién participó?» del cierre (RF-208). INV-09, 10, 12, 20, 27 y 28 (la ficha). Las listas enseñan el **alias** y no el nombre (D-35) | 90 |
+> | **`H6-privacidad`** | `listMyHistory`, `listMyAccessLog`, `exportMyData`, `deleteMyData`, `readUserSensitive`, `listUserHistory`, `listAuditLog`. INV-19, 21, 22, 26 y 28 (registro) | 97 |
+>
+> Las listas construidas antes de H6 (miembros de un equipo, responsable en la lista de misiones, historial de la misión, «validado por») pasan a alias en una issue aparte (backlog B-07), después de `H6-voluntariado`.
+>
+> **Tal como se construyó (`H6-voluntariado`, 2026-12-05).** Las 9 operaciones montadas y probadas, **90 montadas** (las 7 de `H6-privacidad` responden 404), **sin migración**: la guardia `participations_guard`, `assert_mission_open` y las políticas de 0011 ya cubrían los INV; solo se probaron, también con SQL directo como `onway_app` (`test/db/participations-policy.test.ts`: INV-09, 10, 11, 12, 20, 27 y 28). **API:** `offerToMission` y `withdrawOffer` en `MyMissionsController` (la persona sale de la sesión; tras retirar se puede volver a ofrecer, S-01); módulo `src/participations/` con la bandeja (mismo filtro para la lista y para «los N resultados»), la ficha (nombre real; contacto solo si **esta** participación está pendiente o aceptada, más estricto que la política) y las escrituras (cada acción en bloque cambia solo filas en su estado de partida; las demás van a `skipped`; «Quitar» con `expectedCount` y 409 sin detalles si no coincide; una línea de historial por bloque). **Web:** ofrecerse y retirar en Mis misiones; bandeja `/missions/:missionId/volunteers` con la ficha; sección «Voluntarios y participantes» del detalle con añadir equipo, añadir rescatista y quitar equipo; «¿Quién participó?» al cerrar. **Semilla:** la misión activa lleva el equipo `BNS` (dos aceptados por su equipo) y un voluntario pendiente; `smoke.sh` lo comprueba sin datos personales. **Desviaciones:** la semilla usa `BNS` y no `BSC` (`rescatista2`, que debe quedar pendiente, está en `BSC`); el selector de rescatistas lleva `alias` (`string | null`); deshacer un «Quitar» sobre los N resultados lee antes los ids (tope de 500); la bandeja se relee además cada minuto; la demostración no enseña «Seleccionar los N resultados» (con 4 voluntarios cabe en una página: lo cubren las pruebas de la web) ni abre un certificado en la ficha (ya lo hace `h5-usuarios-demo`). **Demostración:** `h6-voluntariado-demo.spec.ts` (6 pruebas por formato, escritorio y 375 px, la última solo con teclado y en francés), que lee `participated` en la base. Dependencias nuevas: ninguna. **Validación (2026-12-05):** `reviewer`, `reviewer-db`, `reviewer-security` y `reviewer-ui` aprueban en la primera vuelta, sin hallazgos altos ni medios (E2E entero con `CI=1`, 205 de 205). Los bajos se corrigieron antes de fusionar (carrera en `withdrawOffer`, alias vacío en la web, texto de la fila, alto de la ficha lateral y blancos táctiles); el detalle, en `specs/H6-voluntariado/tasks.md`.
+
 **Objetivo:** el ciclo completo de una misión con personas.
 
 | | |
@@ -347,6 +358,9 @@ Una entrada tipo para el coordinador:
 
 | Versión | Fecha | Cambio |
 |---|---|---|
+| 0.30 | 2026-12-05 | `H6-voluntariado` validado: resultado de la validación y bajos corregidos en su «Tal como se construyó» |
+| 0.29 | 2026-12-05 | `H6-voluntariado` construido (T10): «Tal como se construyó (`H6-voluntariado`)» en la sección 3 con las 90 operaciones montadas y sus desviaciones |
+| 0.28 | 2026-12-05 | H6 se parte por demostración en `H6-voluntariado` (9 operaciones) y `H6-privacidad` (7); D-35 (alias en las listas) y la issue B-07 para las listas ya construidas |
 | 0.27 | 2026-11-22 | `H5-equipos`: validación y vuelta de un medio y tres bajos. H5 completo |
 | 0.26 | 2026-11-22 | `H5-equipos` construido (T10): «Tal como se construyó (`H5-equipos`)» en la sección 3 con las 81 operaciones montadas y H5 completo, y sus desviaciones |
 | 0.25 | 2026-11-22 | `H5-equipos` (T1): la fila de `H5-equipos` recoge el código del equipo y el alias del responsable (`coordinatorAlias`); H5 pasa a 28 operaciones y H6 a 16 (`listRescuers` ya no está en la lista de H6) |

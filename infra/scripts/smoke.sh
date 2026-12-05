@@ -167,6 +167,20 @@ echo "$my_routes" | grep -q 'Variante de la Pradera' && fail "the rescuer sees a
 echo "$my_routes" | grep -Eq '"note"|validatedBy' && fail "the rescuer's routes carry a note or who validated"
 echo "ok  demo mission: coordinator sees its 4 routes, rescuer sees 3 (one marked unavailable) and not the Draft"
 
+# Voluntarios (H6-voluntariado): la semilla asigna el equipo BNS a la misión activa (sus miembros, aceptados) y deja a rescatista2 ofrecido.
+# Las listas llevan solo el alias (D-35, RN-21): ni nombre ni contacto. El rescatista no lee la bandeja (403).
+login_as coordinador@example.org
+[ "$(status -b "$jar" "$base/api/v1/missions/$mission/participations?status=accepted")" = 200 ] || fail "the coordinator cannot list the participants of the demo mission"
+accepted="$(curl -s -b "$jar" "$base/api/v1/missions/$mission/participations?status=accepted")"
+echo "$accepted" | grep -q '"alias":"' || fail "the demo mission has no accepted participant with an alias: $accepted"
+echo "$accepted" | grep -q '"origin":"team"' || fail "the demo mission has no participant accepted through a team: $accepted"
+echo "$accepted" | grep -Eq '"displayName"|"fullName"|"phone"|"email"|@example\.org' && fail "the list of participants carries personal data: $accepted"
+pending="$(curl -s -b "$jar" "$base/api/v1/missions/$mission/participations?status=pending")"
+echo "$pending" | grep -q '"origin":"volunteer"' || fail "the demo mission has no pending volunteer: $pending"
+login_as rescatista1@example.org
+[ "$(status -b "$jar" "$base/api/v1/missions/$mission/participations?status=pending")" = 403 ] || fail "a rescuer can read the volunteers of a mission"
+echo "ok  volunteers: coordinator lists the participants of the demo mission by alias only (one through a team, one volunteer pending), rescuer 403"
+
 # Acceso (H5-acceso): código de invitación, registro con un código inválido, recuperación de contraseña y bandeja de solicitudes.
 # Los límites de peticiones de los endpoints públicos son por IP (forgotPassword: 5 por hora): repetir esta comprobación más veces en
 # una hora, desde la misma pila arrancada, da 429 RATE_LIMITED; `docker compose restart api` vacía la cuenta.
@@ -210,7 +224,8 @@ teams="$(curl -s -b "$jar" "$base/api/v1/teams?status=active&pageSize=100")"
 for team_code in BSC BNS TRL SBN; do echo "$teams" | grep -q "\"code\":\"$team_code\"" || fail "listTeams has no team with the code $team_code: $teams"; done
 rescuers="$(curl -s -b "$jar" "$base/api/v1/rescuers?pageSize=50")"
 [ "$(echo "$rescuers" | grep -o '"userId"' | wc -l)" = 5 ] || fail "listRescuers must offer the 5 rescuers with a complete profile: $rescuers"
-echo "$rescuers" | grep -Eq '@|phone|document|address|alias' && fail "listRescuers carries contact or personal data: $rescuers"
+echo "$rescuers" | grep -Eq '@|phone|document|address' && fail "listRescuers carries contact or personal data: $rescuers"
+echo "$rescuers" | grep -q '"alias":"' || fail "listRescuers carries no alias (D-35): $rescuers"
 login_as rescatista1@example.org
 [ "$(status -b "$jar" "$base/api/v1/teams")" = 403 ] || fail "listTeams as rescatista1 must be 403"
 [ "$(status -b "$jar" "$base/api/v1/rescuers")" = 403 ] || fail "listRescuers as rescatista1 must be 403"

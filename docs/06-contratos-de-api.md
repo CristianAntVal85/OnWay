@@ -1,6 +1,6 @@
 # OnWay — Documento 06: Contratos de API
 
-**Versión:** 1.17 · **Estado:** borrador para revisión · **Fecha:** 22 de noviembre de 2026
+**Versión:** 1.18 · **Estado:** borrador para revisión · **Fecha:** 5 de diciembre de 2026
 **Depende de:** 01 (requisitos), 02 (vistas y permisos), 03 (dominio), 04 (arquitectura), 05 (datos)
 **Código que lo acompaña:** `packages/contracts/` (esquemas Zod, registro de endpoints, pruebas y generadores)
 
@@ -190,8 +190,8 @@ Roles: *Rescatista*, *Coordinador*, *Admin*; *Pendiente* es una cuenta con sesi�
 |---|---|---|---|---|---|
 | `addMissionTeams` · **H6**<br>Asignar equipos: sus miembros entran como Aceptados *(auditado)* | `POST /missions/{missionId}/teams` | Coordinador | ruta: missionId<br>cuerpo: teamIds | 200: added, alreadyPresent | `MISSION_CLOSED` |
 | `removeMissionTeam` · **H6**<br>Quitar la asignación de un equipo (no quita a sus miembros ya aceptados) *(auditado)* | `DELETE /missions/{missionId}/teams/{teamId}` | Coordinador | ruta: missionId, teamId | 204 | `MISSION_CLOSED` |
-| `listParticipations` · **H6**<br>Bandeja de voluntarios y participantes (solo nombre, equipo y localidad) | `GET /missions/{missionId}/participations` | Coordinador, Admin | ruta: missionId<br>consulta: page?, pageSize?, status?, teamId?, locality?, q? | 200: items, page, pageSize, total, counts | — |
-| `getParticipationCard` · **H6**<br>Ficha del voluntario | `GET /missions/{missionId}/participations/{participationId}` | Coordinador, Admin | ruta: missionId, participationId | 200: participation, skills, contact | — |
+| `listParticipations` · **H6**<br>Bandeja de voluntarios y participantes (solo alias, equipo y localidad) | `GET /missions/{missionId}/participations` | Coordinador, Admin | ruta: missionId<br>consulta: page?, pageSize?, status?, teamId?, locality?, q? | 200: items, page, pageSize, total, counts | — |
+| `getParticipationCard` · **H6**<br>Ficha del voluntario | `GET /missions/{missionId}/participations/{participationId}` | Coordinador, Admin | ruta: missionId, participationId | 200: participation, fullName, skills, contact | — |
 | `addParticipants` · **H6**<br>Añadir rescatistas sueltos como Aceptados *(auditado)* | `POST /missions/{missionId}/participations` | Coordinador | ruta: missionId<br>cuerpo: userIds | 200: added, alreadyPresent | `MISSION_CLOSED` |
 | `bulkParticipations` · **H6**<br>Aceptar, rechazar, reconsiderar o quitar en bloque *(auditado)* | `POST /missions/{missionId}/participations/bulk` | Coordinador | ruta: missionId<br>cuerpo: action, selection, expectedCount? | 200: affected, skipped | `MISSION_CLOSED` `STALE_RESOURCE` |
 
@@ -413,7 +413,7 @@ Estas tablas son las que hacen cumplir RN-18 y RN-21. Lo que no aparece aquí **
 |---|---|---|
 | `id` | uuid |  |
 | `userId` | uuid |  |
-| `displayName` | texto |  |
+| `alias` | texto |  |
 | `teams` | lista de objeto |  |
 | `teams[].id` | uuid |  |
 | `teams[].name` | texto |  |
@@ -432,12 +432,13 @@ Estas tablas son las que hacen cumplir RN-18 y RN-21. Lo que no aparece aquí **
 | `participation` | objeto |  |
 | `participation.id` | uuid |  |
 | `participation.userId` | uuid |  |
-| `participation.displayName` | texto |  |
+| `participation.alias` | texto |  |
 | `participation.teams` | lista de objeto |  |
 | `participation.status` | pending \| accepted \| not_selected |  |
 | `participation.origin` | volunteer \| team \| coordinator |  |
 | `participation.offeredAt` | fecha-hora \| null |  |
 | `participation.decidedAt` | fecha-hora \| null |  |
+| `fullName` | texto |  |
 | `skills` | lista de objeto |  |
 | `skills[].id` | uuid |  |
 | `skills[].name` | texto |  |
@@ -458,6 +459,7 @@ Estas tablas son las que hacen cumplir RN-18 y RN-21. Lo que no aparece aquí **
 |---|---|---|
 | `userId` | uuid |  |
 | `displayName` | texto |  |
+| `alias` | texto \| null |  |
 | `teams` | lista de objeto |  |
 | `teams[].id` | uuid |  |
 | `teams[].name` | texto |  |
@@ -866,6 +868,7 @@ Dependencias sin resolver: Resend exige **verificar un dominio** para enviar a c
 
 | Versión | Fecha | Cambio |
 |---|---|---|
+| 1.18 | 2026-12-05 | `H6-voluntariado` (T1, `specs/H6-voluntariado/`). D-35: las listas enseñan el **alias** y no el nombre. `ParticipationListItem` y `AttendanceCandidate` cambian `displayName` por `alias`; `VolunteerCard` gana `fullName` (el nombre real solo sale en la ficha); `RescuerPickerItem` gana `alias` (`null` solo con `profileComplete=false`) y `q` de `listRescuers` busca también en el alias. Notas de `listParticipations`, `getParticipationCard`, `bulkParticipations` (estado de partida de cada acción, deshacer un quitar con `accept`, `skipped` con `state_changed` o `not_found`), `addParticipants`, `addMissionTeams` y `removeMissionTeam`. 99 operaciones; sin códigos de error nuevos |
 | 1.17 | 2026-11-22 | `H5-equipos` (T1, `specs/H5-equipos/`). `listRescuers` pasa de H6 a H5 (H5 pasa a 28 operaciones y H6 a 16): es el selector de miembros del equipo. `TeamItem` y `TeamDetail` ganan `code` (tres caracteres, único en la organización, Q-36); `CreateTeamRequest` lo exige y `UpdateTeamRequest` lo admite (no toca los alias ya fijados, D-E6). `DUPLICATE_NAME` en equipos lleva `details.field`: `name` o `code`. `addTeamMembers` declara `INVALID_STATE_TRANSITION` (equipo archivado, D-E5). `MyMissionListItem` y `MyMissionDetail` ganan `coordinatorAlias` (D-E3); `listMyMissionRoutes.team` sale también si la persona no es miembro (D-34). Notas de los equipos y de `listRescuers`. 99 operaciones; sin códigos de error nuevos |
 | 1.15 | 2026-11-22 | `H5-usuarios` (T1, `specs/H5-usuarios/`). Solo notas, sin cambios de esquema: `listUsers` (solo miembros, D-U6; orden por nombre), `getUser` (sin documento ni dirección; el certificado se abre con `getCertificateLink`) y `updateUser` (reasignación de misiones con `reassignMissionsTo`, `COORDINATOR_HAS_MISSIONS` con `missionIds`, `LAST_ADMIN`, perfil incompleto al pasar a rescatista, `INVALID_STATE_TRANSITION`, auditoría). `listRescuers` pasa de H6 a H5 en `H5-equipos` (T1 de esa parte cambia su `x-milestone`) |
 | 1.16 | 2026-11-22 | `H5-usuarios`, vuelta 1 de la validación. `updateUser` declara `INVALID_STATE_TRANSITION` en su lista de errores (ya lo devolvía y lo anotaba). `listUsers`, `getUser` y `updateUser` tratan las cuentas anonimizadas (INV-22) como inexistentes: fuera de la lista y `NOT_FOUND` |

@@ -26,6 +26,7 @@ import { RouteEditorPage } from '../pages/route-editor-page';
 import { RoutesPage } from '../pages/routes-page';
 import { WaitingPage } from '../pages/waiting-page';
 import { WeatherPage } from '../pages/weather-page';
+import { VolunteersPage } from '../participations/volunteers-page';
 
 /** Rutas de la web. Cada ruta de la barra pasa por `RoleGate`; el servidor decide igualmente (RF-103). */
 export function AppRoutes() {
@@ -63,6 +64,14 @@ export function AppRoutes() {
                 element={
                   <RoleGate route="createMission">
                     <CreateMissionPage />
+                  </RoleGate>
+                }
+              />
+              <Route
+                path={PATHS.missionVolunteers}
+                element={
+                  <RoleGate route="missionVolunteers">
+                    <VolunteersPage />
                   </RoleGate>
                 }
               />

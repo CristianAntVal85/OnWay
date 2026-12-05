@@ -7,11 +7,14 @@ import { Skill } from './profile.js';
 /** Estados que aparecen en la bandeja (pestañas). Retirados y quitados no se listan: su ficha responde 404. */
 export const ParticipationListStatus = z.enum(['pending', 'accepted', 'not_selected']);
 
-/** Fila de la bandeja. No añadir campos personales aquí: hay una prueba que lo impide. */
+/**
+ * Fila de la bandeja. No añadir campos personales aquí: hay una prueba que lo impide. La persona se enseña por su alias, nunca por
+ * su nombre (D-V2): el nombre real solo sale en la ficha individual (`VolunteerCard.fullName`).
+ */
 export const ParticipationListItem = z.strictObject({
   id: Id,
   userId: Id,
-  displayName: z.string(),
+  alias: z.string(),
   teams: z.array(TeamRef), // [] = "Sin equipo"
   status: ParticipationListStatus,
   origin: ParticipationOrigin,
@@ -23,7 +26,7 @@ export const ParticipationFilter = z.strictObject({
   status: ParticipationListStatus.default('pending'),
   teamId: Id.optional(),
   locality: z.string().trim().max(120).optional(), // localidad del equipo
-  q: z.string().trim().max(120).optional(),
+  q: z.string().trim().max(120).optional(), // busca en el alias (D-V2)
 });
 
 export const ListParticipationsQuery = PageQuery.extend(ParticipationFilter.shape);
@@ -37,9 +40,13 @@ export const ParticipationsPage = Paged(ParticipationListItem).extend({
   }),
 });
 
-/** Ficha del voluntario: consulta individual. Contacto solo si la participación está Pendiente o Aceptada (INV-28). Nunca documento, dirección ni historial. */
+/**
+ * Ficha del voluntario: consulta individual. Lleva el nombre real (D-V2) y el contacto solo si la participación está Pendiente o
+ * Aceptada (INV-28). Nunca documento, dirección ni historial.
+ */
 export const VolunteerCard = z.strictObject({
   participation: ParticipationListItem,
+  fullName: z.string(),
   skills: z.array(Skill),
   contact: z.strictObject({ phone: z.string(), email: z.string() }).nullable(),
 });
@@ -69,10 +76,10 @@ export const AddMissionTeamsRequest = z.strictObject({ teamIds: z.array(Id).min(
 /** Tras añadir equipos o rescatistas: cuántos entraron y cuántos ya estaban. */
 export const AddParticipantsResponse = z.strictObject({ added: z.number().int().min(0), alreadyPresent: z.number().int().min(0) });
 
-/** Diálogo "¿Quién participó?" del cierre: aceptados con su equipo, para pintar las casillas. */
+/** Diálogo "¿Quién participó?" del cierre: aceptados con su alias y su equipo, para pintar las casillas. */
 export const AttendanceCandidate = z.strictObject({
   participationId: Id,
-  displayName: z.string(),
+  alias: z.string(),
   teams: z.array(TeamRef),
 });
 export const AttendanceCandidates = z.strictObject({ items: z.array(AttendanceCandidate) });

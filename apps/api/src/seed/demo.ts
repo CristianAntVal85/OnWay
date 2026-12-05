@@ -80,6 +80,10 @@ const DemoMission = z.strictObject({
   points: z.array(DemoPoint),
   /** Routes of the library that this mission uses; only a mission that is not closed can have them (INV-11). */
   routes: z.array(DemoMissionRoute).default([]),
+  /** Codes of `teams` assigned to the mission (H6-voluntariado, RF-802): their members enter as Accepted, as `addMissionTeams` would leave them. */
+  teams: z.array(z.string().regex(/^[A-Z0-9]{3}$/)).default([]),
+  /** Keys of rescuers of `members` who offered themselves and wait for an answer (Pendiente, RF-605). Only in an active mission. */
+  volunteers: z.array(Key).default([]),
 });
 
 /** A made-up route (P6): its versions come from invented GPX files in `data/seed/gpx/`; altitudes and metrics are measured at seeding, like the API does (RN-10). */
@@ -171,6 +175,17 @@ export const Demo = z
     }
     for (const [index, mission] of demo.missions.entries()) {
       if (mission.routes.length > 0 && mission.status === 'closed') ctx.addIssue({ code: 'custom', message: 'a closed mission takes no routes (INV-11)', path: ['missions', index, 'routes'] });
+      if ((mission.teams.length > 0 || mission.volunteers.length > 0) && mission.status !== 'active')
+        ctx.addIssue({ code: 'custom', message: 'only an active mission takes teams and volunteers (RN-15, INV-11)', path: ['missions', index, 'teams'] });
+      for (const [t, code] of mission.teams.entries())
+        if (!demo.teams.some((team) => team.code === code)) ctx.addIssue({ code: 'custom', message: `team ${code} is not a team of the demo`, path: ['missions', index, 'teams', t] });
+      for (const [v, key] of mission.volunteers.entries()) {
+        const member = demo.members.find((m) => m.key === key);
+        if (!member || member.role !== 'rescuer' || !member.profile)
+          ctx.addIssue({ code: 'custom', message: `volunteer ${key} is not a rescuer of the demo with a complete profile (INV-20)`, path: ['missions', index, 'volunteers', v] });
+        else if (mission.teams.some((code) => demo.teams.find((team) => team.code === code)?.members.includes(key)))
+          ctx.addIssue({ code: 'custom', message: `volunteer ${key} already enters with a team of the mission`, path: ['missions', index, 'volunteers', v] });
+      }
       const used = new Set<string>();
       for (const [r, placed] of mission.routes.entries()) {
         const library = demo.routes.find((route) => route.name.toLowerCase() === placed.route.toLowerCase());

@@ -213,6 +213,26 @@ export async function missionResponsible(name: string): Promise<string> {
   return (await psqlAsOwner(`SELECT u.email FROM missions m JOIN users u ON u.id = m.coordinator_id WHERE m.name = '${name}';`)).trim();
 }
 
+/**
+ * La asistencia que quedó al cerrar una misión «E2E …» (RF-208, INV-27): por alias, `true`, `false` o `null` (sin confirmar) de cada
+ * participación Aceptada. Solo lee: la confirma `closeMission`.
+ */
+export async function missionAttendance(name: string): Promise<Record<string, boolean | null>> {
+  if (!/^E2E [A-Za-z0-9 ]+$/.test(name)) throw new Error('unsafe E2E mission name');
+  const out = await psqlAsOwner(`SELECT ms.alias, coalesce(pa.participated::text, 'null') FROM participations pa
+  JOIN missions m ON m.id = pa.mission_id JOIN memberships ms ON ms.organization_id = pa.organization_id AND ms.user_id = pa.user_id
+ WHERE m.name = '${name}' AND pa.status = 'accepted';`);
+  return Object.fromEntries(
+    out
+      .split('\n')
+      .filter(Boolean)
+      .map((line) => {
+        const [alias, value] = line.split('|') as [string, string];
+        return [alias, value === 'null' ? null : value === 'true'];
+      }),
+  );
+}
+
 /** Los detalles de las filas `mission_updated` de una misión «E2E …», de la más antigua a la más reciente (la reasignación deja una por misión). */
 export async function missionUpdates(name: string): Promise<Record<string, unknown>[]> {
   if (!/^E2E [A-Za-z0-9 ]+$/.test(name)) throw new Error('unsafe E2E mission name');

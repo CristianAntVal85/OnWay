@@ -53,6 +53,7 @@ describe('cada ruta rechaza los roles no permitidos (RF-103 en interfaz)', () =>
   const matrix: Record<RouteId, string[]> = {
     home: ['admin', 'coordinator'],
     missions: ['admin', 'coordinator', 'rescuer'],
+    missionVolunteers: ['admin', 'coordinator'],
     createMission: ['coordinator'],
     routes: ['admin', 'coordinator'],
     createRoute: ['coordinator'],

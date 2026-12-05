@@ -360,13 +360,13 @@ describe('compartir la ubicación del objetivo (RF-604, P4)', () => {
 });
 
 describe('solo lectura', () => {
-  it('no hay ningún campo ni botón de escritura ni de oferta en toda la vista', async () => {
+  it('no hay ningún campo ni botón de escritura del personal en toda la vista (ofrecerse: my-mission-offer.test.tsx)', async () => {
     setup([route(1, 'Senda del Circo'), route(2, 'Ruta cortada', { status: 'unavailable' })]);
     await cardOf('Senda del Circo');
     const main = screen.getByRole('main');
     expect(main.querySelectorAll('input, textarea, select')).toHaveLength(0);
     const names = screen.queryAllByRole('button').map((b) => b.getAttribute('aria-label') ?? b.textContent ?? '');
-    expect(names.filter((n) => /ofrezc|ofrec|offre|Editar|Borrar|Quitar|Añadir|Guardar|Activar|Cerrar|Reabrir|Duplicar|Validar|Actualizar|Marcar/i.test(n))).toEqual([]);
+    expect(names.filter((n) => /Editar|Borrar|Quitar|Añadir|Guardar|Activar|Cerrar|Reabrir|Duplicar|Validar|Actualizar|Marcar/i.test(n))).toEqual([]);
   });
 });
 

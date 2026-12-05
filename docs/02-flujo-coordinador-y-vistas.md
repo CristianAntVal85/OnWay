@@ -1,6 +1,6 @@
 # OnWay — Documento 02: Flujo del coordinador y estructura de vistas
 
-Versión: 1.12 (borrador) · Fecha: 2026-11-22 · Depende de: documento 01 (v1.9)
+Versión: 1.14 (borrador) · Fecha: 2026-12-05 · Depende de: documento 01 (v1.9)
 
 Este documento define cómo recorre la app un coordinador, qué vistas existen, qué contiene cada una y qué puede hacer cada rol en ellas. Los IDs RF, RN, D y Q remiten al documento 01. Los elementos marcados *(propuesto)* no los has definido tú y están pendientes de confirmar. Lo marcado **segunda entrega** va en la segunda fase de v1 (D-21).
 
@@ -268,11 +268,11 @@ En la primera entrega, **Guardar como nueva ruta** también existe al editar una
 
 ### 3.7 Voluntarios y participantes (dentro de la misión)
 
-Boceto 7. Vista pensada para decidir rápido y en bloque, **al estilo de una bandeja de correo** (RF-803).
+Boceto 7. Vista pensada para decidir rápido y en bloque, **al estilo de una bandeja de correo** (RF-803). Tiene su propia página (`/missions/:missionId/volunteers`); el detalle de la misión enseña un resumen con los recuentos, los equipos asignados y el enlace (`H6-voluntariado`, D-V9).
 
 **Disposición**
 - Barra superior: casilla "seleccionar todos", contador ("12 seleccionados"), acciones en bloque, buscador y filtros.
-- Cada fila: **casilla a la izquierda** y, a la derecha, **nombre, equipo y localidad del equipo**, más el estado y la fecha de la oferta (D-22).
+- Cada fila: **casilla a la izquierda** y, a la derecha, **alias, equipo y localidad del equipo**, más el estado y la fecha de la oferta (D-22, D-35: el alias, nunca el nombre).
 - Un rescatista sin equipo aparece con "Sin equipo" y sin localidad. Si pertenece a varios, se muestran todos con su localidad.
 - La lista no muestra ningún otro dato personal (RN-21).
 - A la derecha de la lista, la **ficha** del rescatista seleccionado.
@@ -288,14 +288,15 @@ Boceto 7. Vista pensada para decidir rápido y en bloque, **al estilo de una ban
 |---|---|---|
 | Aceptar | Pasa a Aceptado | No |
 | Rechazar | Pasa a No seleccionado | No |
-| Quitar | Elimina de la misión (aceptados o rechazados) | Sí, con número de afectados, y opción de deshacer *(propuesto)* |
+| Reconsiderar (pestaña No seleccionados) | Vuelve a Pendiente | No |
+| Quitar | Elimina de la misión **solo a los aceptados** (doc 02 §5; un rechazado seleccionado se omite) | Sí, con número de afectados, y opción de **deshacer**, que los vuelve a aceptar (la casilla «participó» de un cierre anterior no se recupera) |
 
-**Filtros:** estado (Pendientes, Aceptados, No seleccionados), equipo, localidad del equipo, y búsqueda por nombre. Por defecto, la vista abre en *Pendientes*. Filtrar por habilidad llega en la segunda entrega (RF-811).
+**Filtros:** estado (Pendientes, Aceptados, No seleccionados), equipo, localidad del equipo, y búsqueda por alias. Por defecto, la vista abre en *Pendientes*. Filtrar por habilidad llega en la segunda entrega (RF-811).
 
 **Ficha del voluntario**
 
-Al pulsar sobre un nombre, se abre la ficha en el panel lateral con:
-- Nombre, equipo o equipos y su localidad.
+Al pulsar sobre un alias, se abre la ficha en el panel lateral con:
+- **Nombre real** (solo aquí, D-35), alias, equipo o equipos y su localidad.
 - **Cursos y habilidades** (RF-808), cada curso con un enlace **"📎 abrir certificado"** si lo adjuntó (D-29). Cada apertura queda registrada *(propuesto, RN-24)*.
 - **Teléfono y correo** (D-28). El coordinador los ve de quienes se ofrecieron o fueron añadidos a sus misiones *(propuesto, RN-23)*.
 - Estado y fecha de la oferta en esta misión.
@@ -315,6 +316,8 @@ Desde la ficha se puede aceptar o rechazar a ese voluntario.
 - El rescatista retira su oferta mientras el coordinador tiene la lista abierta: la fila desaparece al actualizar, y el coordinador ve un aviso si intentaba actuar sobre ella.
 - Una acción en bloque sobre una selección de varias páginas se aplica sobre los resultados filtrados, no sobre toda la misión.
 - La lista cargada en pantalla no puede quedar obsoleta sin avisar: se actualiza periódicamente o con un botón de refrescar.
+
+**Tal como se construyó (`H6-voluntariado`).** La bandeja es `/missions/:missionId/volunteers`, solo para el personal (el administrador la consulta sin casillas ni acciones). Abre en *Pendientes*; las pestañas llevan su recuento. Búsqueda por alias y filtros de equipo y de localidad del equipo, todo en la dirección, igual que la ficha abierta (`?p=`): se puede enlazar y «atrás» la cierra. La fila enseña el alias (botón que abre la ficha), los equipos con su localidad o «Sin equipo», cómo entró la persona (se ofreció, por su equipo o añadida por el coordinador), la fecha y el estado. La selección empieza de cero al cambiar de pestaña, filtro o página. Las acciones dependen de la pestaña: *Pendientes*, Aceptar y Rechazar; *Aceptados*, Quitar; *No seleccionados*, Reconsiderar. El resultado dice cuántos cambiaron y cuántos se omitieron, y recibe el foco. «Quitar» confirma con el número y, tras quitar, «Deshacer» los vuelve a aceptar; sobre «los N resultados» la web lee antes los ids para poder deshacer, y con más de 500 el diálogo avisa de que no se podrá. Si la cifra cambió mientras tanto, el diálogo lo explica y no quita a nadie. La ficha va al lado de la lista en pantallas anchas y debajo en el móvil, y recibe el foco al abrirse; al cerrarla vuelve a la fila. Lleva el nombre real, alias, equipos, estado, cómo entró, fecha de la oferta, contacto (solo con la oferta pendiente o aceptada; si no, un aviso), cursos con «Abrir certificado», Aceptar y Rechazar si está pendiente, y el pie «Aquí no aparecen documento ni dirección». La bandeja se vuelve a leer cada minuto y con «Actualizar». En el detalle de la misión, la sección «Voluntarios y participantes» lleva los recuentos, el enlace a la bandeja y los equipos asignados con «Quitar» (con confirmación; sus miembros ya aceptados siguen), más «Añadir equipo» (los equipos activos; el ya asignado sale marcado y bloqueado) y «Añadir rescatista» (`listRescuers` por alias); los dos dicen al terminar cuántos entraron y cuántos ya estaban.
 
 ### 3.8 Equipos
 
@@ -488,6 +491,8 @@ Una versión en *Borrador* puede añadirse a la misión, pero el rescatista no l
 8. Cancelar el diálogo deja la misión *Activa*.
 
 Si no hay ningún aceptado, el diálogo se salta y solo pide confirmar el cierre.
+
+*Tal como se construyó (`H6-voluntariado`):* el diálogo guarda los desmarcados, así que si alguien fue aceptado mientras estaba abierto (`ATTENDANCE_INCOMPLETE`), la lista se vuelve a leer, esa persona entra marcada y se pide confirmar otra vez. Cada fila lleva el alias y los equipos. El rescatista se ofrece y retira su oferta desde el detalle de Mis misiones (§7): el panel «Voluntariado» dice qué verá el coordinador; con el perfil incompleto, un aviso enlaza a Mi perfil; con la misión cerrada, o ya aceptado o rechazado, no hay botones.
 
 ## 5. Ciclos de vida
 
@@ -696,6 +701,12 @@ Las preguntas están centralizadas en el documento 01, sección 9. Las que condi
 Resueltas desde la v0.3: Q-22 (equipo y agrupación son lo mismo), Q-23 (registro con aprobación), Q-24 (visibilidad de datos) y Q-25 (participación confirmada al cerrar).
 
 ## 12. Registro de cambios
+
+**1.14 (2026-12-05)**
+- Cierre de `H6-voluntariado` (`specs/H6-voluntariado/`): §3.7 «Tal como se construyó (`H6-voluntariado`)»: bandeja, selección, quitar y deshacer, ficha y la sección del detalle de la misión; §4.5, el diálogo «¿Quién participó?» y ofrecerse desde Mis misiones.
+
+**1.13 (2026-12-05)**
+- `H6-voluntariado` (decisiones del usuario): §3.7 la bandeja enseña el **alias** y la ficha el nombre real (D-35); «Quitar» solo saca a los aceptados (antes decía «aceptados o rechazados», en contra del ciclo de vida de §5) y «Deshacer» los vuelve a aceptar; acción «Reconsiderar»; la bandeja va en su propia página.
 
 **1.12 (2026-11-22)**
 - Cierre de `H5-equipos` (`specs/H5-equipos/`): §3.8 «Tal como se construyó (`H5-equipos`)»: lista, crear y editar con el código, detalle con miembros, selector de equipo de la ruta (RF-805) y alias del responsable para el rescatista. Q-12 resuelta: gestionan el administrador y el coordinador

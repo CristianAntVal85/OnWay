@@ -15,6 +15,7 @@ import type { PointKind } from '../missions/point';
 import { ShareLocation } from '../missions/share-location';
 import { StatusBadge } from '../missions/status-badge';
 import { PATHS } from '../nav/navigation';
+import { OfferActions } from '../participations/offer-actions';
 import { useApi } from '../session/api-context';
 
 type Mission = OperationOutput<'getMyMission'>;
@@ -24,7 +25,7 @@ const KINDS: readonly PointKind[] = ['origin', 'waypoint', 'rendezvous'];
 
 /**
  * Detalle de una misión para el rescatista (RF-601 a RF-604, boceto 14): solo lectura. Puntos, mapa, tiempo del objetivo, las rutas validadas y fijadas
- * (con su perfil y descarga) y compartir la ubicación; sin botón de oferta (H6) aunque el API devuelva `canOffer`. El mapa no lleva `elevationLookup`: el rescatista no tiene `getElevation`
+ * (con su perfil y descarga), compartir la ubicación y ofrecerse o retirar la oferta (RF-605, lo único que escribe). El mapa no lleva `elevationLookup`: el rescatista no tiene `getElevation`
  * y ve solo coordenadas. Una misión en planificación o de otra organización responde 404 (RN-16, INV-08).
  */
 export function MyMissionDetailPage() {
@@ -115,6 +116,7 @@ function MissionView({ mission }: { mission: Mission }) {
           <p className="notice" role="status">
             {t('myMissions.detail.readOnly')}
           </p>
+          <OfferActions mission={mission} />
         </header>
 
         <div className="detail-share">

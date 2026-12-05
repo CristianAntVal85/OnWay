@@ -335,6 +335,18 @@ export interface Messages {
     empty: { active: string; closed: string };
     coordinatorNeutral: string;
     participation: { label: string; none: string; status: Record<'pending' | 'accepted' | 'not_selected' | 'withdrawn' | 'removed', string> };
+    offer: {
+      title: string;
+      privacy: string;
+      profileIncomplete: string;
+      goToProfile: string;
+      offer: string;
+      offering: string;
+      offered: string;
+      withdraw: string;
+      withdrawing: string;
+      withdrawn: string;
+    };
     detail: { back: string; readOnly: string; routesTitle: string; noRoutes: string; environmentTitle: string; pointsTitle: string };
     routes: {
       intro: string;
@@ -1105,6 +1117,169 @@ export interface Messages {
     descent: string;
     compareTitle: string;
     again: string;
+  };
+  volunteers: {
+    title: string;
+    back: string;
+    refresh: string;
+    refreshing: string;
+    tabsLabel: string;
+    tabs: {
+      pending: string;
+      accepted: string;
+      not_selected: string;
+    };
+    filters: {
+      searchLabel: string;
+      searchSubmit: string;
+      team: string;
+      locality: string;
+      allTeams: string;
+      allLocalities: string;
+      clear: string;
+    };
+    summary: string;
+    empty: {
+      pending: string;
+      accepted: string;
+      not_selected: string;
+      planning: string;
+      filtered: string;
+    };
+    list: {
+      label: string;
+      noTeam: string;
+      noAlias: string;
+      team: string;
+      select: string;
+      open: string;
+      offeredAt: string;
+      decidedAt: string;
+      origin: {
+        volunteer: string;
+        team: string;
+        coordinator: string;
+      };
+    };
+    selection: {
+      page: string;
+      count: string;
+      pageSelected: string;
+      selectAll: string;
+      allSelected: string;
+      none: string;
+    };
+    actions: {
+      label: string;
+      accept: string;
+      reject: string;
+      reconsider: string;
+      remove: string;
+      working: string;
+    };
+    result: {
+      accept: string;
+      reject: string;
+      reconsider: string;
+      remove: string;
+      skipped: string;
+      stale: string;
+      undo: string;
+      undone: string;
+    };
+    remove: {
+      title: string;
+      description: string;
+      noUndo: string;
+      confirm: string;
+      preparing: string;
+      cancel: string;
+    };
+    readOnlyClosed: string;
+    readOnlyRole: string;
+    section: {
+      title: string;
+      accepted: string;
+      pending: string;
+      open: string;
+      teamsTitle: string;
+      noTeams: string;
+      addTeams: string;
+      addParticipants: string;
+      removeTeam: string;
+      removeTeamFor: string;
+      teamRemoved: string;
+      added: string;
+    };
+    removeTeam: {
+      title: string;
+      body: string;
+      confirm: string;
+      working: string;
+      cancel: string;
+    };
+    addTeams: {
+      title: string;
+      description: string;
+      listLabel: string;
+      assigned: string;
+      members: string;
+      empty: string;
+      hint: string;
+      count: string;
+      confirm: string;
+      working: string;
+      cancel: string;
+    };
+    addParticipants: {
+      title: string;
+      description: string;
+      searchLabel: string;
+      searchSubmit: string;
+      listLabel: string;
+      noTeams: string;
+      empty: string;
+      emptySearch: string;
+      hint: string;
+      count: string;
+      full: string;
+      confirm: string;
+      working: string;
+      cancel: string;
+    };
+    attendance: {
+      title: string;
+      notice: string;
+      listLabel: string;
+      markAll: string;
+      unmarkAll: string;
+      summary: string;
+      loading: string;
+      incomplete: string;
+    };
+    card: {
+      title: string;
+      close: string;
+      loading: string;
+      gone: string;
+      alias: string;
+      teams: string;
+      status: string;
+      origin: string;
+      offeredAt: string;
+      skills: string;
+      noSkills: string;
+      contact: string;
+      phone: string;
+      email: string;
+      noContact: string;
+      footer: string;
+      accept: string;
+      reject: string;
+      working: string;
+      accepted: string;
+      rejected: string;
+    };
   };
   errors: Record<ErrorCode, string>;
 }

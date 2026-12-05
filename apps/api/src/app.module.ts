@@ -16,6 +16,7 @@ import { JobsModule, type JobsOptions } from './jobs/jobs.module.js';
 import type { MailOptions } from './mail/config.js';
 import { MailModule } from './mail/mail.module.js';
 import { MissionsModule } from './missions/missions.module.js';
+import { ParticipationsModule } from './participations/participations.module.js';
 import { AvoidZonesModule } from './avoid-zones/avoid-zones.module.js';
 import { MissionRoutesModule } from './mission-routes/mission-routes.module.js';
 import { ProfileModule } from './profile/profile.module.js';
@@ -68,6 +69,7 @@ export class AppModule {
         ProfileModule,
         TeamsModule,
         MissionsModule,
+        ParticipationsModule,
         RoutesModule,
         MissionRoutesModule,
         AvoidZonesModule,
