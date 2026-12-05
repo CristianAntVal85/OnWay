@@ -826,3 +826,38 @@ describe('INV-16: every write of H1 leaves exactly one audit row, and a rejected
     expect(await auditCount()).toBe(audits);
   });
 });
+
+describe('closing with the participants of H6-voluntariado (RF-208, INV-27)', () => {
+  it('participants added through the API are the ones to confirm; reopening keeps the confirmation and closing again confirms anew', async () => {
+    const mission = await activeMission(a.coordinator, newMission());
+    const added = await call(a.coordinator, 'POST', `/missions/${mission.id}/participations`, { userIds: [a.rescuer.userId, a.otherRescuer.userId] });
+    expect(added.status).toBe(200);
+    const ids = (await fixtures.query<{ id: string; user_id: string }>(`SELECT id, user_id FROM participations WHERE mission_id = $1`, [mission.id])).reduce<Record<string, string>>(
+      (all, row) => ({ ...all, [row.user_id]: row.id }),
+      {},
+    );
+    const first = ids[a.rescuer.userId]!;
+    const second = ids[a.otherRescuer.userId]!;
+    const attended = async () =>
+      Object.fromEntries(
+        (await fixtures.query<{ id: string; participated: boolean | null }>(`SELECT id, participated FROM participations WHERE mission_id = $1`, [mission.id])).map((row) => [
+          row.id,
+          row.participated,
+        ]),
+      );
+
+    await close(a.coordinator, mission, [
+      { participationId: first, participated: true },
+      { participationId: second, participated: false },
+    ]);
+    expect(await attended()).toEqual({ [first]: true, [second]: false });
+
+    await parsed(await call(a.coordinator, 'POST', `/missions/${mission.id}/reopen`));
+    expect(await attended()).toEqual({ [first]: true, [second]: false }); // the previous confirmation is the starting value (doc 03 §8.7.7)
+    await close(a.coordinator, mission, [
+      { participationId: first, participated: false },
+      { participationId: second, participated: true },
+    ]);
+    expect(await attended()).toEqual({ [first]: false, [second]: true });
+  });
+});

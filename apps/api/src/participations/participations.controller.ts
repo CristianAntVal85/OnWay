@@ -1,9 +1,10 @@
 import { Controller, Inject, Req, Res } from '@nestjs/common';
-import type { ListParticipationsQuery, OperationOutput } from '@onway/contracts';
+import type { AddMissionTeamsRequest, AddParticipantsRequest, BulkParticipationRequest, ListParticipationsQuery, OperationOutput } from '@onway/contracts';
 import type { Response } from 'express';
 import type { z } from 'zod';
 import { Input, Operation, type OnwayRequest, type OperationInput } from '../common/operation.js';
 import { ParticipationReadsService } from './participation-reads.service.js';
+import { ParticipationWritesService } from './participation-writes.service.js';
 
 type MissionParams = { missionId: string };
 type ParticipationParams = MissionParams & { participationId: string };
@@ -14,7 +15,10 @@ type ParticipationParams = MissionParams & { participationId: string };
  */
 @Controller()
 export class ParticipationsController {
-  constructor(@Inject(ParticipationReadsService) private readonly reads: ParticipationReadsService) {}
+  constructor(
+    @Inject(ParticipationReadsService) private readonly reads: ParticipationReadsService,
+    @Inject(ParticipationWritesService) private readonly writes: ParticipationWritesService,
+  ) {}
 
   @Operation('listParticipations')
   list(@Input() input: OperationInput, @Req() request: OnwayRequest, @Res({ passthrough: true }) response: Response): Promise<OperationOutput<'listParticipations'>> {
@@ -33,5 +37,26 @@ export class ParticipationsController {
   attendanceCandidates(@Input() input: OperationInput, @Req() request: OnwayRequest, @Res({ passthrough: true }) response: Response): Promise<OperationOutput<'listAttendanceCandidates'>> {
     response.setHeader('Cache-Control', 'no-store');
     return this.reads.attendanceCandidates(request.principal!, (input.params as MissionParams).missionId);
+  }
+
+  @Operation('bulkParticipations')
+  bulk(@Input() input: OperationInput, @Req() request: OnwayRequest): Promise<OperationOutput<'bulkParticipations'>> {
+    return this.writes.bulk(request.principal!, (input.params as MissionParams).missionId, input.body as z.infer<typeof BulkParticipationRequest>);
+  }
+
+  @Operation('addParticipants')
+  addParticipants(@Input() input: OperationInput, @Req() request: OnwayRequest): Promise<OperationOutput<'addParticipants'>> {
+    return this.writes.addParticipants(request.principal!, (input.params as MissionParams).missionId, input.body as z.infer<typeof AddParticipantsRequest>);
+  }
+
+  @Operation('addMissionTeams')
+  addTeams(@Input() input: OperationInput, @Req() request: OnwayRequest): Promise<OperationOutput<'addMissionTeams'>> {
+    return this.writes.addTeams(request.principal!, (input.params as MissionParams).missionId, input.body as z.infer<typeof AddMissionTeamsRequest>);
+  }
+
+  @Operation('removeMissionTeam')
+  async removeTeam(@Input() input: OperationInput, @Req() request: OnwayRequest): Promise<void> {
+    const { missionId, teamId } = input.params as MissionParams & { teamId: string };
+    await this.writes.removeTeam(request.principal!, missionId, teamId);
   }
 }

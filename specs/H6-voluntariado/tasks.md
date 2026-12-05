@@ -61,7 +61,7 @@ Plan: `specs/H6-voluntariado/plan.md`. Las tareas van en orden de dependencia, c
   - **Comprobación:** `pnpm check @onway/api && pnpm --filter @onway/api test:api participations rescuers app`.
   - **Hecho cuando:** pasan las pruebas, `app.test.ts` cuenta 86 montadas y ningún listado trae datos personales.
 
-- [ ] **T5. Las escrituras del personal: bloque, añadir rescatistas y equipos.** Cubre RF-802, RF-803 (acciones), RF-804, INV-10, INV-11, INV-16 y D-V3 a D-V8. Operaciones `bulkParticipations`, `addParticipants`, `addMissionTeams` y `removeMissionTeam`.
+- [x] **T5. Las escrituras del personal: bloque, añadir rescatistas y equipos.** Cubre RF-802, RF-803 (acciones), RF-804, INV-10, INV-11, INV-16 y D-V3 a D-V8. Operaciones `bulkParticipations`, `addParticipants`, `addMissionTeams` y `removeMissionTeam`.
   - **Qué se hace:** `participation-writes.service.ts`, con `lockMission`, `MISSION_CLOSED`, las transiciones de D-V5, `expectedCount` y `STALE_RESOURCE`, D-V6, D-V7 y una línea de historial por llamada (D-V8).
   - **Pruebas:**
     - cada acción desde cada estado, aplicada u omitida;
@@ -146,3 +146,4 @@ Plan: `specs/H6-voluntariado/plan.md`. Las tareas van en orden de dependencia, c
 ## Desviaciones y notas de la implementación
 
 - **T1.** D-V2 queda en el doc 01 como **D-35**, y la issue de las listas ya construidas, como **B-07** en el backlog. `RescuerPickerItem.alias` es `string | null`, no `string`: con `profileComplete=false` salen perfiles incompletos, que aún no tienen alias. `q` de `listRescuers` busca también en el alias. Los fixtures de la API ganan la opción `alias` (`member(..., { alias: true })` da uno aleatorio). No hizo falta ningún valor provisional: la web no usaba los campos renombrados.
+- **T5.** `STALE_RESOURCE` del bloque va sin `details`: el detalle del contrato (`currentUpdatedAt`) no encaja con un recuento, y `details` es opcional. El historial de la misión deja `participation_added` por `addParticipants`, `team_added` con `{teamIds, added}` y `team_removed` con `{teamId}`; un bloque que no cambia nada no deja línea. En el modo `ids`, los ids que no son de la misión van a `skipped` con `reason: 'not_found'`, como dicen las notas de T1.

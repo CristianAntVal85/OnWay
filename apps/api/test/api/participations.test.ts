@@ -1,5 +1,15 @@
 import { randomBytes } from 'node:crypto';
-import { AttendanceCandidates, ERROR_HTTP, ErrorResponse, MissionDetail, ParticipationsPage, VolunteerCard, type ErrorCode } from '@onway/contracts';
+import {
+  AddParticipantsResponse,
+  AttendanceCandidates,
+  BulkParticipationResponse,
+  ERROR_HTTP,
+  ErrorResponse,
+  MissionDetail,
+  ParticipationsPage,
+  VolunteerCard,
+  type ErrorCode,
+} from '@onway/contracts';
 import type { z } from 'zod';
 import { afterAll, beforeAll, describe, expect, inject, it } from 'vitest';
 import { mustLogin, startApp, withSession, type Session, type TestApp } from '../support/app.js';
@@ -21,6 +31,10 @@ let teamJaca: string;
 let teamHuesca: string;
 let archivedTeam: string;
 let otherCoordinator: Member;
+let otherRescuer: Member;
+let otherTeam: string;
+let incomplete: Member;
+let disabled: Member;
 
 const withPassword = { password: TEST_PASSWORD };
 
@@ -53,9 +67,13 @@ beforeAll(async () => {
   await fixtures.addToTeam(teamHuesca, r[1]!);
   await fixtures.addToTeam(archivedTeam, r[2]!);
   await fixtures.query(`UPDATE teams SET status = 'archived' WHERE id = $1`, [archivedTeam]);
+  incomplete = await fixtures.member(orgId, 'rescuer', 'active', withPassword);
+  disabled = await fixtures.member(orgId, 'rescuer', 'disabled', { profile: 'complete', alias: true });
 
   const otherOrg = await fixtures.organization('Org volunteers other');
   otherCoordinator = await fixtures.member(otherOrg, 'coordinator', 'active', withPassword);
+  otherRescuer = await fixtures.member(otherOrg, 'rescuer', 'active', { profile: 'complete', alias: true });
+  otherTeam = await fixtures.team(otherOrg, 'Other team');
 });
 
 afterAll(async () => {
@@ -220,5 +238,234 @@ describe('listAttendanceCandidates (RF-208)', () => {
     await expectError(await call(admin, 'GET', `/missions/${m.id}/attendance-candidates`), 'FORBIDDEN');
     await expectError(await call(r[0]!, 'GET', `/missions/${m.id}/attendance-candidates`), 'FORBIDDEN');
     await expectError(await call(otherCoordinator, 'GET', `/missions/${m.id}/attendance-candidates`), 'NOT_FOUND');
+  });
+});
+
+// ---------------------------------------------------------------- T5: the writes
+
+const statusOf = async (participationId: string) => (await fixtures.query<{ status: string }>(`SELECT status::text FROM participations WHERE id = $1`, [participationId]))[0]!.status;
+const rowOf = async (m: Mission, member: Member) =>
+  (
+    await fixtures.query<{ status: string; origin: string; via_team_id: string | null }>(`SELECT status::text, origin::text, via_team_id FROM participations WHERE mission_id = $1 AND user_id = $2`, [
+      m.id,
+      member.userId,
+    ])
+  )[0];
+const historyOf = (m: Mission) =>
+  fixtures.query<{ action: string; detail: Record<string, unknown> }>(
+    `SELECT action, detail FROM audit_log WHERE entity_type = 'mission' AND entity_id = $1 AND (action LIKE 'participation_%' OR action LIKE 'team_%') ORDER BY id`,
+    [m.id],
+  );
+const bulk = async (m: Mission, body: unknown, member: Member = coordinator) => call(member, 'POST', `/missions/${m.id}/participations/bulk`, body);
+const bulkOk = async (m: Mission, body: unknown) => {
+  const response = await bulk(m, body);
+  expect(response.status).toBe(200);
+  return BulkParticipationResponse.parse(await response.json());
+};
+const closeMission = (m: Mission, attendance: unknown[] = []) => call(coordinator, 'POST', `/missions/${m.id}/close`, { attendance });
+
+describe('bulkParticipations (RF-803, D-V3 to D-V5, INV-10)', () => {
+  it('each action changes only the rows in its starting state; the rest are skipped with their reason', async () => {
+    const m = await mission();
+    const ids = {
+      pending: await participate(m, r[0]!, 'pending'),
+      accepted: await participate(m, r[1]!, 'accepted'),
+      notSelected: await participate(m, r[2]!, 'not_selected'),
+      withdrawn: await participate(m, r[3]!, 'withdrawn'),
+    };
+    const all = Object.values(ids);
+    const missing = '00000000-0000-4000-8000-000000000000';
+
+    const accepted = await bulkOk(m, { action: 'accept', selection: { mode: 'ids', ids: [...all, missing] } });
+    expect(accepted.affected).toBe(1);
+    expect(accepted.skipped).toEqual(
+      expect.arrayContaining([
+        { id: missing, reason: 'not_found' },
+        { id: ids.accepted, reason: 'state_changed' },
+        { id: ids.notSelected, reason: 'state_changed' },
+        { id: ids.withdrawn, reason: 'state_changed' }, // nobody accepts who withdrew
+      ]),
+    );
+    expect(await statusOf(ids.pending)).toBe('accepted');
+
+    const reconsidered = await bulkOk(m, { action: 'reconsider', selection: { mode: 'ids', ids: all } });
+    expect(reconsidered.affected).toBe(1);
+    expect(await statusOf(ids.notSelected)).toBe('pending');
+    const rejected = await bulkOk(m, { action: 'reject', selection: { mode: 'ids', ids: all } });
+    expect(rejected.affected).toBe(1);
+    expect(await statusOf(ids.notSelected)).toBe('not_selected');
+
+    expect((await historyOf(m)).map((h) => [h.action, h.detail])).toEqual([
+      ['participation_accepted', { count: 1 }],
+      ['participation_reconsidered', { count: 1 }],
+      ['participation_rejected', { count: 1 }],
+    ]);
+  });
+
+  it('remove takes only the accepted ones (D-V3), with the number confirmed; undoing accepts them again without their attendance (D-V4)', async () => {
+    const m = await mission();
+    const a1 = await participate(m, r[0]!, 'accepted');
+    const a2 = await participate(m, r[1]!, 'accepted');
+    const rejected = await participate(m, r[2]!, 'not_selected');
+    await fixtures.query(`UPDATE participations SET participated = true, attendance_confirmed_by = $2, attendance_confirmed_at = now() WHERE id = $1`, [a1, coordinator.userId]);
+
+    // a wrong count changes nothing
+    await expectError(await bulk(m, { action: 'remove', selection: { mode: 'ids', ids: [a1, a2, rejected] }, expectedCount: 3 }), 'STALE_RESOURCE');
+    expect([await statusOf(a1), await statusOf(a2)]).toEqual(['accepted', 'accepted']);
+    // without the count, the contract refuses it
+    await expectError(await bulk(m, { action: 'remove', selection: { mode: 'ids', ids: [a1] } }), 'VALIDATION_FAILED');
+
+    const removed = await bulkOk(m, { action: 'remove', selection: { mode: 'ids', ids: [a1, a2, rejected] }, expectedCount: 2 });
+    expect(removed).toEqual({ affected: 2, skipped: [{ id: rejected, reason: 'state_changed' }] });
+    expect([await statusOf(a1), await statusOf(a2), await statusOf(rejected)]).toEqual(['removed', 'removed', 'not_selected']);
+
+    const undone = await bulkOk(m, { action: 'accept', selection: { mode: 'ids', ids: [a1, a2] } });
+    expect(undone.affected).toBe(2);
+    const rows = await fixtures.query<{ status: string; participated: boolean | null }>(`SELECT status::text, participated FROM participations WHERE id = ANY($1::uuid[]) ORDER BY id`, [[a1, a2]]);
+    expect(rows.every((row) => row.status === 'accepted' && row.participated === null)).toBe(true);
+  });
+
+  it('mode filter acts on the same set the inbox shows for that filter, minus exceptIds', async () => {
+    const m = await mission();
+    const jacaPending = [await participate(m, r[0]!, 'pending'), await participate(m, r[1]!, 'pending')];
+    const elsewhere = await participate(m, r[2]!, 'pending');
+    const shown = await inbox(coordinator, m, `?teamId=${teamJaca}`);
+    expect(shown.items.map((i) => i.id).sort()).toEqual([...jacaPending].sort());
+
+    const result = await bulkOk(m, { action: 'accept', selection: { mode: 'filter', filter: { status: 'pending', teamId: teamJaca }, exceptIds: [jacaPending[1]] } });
+    expect(result).toEqual({ affected: 1, skipped: [] });
+    expect([await statusOf(jacaPending[0]!), await statusOf(jacaPending[1]!), await statusOf(elsewhere)]).toEqual(['accepted', 'pending', 'pending']);
+
+    // the whole tab, as «select the N results»: total of the inbox = affected + skipped
+    const pendingTotal = (await inbox(coordinator, m)).total;
+    const all = await bulkOk(m, { action: 'reject', selection: { mode: 'filter', filter: { status: 'pending' }, exceptIds: [] } });
+    expect(all.affected + all.skipped.length).toBe(pendingTotal);
+  });
+
+  it('an offer withdrawn in between is skipped, not accepted', async () => {
+    const m = await mission();
+    const id = await participate(m, r[0]!, 'pending');
+    const withdrawn = await call(r[0]!, 'DELETE', `/my/missions/${m.id}/offer`);
+    expect(withdrawn.status).toBe(200);
+    const result = await bulkOk(m, { action: 'accept', selection: { mode: 'ids', ids: [id] } });
+    expect(result).toEqual({ affected: 0, skipped: [{ id, reason: 'state_changed' }] });
+    expect(await historyOf(m)).toEqual([{ action: 'participation_withdrawn', detail: {} }]); // nothing changed, no line
+  });
+
+  it('only the coordinator: the administrator and the rescuer get 403 (INV-10); a closed mission is MISSION_CLOSED (INV-11); another organization, 404', async () => {
+    const m = await mission();
+    const id = await participate(m, r[0]!, 'pending');
+    const body = { action: 'accept', selection: { mode: 'ids', ids: [id] } };
+    await expectError(await bulk(m, body, admin), 'FORBIDDEN');
+    await expectError(await bulk(m, body, r[0]!), 'FORBIDDEN');
+    await expectError(await bulk(m, body, otherCoordinator), 'NOT_FOUND');
+    expect((await closeMission(m)).status).toBe(200);
+    await expectError(await bulk(m, body), 'MISSION_CLOSED');
+    expect(await statusOf(id)).toBe('pending');
+  });
+});
+
+describe('addParticipants (RF-804, D-V6, D-V7)', () => {
+  const add = (m: Mission, userIds: string[], member: Member = coordinator) => call(member, 'POST', `/missions/${m.id}/participations`, { userIds });
+
+  it('new people enter as Accepted; Pending, Not selected and Removed become Accepted; Accepted and Withdrawn stay', async () => {
+    const m = await mission('planning'); // it can be prepared before activating
+    const active = await mission(); // r[0] has nothing in it
+    await participate(active, r[1]!, 'pending');
+    await participate(active, r[2]!, 'not_selected');
+    await participate(active, r[3]!, 'removed');
+    await participate(active, r[4]!, 'accepted');
+    await participate(active, r[5]!, 'withdrawn');
+    const response = await add(active, [r[0]!.userId, r[1]!.userId, r[2]!.userId, r[3]!.userId, r[4]!.userId, r[5]!.userId, r[0]!.userId]);
+    expect(response.status).toBe(200);
+    expect(AddParticipantsResponse.parse(await response.json())).toEqual({ added: 4, alreadyPresent: 2 });
+    expect(await rowOf(active, r[0]!)).toEqual({ status: 'accepted', origin: 'coordinator', via_team_id: null });
+    expect((await rowOf(active, r[1]!))!.status).toBe('accepted');
+    expect((await rowOf(active, r[5]!))!.status).toBe('withdrawn');
+    expect((await historyOf(active)).at(-1)).toEqual({ action: 'participation_added', detail: { count: 4 } });
+
+    const planned = await add(m, [r[0]!.userId]);
+    expect(AddParticipantsResponse.parse(await planned.json())).toEqual({ added: 1, alreadyPresent: 0 });
+  });
+
+  it('only active rescuers of the organization with a complete profile: otherwise VALIDATION_FAILED on that entry, and nothing changes', async () => {
+    const m = await mission();
+    for (const who of [incomplete, disabled, otherRescuer, coordinator]) {
+      const error = await expectError(await add(m, [r[0]!.userId, who.userId]), 'VALIDATION_FAILED');
+      expect(error.details).toMatchObject({ issues: [{ path: 'userIds.1' }] });
+    }
+    expect(await rowOf(m, r[0]!)).toBeUndefined();
+  });
+
+  it('only the coordinator; a closed mission is MISSION_CLOSED', async () => {
+    const m = await mission();
+    await expectError(await add(m, [r[0]!.userId], admin), 'FORBIDDEN');
+    expect((await closeMission(m)).status).toBe(200);
+    await expectError(await add(m, [r[0]!.userId]), 'MISSION_CLOSED');
+  });
+});
+
+describe('addMissionTeams and removeMissionTeam (RF-802, D-V6, D-V7)', () => {
+  const addTeams = (m: Mission, teamIds: string[], member: Member = coordinator) => call(member, 'POST', `/missions/${m.id}/teams`, { teamIds });
+  let team: string;
+  beforeAll(async () => {
+    team = await fixtures.team(orgId, 'Whole team');
+    for (const member of [r[0]!, r[1]!, r[2]!, r[3]!, incomplete, disabled]) await fixtures.addToTeam(team, member);
+  });
+
+  it('the members enter as Accepted through the team; Pending ones are accepted; the withdrawn and the not selected stay; the rest is left out', async () => {
+    const m = await mission();
+    await participate(m, r[1]!, 'pending');
+    await participate(m, r[2]!, 'withdrawn');
+    await participate(m, r[3]!, 'not_selected');
+    const response = await addTeams(m, [team]);
+    expect(response.status).toBe(200);
+    expect(AddParticipantsResponse.parse(await response.json())).toEqual({ added: 2, alreadyPresent: 2 }); // incomplete and disabled: left out
+    expect(await rowOf(m, r[0]!)).toEqual({ status: 'accepted', origin: 'team', via_team_id: team });
+    expect(await rowOf(m, r[1]!)).toMatchObject({ status: 'accepted', origin: 'volunteer' });
+    expect((await rowOf(m, r[2]!))!.status).toBe('withdrawn');
+    expect((await rowOf(m, r[3]!))!.status).toBe('not_selected');
+    expect(await rowOf(m, incomplete)).toBeUndefined();
+
+    const detail = MissionDetail.parse(await (await call(coordinator, 'GET', `/missions/${m.id}`)).json());
+    expect(detail.teams.map((t) => t.id)).toEqual([team]);
+    // a second time: nothing new
+    expect(AddParticipantsResponse.parse(await (await addTeams(m, [team])).json())).toEqual({ added: 0, alreadyPresent: 4 });
+    expect((await historyOf(m)).at(-1)).toEqual({ action: 'team_added', detail: { teamIds: [team], added: 0 } });
+  });
+
+  it('removing the assignment keeps the members as they are; a team that is not assigned is NOT_FOUND', async () => {
+    const m = await mission();
+    await addTeams(m, [team]);
+    const response = await call(coordinator, 'DELETE', `/missions/${m.id}/teams/${team}`);
+    expect(response.status).toBe(204);
+    expect((await rowOf(m, r[0]!))!.status).toBe('accepted');
+    const detail = MissionDetail.parse(await (await call(coordinator, 'GET', `/missions/${m.id}`)).json());
+    expect(detail.teams).toEqual([]);
+    expect((await historyOf(m)).at(-1)).toEqual({ action: 'team_removed', detail: { teamId: team } });
+    await expectError(await call(coordinator, 'DELETE', `/missions/${m.id}/teams/${team}`), 'NOT_FOUND');
+  });
+
+  it('an archived team or one of another organization is VALIDATION_FAILED; admin 403; closed mission MISSION_CLOSED', async () => {
+    const m = await mission();
+    for (const bad of [archivedTeam, otherTeam]) {
+      const error = await expectError(await addTeams(m, [team, bad]), 'VALIDATION_FAILED');
+      expect(error.details).toMatchObject({ issues: [{ path: 'teamIds.1' }] });
+    }
+    expect(await rowOf(m, r[0]!)).toBeUndefined();
+    await expectError(await addTeams(m, [team], admin), 'FORBIDDEN');
+    await addTeams(m, [team]);
+    expect((await closeMission(m, [])).status).not.toBe(200); // the accepted ones must be in the attendance list
+    const candidates = AttendanceCandidates.parse(await (await call(coordinator, 'GET', `/missions/${m.id}/attendance-candidates`)).json());
+    expect(
+      (
+        await closeMission(
+          m,
+          candidates.items.map((c) => ({ participationId: c.participationId, participated: true })),
+        )
+      ).status,
+    ).toBe(200);
+    await expectError(await addTeams(m, [team]), 'MISSION_CLOSED');
+    await expectError(await call(coordinator, 'DELETE', `/missions/${m.id}/teams/${team}`), 'MISSION_CLOSED');
   });
 });
