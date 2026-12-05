@@ -2,16 +2,16 @@
 
 Memoria entre sesiones. **Máximo 30 líneas, una idea por línea.** Lo que ya no sirva para decidir el siguiente paso se mueve a `docs/historial.md`. Sin recuentos de pruebas: se obtienen ejecutándolas. Repositorio: https://github.com/CristianAntVal85/OnWay.git
 
-Última actualización: 2026-11-22
+Última actualización: 2026-12-05
 
 ## Dónde estamos
-- En `main`: MVP (H0 a H4), `H5-acceso`, `UI-rediseno`, issues #17 y #18, `UI-simplificacion`, nombre de las rutas y desvincular, pintar ruta y continuar a mano, tres ajustes de interfaz (PR #31), `H5-perfil` y `H5-habilidades` (PR #32 y #33) y `H5-usuarios` (migración 0014).
-- `H5-equipos` (equipos, `listRescuers`, D-34, el alias Q-36 con la migración 0015, el selector de equipo de la ruta RF-805 y el alias del responsable para el rescatista) validado por sus cuatro revisores tras una vuelta (`specs/H5-equipos/`); pull request abierta desde `hito/H5-equipos`. Con él, H5 queda completo.
+- En `main`: MVP (H0 a H4), `H5-acceso`, `UI-rediseno`, issues #17 y #18, `UI-simplificacion`, nombre de las rutas y desvincular, pintar ruta y continuar a mano, tres ajustes de interfaz (PR #31), `H5-perfil` y `H5-habilidades` (PR #32 y #33), `H5-usuarios` (migración 0014) y `H5-equipos` (PR #35, migración 0015): H5 completo.
+- `H6-voluntariado` (H6 partido en dos, D-35 alias en las listas) construido en `hito/H6-voluntariado` en 10 tareas, sin migración: 9 operaciones, 90 montadas; falta validarlo (`specs/H6-voluntariado/`).
 - El CI de GitHub Actions no arranca por la facturación de la cuenta: la verificación completa se hace en local.
 
 ## Siguiente paso
-- Fusionar la pull request de `H5-equipos` y `docker compose up --build` en la pila `onway` (aplica la 0015).
-- Después `/sdd-plan H6`: voluntariado, cierre con asistencia, historial y privacidad (doc 07 §3, H6: 16 operaciones; `listParticipations`, `offerToMission`, `readUserSensitive`, `listAuditLog`…). Ahí se decide dónde se enseña el alias en las listas del personal y de voluntarios (backlog B-02).
+- `/sdd-validate H6-voluntariado` (los cuatro revisores; pila `onway-review`) y abrir la pull request desde `hito/H6-voluntariado`.
+- Después: la issue B-07 (alias en las listas ya construidas) y `/sdd-plan H6-privacidad` (7 operaciones: historial, registro de accesos, exportar y borrar mis datos, `readUserSensitive`, `listAuditLog`).
 
 ## Pendiente del usuario
 - Ver el pintado real del mapa de carreteras en oscuro y en claro con la pila `onway` reconstruida.
