@@ -36,8 +36,8 @@ beforeAll(async () => {
   const someone = await fixtures.member(orgId, 'rescuer', 'active', { ...options, profile: 'complete' });
   rescuerSession = await mustLogin(app, someone.email, TEST_PASSWORD);
   await rename(someone, 'Zoe Zarza');
-  ana = await fixtures.member(orgId, 'rescuer', 'active', { ...options, profile: 'complete' });
-  berto = await fixtures.member(orgId, 'rescuer', 'active', { ...options, profile: 'complete' });
+  ana = await fixtures.member(orgId, 'rescuer', 'active', { ...options, profile: 'complete', alias: 'anaalb' });
+  berto = await fixtures.member(orgId, 'rescuer', 'active', { ...options, profile: 'complete', alias: 'bertobru' });
   incomplete = await fixtures.member(orgId, 'rescuer', 'active', options);
   disabled = await fixtures.member(orgId, 'rescuer', 'disabled', { ...options, profile: 'complete' });
   await rename(ana, 'Ana Alba');
@@ -67,8 +67,9 @@ describe('listRescuers (RF-801)', () => {
     expect(result.total).toBe(3);
     expect(result.items[0]!.teams).toEqual([{ id: teamId, name: expect.stringMatching(/^Picker/), locality: 'Locality' }]); // the archived team is not offered
     expect(result.items[1]!.teams).toEqual([]);
-    expect(Object.keys(result.items[0]!).sort()).toEqual(['displayName', 'teams', 'userId']);
-    expect(text).not.toMatch(/@example\.org|phone|document|address|alias|role/i);
+    expect(Object.keys(result.items[0]!).sort()).toEqual(['alias', 'displayName', 'teams', 'userId']);
+    expect(result.items.slice(0, 2).map((i) => i.alias)).toEqual(['anaalb', 'bertobru']); // D-V2: the H6 pickers show the alias
+    expect(text).not.toMatch(/@example\.org|phone|document|address|role/i);
     expect(text).not.toContain(incomplete.userId);
     expect(text).not.toContain(disabled.userId);
   });
@@ -80,6 +81,7 @@ describe('listRescuers (RF-801)', () => {
 
   it('searches by name ignoring case, filters by team and pages; % and _ are plain characters', async () => {
     expect((await page(await list(coordinator, '?q=BERTO'))).items.map((i) => i.userId)).toEqual([berto.userId]);
+    expect((await page(await list(coordinator, '?q=BERTOBR'))).items.map((i) => i.userId)).toEqual([berto.userId]); // also by alias
     expect((await page(await list(coordinator, `?teamId=${teamId}`))).items.map((i) => i.userId)).toEqual([ana.userId]);
     expect((await page(await list(coordinator, `?q=${encodeURIComponent('%')}`))).total).toBe(0);
     const second = await page(await list(coordinator, '?page=2&pageSize=2'));

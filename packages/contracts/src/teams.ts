@@ -47,6 +47,8 @@ export const AddTeamMembersRequest = z.strictObject({ userIds: z.array(Id).min(1
 export const RescuerPickerItem = z.strictObject({
   userId: Id,
   displayName: z.string(),
+  /** El alias que se enseña en las listas (D-V2). `null` solo con `profileComplete=false`: el alias se fija al completar el perfil. */
+  alias: z.string().nullable(),
   teams: z.array(TeamRef),
 });
 export const ListRescuersQuery = PageQuery.extend({

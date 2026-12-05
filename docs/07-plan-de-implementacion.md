@@ -1,6 +1,6 @@
 # OnWay — Documento 07: Plan de implementación por hitos
 
-**Versión:** 0.27 · **Estado:** borrador para revisión · **Fecha:** 22 de noviembre de 2026
+**Versión:** 0.28 · **Estado:** borrador para revisión · **Fecha:** 5 de diciembre de 2026
 **Depende de:** 01 a 06
 **Lo acompaña:** `CLAUDE.md` en la raíz del repositorio (resumen operativo, no copia de estos documentos)
 
@@ -246,6 +246,15 @@ Las operaciones de cada hito son las que llevan `x-milestone` con ese valor en e
 
 ### H6 · Voluntariado, cierre con asistencia, historial y privacidad · M
 
+> **Partido por demostración en dos partes (decisión del usuario, 2026-12-05).** Igual que H5, sin cambiar `x-milestone`:
+>
+> | Parte | Operaciones | Montadas al acabar |
+> |---|---|---|
+> | **`H6-voluntariado`** (`specs/H6-voluntariado/`) | `offerToMission`, `withdrawOffer`, `listParticipations`, `getParticipationCard`, `bulkParticipations`, `addParticipants`, `addMissionTeams`, `removeMissionTeam`, `listAttendanceCandidates`, más el diálogo «¿Quién participó?» del cierre (RF-208). INV-09, 10, 12, 20, 27 y 28 (la ficha). Las listas enseñan el **alias** y no el nombre (D-35) | 90 |
+> | **`H6-privacidad`** | `listMyHistory`, `listMyAccessLog`, `exportMyData`, `deleteMyData`, `readUserSensitive`, `listUserHistory`, `listAuditLog`. INV-19, 21, 22, 26 y 28 (registro) | 97 |
+>
+> Las listas construidas antes de H6 (miembros de un equipo, responsable en la lista de misiones, historial de la misión, «validado por») pasan a alias en una issue aparte (backlog B-07), después de `H6-voluntariado`.
+
 **Objetivo:** el ciclo completo de una misión con personas.
 
 | | |
@@ -347,6 +356,7 @@ Una entrada tipo para el coordinador:
 
 | Versión | Fecha | Cambio |
 |---|---|---|
+| 0.28 | 2026-12-05 | H6 se parte por demostración en `H6-voluntariado` (9 operaciones) y `H6-privacidad` (7); D-35 (alias en las listas) y la issue B-07 para las listas ya construidas |
 | 0.27 | 2026-11-22 | `H5-equipos`: validación y vuelta de un medio y tres bajos. H5 completo |
 | 0.26 | 2026-11-22 | `H5-equipos` construido (T10): «Tal como se construyó (`H5-equipos`)» en la sección 3 con las 81 operaciones montadas y H5 completo, y sus desviaciones |
 | 0.25 | 2026-11-22 | `H5-equipos` (T1): la fila de `H5-equipos` recoge el código del equipo y el alias del responsable (`coordinatorAlias`); H5 pasa a 28 operaciones y H6 a 16 (`listRescuers` ya no está en la lista de H6) |

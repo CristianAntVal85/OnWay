@@ -168,22 +168,25 @@ const RAW = [
 
   // ================= Equipos de la misión =================
   { id: 'addMissionTeams', method: 'POST', path: '/missions/{missionId}/teams', tag: 'Participantes', summary: 'Asignar equipos: sus miembros entran como Aceptados', roles: MISSION_WRITERS,
-    params: p.mission, body: PA.AddMissionTeamsRequest, response: { status: 200, schema: PA.AddParticipantsResponse }, errors: ['MISSION_CLOSED'], delivery: 1, audited: true },
+    params: p.mission, body: PA.AddMissionTeamsRequest, response: { status: 200, schema: PA.AddParticipantsResponse }, errors: ['MISSION_CLOSED'], delivery: 1, audited: true,
+    notes: 'Entran como Aceptados (`origin = team`) los miembros que son rescatistas activos con el perfil completo; los demás se omiten sin error (D-V7). Quien ya tenía participación: Pendiente pasa a Aceptado; cualquier otro estado cuenta en `alreadyPresent` y no cambia (no se acepta a quien retiró su oferta, D-V6). Un equipo archivado, de otra organización o inexistente da `VALIDATION_FAILED` con `path = teamIds.N`. Una línea `team_added` en el historial de la misión, con ids y recuentos (D-V8).' },
   { id: 'removeMissionTeam', method: 'DELETE', path: '/missions/{missionId}/teams/{teamId}', tag: 'Participantes', summary: 'Quitar la asignación de un equipo (no quita a sus miembros ya aceptados)', roles: MISSION_WRITERS,
-    params: p.missionTeam, response: { status: 204 }, errors: ['MISSION_CLOSED'], delivery: 1, audited: true },
+    params: p.missionTeam, response: { status: 204 }, errors: ['MISSION_CLOSED'], delivery: 1, audited: true,
+    notes: 'Sus miembros siguen como estaban. Un equipo que no está asignado a la misión da `NOT_FOUND`.' },
 
   // ================= Voluntarios y participantes =================
-  { id: 'listParticipations', method: 'GET', path: '/missions/{missionId}/participations', tag: 'Participantes', summary: 'Bandeja de voluntarios y participantes (solo nombre, equipo y localidad)', roles: STAFF,
+  { id: 'listParticipations', method: 'GET', path: '/missions/{missionId}/participations', tag: 'Participantes', summary: 'Bandeja de voluntarios y participantes (solo alias, equipo y localidad)', roles: STAFF,
     params: p.mission, query: PA.ListParticipationsQuery, response: { status: 200, schema: PA.ParticipationsPage }, delivery: 1,
-    notes: 'RN-21: esta respuesta no lleva teléfono, correo, documento, dirección ni historial. Una prueba de contrato lo garantiza.' },
+    notes: 'RN-21 y D-V2: cada fila lleva el alias (nunca el nombre), los equipos activos con su localidad, el estado y las fechas; nada de teléfono, correo, documento, dirección ni historial (una prueba de contrato lo garantiza). `q` busca en el alias. Orden: las ofertas más recientes primero. Retirados y quitados no se listan.' },
   { id: 'getParticipationCard', method: 'GET', path: '/missions/{missionId}/participations/{participationId}', tag: 'Participantes', summary: 'Ficha del voluntario', roles: STAFF,
     params: p.participation, response: { status: 200, schema: PA.VolunteerCard }, delivery: 1,
-    notes: 'contact es null salvo que la participación esté Pendiente o Aceptada (INV-28). Nunca documento, dirección ni historial.' },
+    notes: '`fullName` es el nombre real, que solo sale aquí (D-V2). `contact` es null salvo que **esta** participación esté Pendiente o Aceptada (INV-28). Nunca documento, dirección ni historial. Una participación retirada o quitada da `NOT_FOUND`.' },
   { id: 'addParticipants', method: 'POST', path: '/missions/{missionId}/participations', tag: 'Participantes', summary: 'Añadir rescatistas sueltos como Aceptados', roles: MISSION_WRITERS,
-    params: p.mission, body: PA.AddParticipantsRequest, response: { status: 200, schema: PA.AddParticipantsResponse }, errors: ['MISSION_CLOSED'], delivery: 1, audited: true },
+    params: p.mission, body: PA.AddParticipantsRequest, response: { status: 200, schema: PA.AddParticipantsResponse }, errors: ['MISSION_CLOSED'], delivery: 1, audited: true,
+    notes: 'Solo rescatistas activos de la organización con el perfil completo; si no, `VALIDATION_FAILED` con `path = userIds.N` (D-V7). Quien ya estaba: Pendiente, No seleccionado o Quitado pasan a Aceptado (es una decisión expresa sobre esa persona); Aceptado y Retirado cuentan en `alreadyPresent` y no cambian (D-V6).' },
   { id: 'bulkParticipations', method: 'POST', path: '/missions/{missionId}/participations/bulk', tag: 'Participantes', summary: 'Aceptar, rechazar, reconsiderar o quitar en bloque', roles: MISSION_WRITERS,
     params: p.mission, body: PA.BulkParticipationRequest, response: { status: 200, schema: PA.BulkParticipationResponse }, errors: ['MISSION_CLOSED', 'STALE_RESOURCE'], delivery: 1, audited: true,
-    notes: 'Con selection.mode = filter se aplica a los resultados filtrados (no a toda la misión) menos exceptIds. Las filas que ya no admiten la transición se devuelven en skipped.' },
+    notes: 'Con selection.mode = filter se aplica a los resultados filtrados (el mismo conjunto que `listParticipations` con ese filtro, no toda la misión) menos exceptIds. Cada acción cambia solo filas en su estado de partida (D-V5): `accept` desde Pendiente, y desde Quitado para deshacer un quitar (D-V4); `reject` desde Pendiente; `reconsider` desde No seleccionado; `remove` solo desde Aceptado (D-V3). Las demás se devuelven en `skipped` con `reason: state_changed`, y los ids que no son de esta misión con `reason: not_found`. Con `remove`, si las filas que se pueden quitar no son `expectedCount`, 409 STALE_RESOURCE y no cambia nada. Todo en una transacción y una línea en el historial con el recuento (D-V8).' },
 
   // ================= Certificados =================
   { id: 'getCertificateLink', method: 'POST', path: '/skills/{skillId}/certificate-link', tag: 'Perfil', summary: 'Enlace firmado de corta vida para abrir un certificado', roles: ALL,

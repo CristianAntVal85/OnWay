@@ -28,7 +28,12 @@ export interface MemberOptions {
   /** Gives the account a real Argon2id hash of this password so it can log in. */
   password?: string;
   profile?: 'incomplete' | 'complete';
+  /** Sets `memberships.alias` (as `set_member_alias` would): a given one, or `true` for a random one of letters only. */
+  alias?: string | true;
 }
+
+/** A random alias that fits the `memberships.alias` check (lowercase letters only). */
+const randomAlias = () => Array.from(randomBytes(10), (byte) => String.fromCharCode(97 + (byte % 26))).join('');
 
 export class Fixtures {
   private readonly pool: pg.Pool;
@@ -62,7 +67,14 @@ export class Fixtures {
       `Fictitious ${role}`,
       accountStatus,
     ]);
-    await this.query(`INSERT INTO memberships (organization_id, user_id, role, status) VALUES ($1, $2, $3, $4)`, [orgId, user!.id, role, accountStatus === 'active' ? 'active' : 'disabled']);
+    const alias = options.alias === true ? randomAlias() : (options.alias ?? null);
+    await this.query(`INSERT INTO memberships (organization_id, user_id, role, status, alias) VALUES ($1, $2, $3, $4, $5)`, [
+      orgId,
+      user!.id,
+      role,
+      accountStatus === 'active' ? 'active' : 'disabled',
+      alias,
+    ]);
     if (role === 'rescuer') {
       const complete = options.profile === 'complete';
       await this.query(`INSERT INTO rescuer_profiles (organization_id, user_id, full_name, status, completed_at) VALUES ($1, $2, 'Fictitious Rescuer', $3, ${complete ? 'now()' : 'NULL'})`, [
