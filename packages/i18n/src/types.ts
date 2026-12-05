@@ -1196,6 +1196,66 @@ export interface Messages {
     };
     readOnlyClosed: string;
     readOnlyRole: string;
+    section: {
+      title: string;
+      accepted: string;
+      pending: string;
+      open: string;
+      teamsTitle: string;
+      noTeams: string;
+      addTeams: string;
+      addParticipants: string;
+      removeTeam: string;
+      removeTeamFor: string;
+      teamRemoved: string;
+      added: string;
+    };
+    removeTeam: {
+      title: string;
+      body: string;
+      confirm: string;
+      working: string;
+      cancel: string;
+    };
+    addTeams: {
+      title: string;
+      description: string;
+      listLabel: string;
+      assigned: string;
+      members: string;
+      empty: string;
+      hint: string;
+      count: string;
+      confirm: string;
+      working: string;
+      cancel: string;
+    };
+    addParticipants: {
+      title: string;
+      description: string;
+      searchLabel: string;
+      searchSubmit: string;
+      listLabel: string;
+      noTeams: string;
+      empty: string;
+      emptySearch: string;
+      hint: string;
+      count: string;
+      full: string;
+      confirm: string;
+      working: string;
+      cancel: string;
+    };
+    attendance: {
+      title: string;
+      notice: string;
+      listLabel: string;
+      markAll: string;
+      unmarkAll: string;
+      summary: string;
+      loading: string;
+      incomplete: string;
+    };
     card: {
       title: string;
       close: string;

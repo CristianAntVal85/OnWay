@@ -6,6 +6,7 @@ import { useNavigate } from 'react-router';
 import { ApiError, type OperationOutput } from '@onway/contracts/client';
 import { Dialog } from '../components/dialog';
 import { missionPath } from '../nav/navigation';
+import { AttendanceDialog, type Attendance } from '../participations/attendance-dialog';
 import { useApi } from '../session/api-context';
 import { missionChangedMeanwhile, writeFailureMessage } from './errors';
 
@@ -40,7 +41,7 @@ function proposedName(name: string, suffixed: (name: string) => string): string 
 /**
  * Acciones del ciclo de vida de la misión (RF-202, RF-203, RF-207, RF-208): Activar, Cerrar, Reabrir y Duplicar, según `actions`.
  * Quien decide qué se puede hacer es el servidor: aquí solo se pintan los botones y se explican sus respuestas.
- * Sin voluntarios en H1, el cierre solo confirma (doc 02 §4.5) y envía una asistencia vacía.
+ * Cerrar pregunta «¿Quién participó?» con los aceptados (RF-208, doc 02 §4.5); sin aceptados, solo pide confirmar.
  */
 export function LifecycleActions({ mission, onSettled, onEdit }: Props) {
   const { t } = useTranslation();
@@ -106,15 +107,19 @@ export function LifecycleActions({ mission, onSettled, onEdit }: Props) {
     }
   };
 
-  const close = async () => {
+  const close = async (attendance: Attendance) => {
     if (busy) return;
     setBusy('close');
     setDialogError(null);
     try {
-      await api.closeMission({ params: { missionId: mission.id }, body: { attendance: [] } });
+      await api.closeMission({ params: { missionId: mission.id }, body: { attendance } });
       await succeed(t('missionDetail.lifecycle.closed'));
     } catch (error) {
-      await fail(error, true);
+      // Alguien fue aceptado mientras el diálogo estaba abierto: se relee la lista (entra marcado) y se pide confirmar otra vez.
+      if (error instanceof ApiError && error.code === 'ATTENDANCE_INCOMPLETE') {
+        await queryClient.invalidateQueries({ queryKey: ['participations', mission.id] });
+        setDialogError(t('volunteers.attendance.incomplete'));
+      } else await fail(error, true);
     } finally {
       setBusy(null);
     }
@@ -235,28 +240,7 @@ export function LifecycleActions({ mission, onSettled, onEdit }: Props) {
         </Dialog>
       )}
 
-      {step === 'close' && (
-        <Dialog
-          title={t('missionDetail.lifecycle.closeDialog.title')}
-          description={
-            <>
-              <p>{t('missionDetail.lifecycle.closeDialog.body')}</p>
-              <p>{t('missionDetail.lifecycle.closeDialog.noParticipants')}</p>
-            </>
-          }
-          onClose={cancel}
-        >
-          <DialogError text={dialogError} />
-          <div className="dialog-actions">
-            <button type="button" className="button button-primary" aria-disabled={busy !== null} onClick={() => void close()}>
-              {label(t('missionDetail.lifecycle.closeDialog.confirm'), t('missionDetail.lifecycle.closing'), 'close')}
-            </button>
-            <button type="button" data-autofocus className="button button-secondary" onClick={cancel}>
-              {t('missionDetail.lifecycle.closeDialog.cancel')}
-            </button>
-          </div>
-        </Dialog>
-      )}
+      {step === 'close' && <AttendanceDialog missionId={mission.id} busy={busy === 'close'} error={dialogError} onConfirm={(attendance) => void close(attendance)} onCancel={cancel} />}
 
       {step === 'duplicate' && (
         <DuplicateDialog

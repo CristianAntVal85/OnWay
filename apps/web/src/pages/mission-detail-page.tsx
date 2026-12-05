@@ -23,6 +23,7 @@ import { PointForm } from '../missions/point-form';
 import { PointRow } from '../missions/point-row';
 import { StatusBadge } from '../missions/status-badge';
 import { PATHS } from '../nav/navigation';
+import { ParticipantsSection } from '../participations/participants-section';
 import { useApi } from '../session/api-context';
 import { useCurrentUser } from '../session/session';
 import { MyMissionDetailPage } from './my-mission-detail-page';
@@ -289,7 +290,7 @@ function MissionView({ mission, locale, organizationCountry, elevationLookup, re
                 )
               }
             />
-            <ReadinessItem done={mission.readiness.hasParticipants} label={t('missionDetail.readiness.hasParticipants')} hint={t('missionDetail.readiness.later')} />
+            <ReadinessItem done={mission.readiness.hasParticipants} label={t('missionDetail.readiness.hasParticipants')} />
             <ReadinessItem done={mission.readiness.hasValidatedRoute} label={t('missionDetail.readiness.hasValidatedRoute')} hint={t('missionDetail.readiness.later')} />
           </ul>
         </section>
@@ -311,6 +312,8 @@ function MissionView({ mission, locale, organizationCountry, elevationLookup, re
             onToggle={togglePicked}
           />
         </div>
+
+        <ParticipantsSection mission={mission} />
 
         <section className="detail-points section-card" aria-labelledby="points-title">
           <header className="section-card-header">

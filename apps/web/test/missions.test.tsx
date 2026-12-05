@@ -647,6 +647,8 @@ function lifecycleServer(initial: Mission) {
     [`POST ${PATH}/activate`]: () => transition('active', activeActions, 'mission_activated', { activatedAt: '2026-10-31T11:00:00+00:00' }),
     [`POST ${PATH}/close`]: () => transition('closed', closedActions, 'mission_closed', { closedAt: '2026-10-31T12:00:00+00:00' }),
     [`POST ${PATH}/reopen`]: () => transition('active', activeActions, 'mission_reopened', { closedAt: null }),
+    // Sin aceptados: el cierre solo pide confirmar. Con aceptados, lo prueba attendance-dialog.test.tsx.
+    [`GET ${PATH}/attendance-candidates`]: () => json(200, { items: [] }),
     [`POST ${PATH}/duplicate`]: () => json(201, copy),
     [`GET /missions/${COPY_ID}`]: () => json(200, copy),
     [`GET ${PATH}/history`]: ({ query }: Call) => json(200, { items: history, page: Number(query.get('page') ?? 1), pageSize: 20, total: history.length }),
@@ -905,7 +907,7 @@ describe('cerrar y reabrir (RF-202, RF-208 sin asistencia, RN-09)', () => {
     const { user, calls } = await openDetail({}, server);
     await user.click(screen.getByRole('button', { name: L.close }));
     const dialog = await screen.findByRole('dialog', { name: L.closeDialog.title });
-    expect(within(dialog).getByText(L.closeDialog.noParticipants)).toBeTruthy();
+    expect(await within(dialog).findByText(L.closeDialog.noParticipants)).toBeTruthy();
     expect(within(dialog).queryByRole('checkbox')).toBeNull();
     expect(document.activeElement).toBe(within(dialog).getByRole('button', { name: L.closeDialog.cancel }));
 
@@ -951,13 +953,13 @@ describe('cerrar y reabrir (RF-202, RF-208 sin asistencia, RN-09)', () => {
     await waitFor(() => expect(document.querySelector('.status-badge')?.textContent).toBe(T.status.closed));
   });
 
-  it('ATTENDANCE_INCOMPLETE se explica dentro del diálogo, que sigue abierto', async () => {
+  it('ATTENDANCE_INCOMPLETE (alguien aceptado mientras tanto) se explica dentro del diálogo, que sigue abierto', async () => {
     const server = lifecycleServer(detail({ status: 'active', actions: activeActions }));
     const { user } = await openDetail({ [`POST ${PATH}/close`]: () => apiError(422, 'ATTENDANCE_INCOMPLETE', { missingParticipationIds: [] }) }, server);
     await user.click(screen.getByRole('button', { name: L.close }));
     const dialog = await screen.findByRole('dialog');
     await user.click(within(dialog).getByRole('button', { name: L.closeDialog.confirm }));
-    expect(await within(dialog).findByText(es.errors.ATTENDANCE_INCOMPLETE)).toBeTruthy();
+    expect(await within(dialog).findByText(es.volunteers.attendance.incomplete)).toBeTruthy();
     expect(screen.getByRole('dialog')).toBeTruthy();
   });
 

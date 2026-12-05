@@ -105,3 +105,38 @@ export function useStaffMission(missionId: string) {
   const api = useApi();
   return useQuery({ queryKey: ['missions', 'detail', missionId], queryFn: ({ signal }) => api.getMission({ params: { missionId } }, { signal }) });
 }
+
+// ---------- Equipos y rescatistas en la misión, y «¿Quién participó?» (RF-802, RF-804, RF-208) ----------
+
+/** Tras añadir o quitar: la misión (recuentos, equipos asignados, preparación), la bandeja y los aceptados se vuelven a leer. */
+function useInvalidateMission(missionId: string) {
+  const queryClient = useQueryClient();
+  return () => Promise.all([queryClient.invalidateQueries({ queryKey: ['missions'] }), queryClient.invalidateQueries({ queryKey: participationsKey(missionId) })]);
+}
+
+export function useAddMissionTeams(missionId: string) {
+  const api = useApi();
+  const invalidate = useInvalidateMission(missionId);
+  return useMutation({ mutationFn: (teamIds: string[]) => api.addMissionTeams({ params: { missionId }, body: { teamIds } }), onSuccess: invalidate });
+}
+
+export function useRemoveMissionTeam(missionId: string) {
+  const api = useApi();
+  const invalidate = useInvalidateMission(missionId);
+  return useMutation({ mutationFn: (teamId: string) => api.removeMissionTeam({ params: { missionId, teamId } }), onSettled: invalidate });
+}
+
+export function useAddParticipants(missionId: string) {
+  const api = useApi();
+  const invalidate = useInvalidateMission(missionId);
+  return useMutation({ mutationFn: (userIds: string[]) => api.addParticipants({ params: { missionId }, body: { userIds } }), onSuccess: invalidate });
+}
+
+/** Los aceptados, para las casillas del cierre. Comparte la clave de la bandeja: una decisión en bloque también la renueva. */
+export function useAttendanceCandidates(missionId: string) {
+  const api = useApi();
+  return useQuery({
+    queryKey: [...participationsKey(missionId), 'attendance'],
+    queryFn: ({ signal }) => api.listAttendanceCandidates({ params: { missionId } }, { signal }),
+  });
+}
