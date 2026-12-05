@@ -183,11 +183,15 @@ export class MyMissionsService {
     const mine = await this.ownParticipation(viewer.orgId, missionId, viewer.userId);
     if (!mine) throw new DomainError('NOT_FOUND');
     if (mine.status !== 'pending') throw new DomainError('INVALID_STATE_TRANSITION', `An offer that is ${mine.status} cannot be withdrawn`);
+    let changed = 0;
     try {
-      await this.tx.execute(sql`UPDATE participations SET status = 'withdrawn' WHERE id = ${mine.id} AND user_id = ${viewer.userId} AND status = 'pending'`);
+      const result = await this.tx.execute(sql`UPDATE participations SET status = 'withdrawn' WHERE id = ${mine.id} AND user_id = ${viewer.userId} AND status = 'pending'`);
+      changed = result.rowCount ?? 0;
     } catch (error) {
       translateOfferError(error);
     }
+    // The coordinator decided between the read and the UPDATE (the rescuer cannot lock the row): nothing was withdrawn, nothing is recorded.
+    if (changed === 0) throw new DomainError('INVALID_STATE_TRANSITION', 'The offer was decided while withdrawing it');
     await this.audit.recordMission({ orgId: viewer.orgId, missionId, action: 'participation_withdrawn', actorUserId: viewer.userId });
     return this.myParticipation(viewer.orgId, missionId, viewer.userId);
   }

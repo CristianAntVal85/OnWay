@@ -1,4 +1,5 @@
 import { randomBytes } from 'node:crypto';
+import pg from 'pg';
 import { ERROR_HTTP, ErrorResponse, MissionDetail, MyMissionDetail, MyParticipation, type ErrorCode } from '@onway/contracts';
 import type { z } from 'zod';
 import { afterAll, beforeAll, describe, expect, inject, it } from 'vitest';
@@ -167,6 +168,31 @@ describe('withdrawOffer (RF-605)', () => {
     await call(coordinator, 'POST', `/missions/${active.id}/close`, { attendance: [] });
     await expectError(await withdraw(rescuer, active.id), 'MISSION_NOT_ACTIVE');
     expect((await rowOf(active.id, rescuer))!.status).toBe('pending');
+  });
+
+  it('when the coordinator accepts while the rescuer withdraws, nothing is withdrawn and the history says nothing (race)', async () => {
+    const active = await mission('active');
+    await offer(rescuer, active.id);
+    // Another transaction holds the row; the withdrawal reads «pending», waits on its UPDATE and, once the row is accepted, changes nothing.
+    const holder = new pg.Client(inject('database').owner);
+    await holder.connect();
+    try {
+      await holder.query('BEGIN');
+      await holder.query(`SELECT id FROM participations WHERE mission_id = $1 AND user_id = $2 FOR UPDATE`, [active.id, rescuer.userId]);
+      const pending = withdraw(rescuer, active.id);
+      await new Promise((resolve) => setTimeout(resolve, 400));
+      await holder.query(`UPDATE participations SET status = 'accepted', decided_by = $3, decided_at = now() WHERE mission_id = $1 AND user_id = $2`, [
+        active.id,
+        rescuer.userId,
+        coordinator.userId,
+      ]);
+      await holder.query('COMMIT');
+      await expectError(await pending, 'INVALID_STATE_TRANSITION');
+    } finally {
+      await holder.end();
+    }
+    expect((await rowOf(active.id, rescuer))!.status).toBe('accepted');
+    expect((await auditOf(active.id)).map((r) => r.action)).toEqual(['participation_offered']);
   });
 
   it('the staff gets 403', async () => {
