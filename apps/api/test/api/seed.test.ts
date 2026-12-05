@@ -67,12 +67,12 @@ describe('seed (T7: R-10, D-H0-17, D-H0-18)', () => {
   it('loads the agreed demo and a second run changes nothing', async () => {
     const { owner } = inject('database');
     const first = await seedDemo(owner, demo, options);
-    expect(first).toMatchObject({ seeded: true, missions: 3, routes: 6, missionRoutes: 4, profiles: 5, skills: 9, aliases: 8 });
+    expect(first).toMatchObject({ seeded: true, missions: 3, routes: 6, missionRoutes: 4, profiles: 5, skills: 9, aliases: 8, participations: 3 });
     orgId = first.organizationId;
     const before = await fingerprint();
 
     const second = await seedDemo(owner, demo, options);
-    expect(second).toEqual({ seeded: false, organizationId: orgId, missions: 0, routes: 0, missionRoutes: 0, profiles: 0, skills: 0, aliases: 0 });
+    expect(second).toEqual({ seeded: false, organizationId: orgId, missions: 0, routes: 0, missionRoutes: 0, profiles: 0, skills: 0, aliases: 0, participations: 0 });
     expect(await fingerprint()).toBe(before);
 
     // Two runs at once also end with a single organization.
@@ -280,8 +280,27 @@ describe('seed (T7: R-10, D-H0-17, D-H0-18)', () => {
         expect(row.activated_at !== null).toBe(wanted.status !== 'planning');
         expect(row.closed_at !== null).toBe(wanted.status === 'closed');
       }
-      // Participations arrive with H6: the closed one has none.
-      expect(await count(`SELECT count(*) n FROM participations WHERE organization_id = $1`, [orgId])).toBe(0);
+      // Participations (H6-voluntariado): only in the active one.
+      expect(await count(`SELECT count(*) n FROM participations pa JOIN missions m ON m.id = pa.mission_id WHERE pa.organization_id = $1 AND m.status <> 'active'`, [orgId])).toBe(0);
+    });
+
+    it('the active one has a team assigned, whose members are Accepted, and a Pendiente volunteer, each with its line of the history (H6-voluntariado)', async () => {
+      const active = demo.missions.find((m) => m.status === 'active')!;
+      const rows = await fixtures.query<{ email: string; status: string; origin: string; code: string | null }>(
+        `SELECT u.email, pa.status::text, pa.origin::text, t.code FROM participations pa JOIN missions m ON m.id = pa.mission_id JOIN users u ON u.id = pa.user_id
+           LEFT JOIN teams t ON t.id = pa.via_team_id WHERE m.organization_id = $1 AND m.name = $2 ORDER BY u.email`,
+        [orgId, active.name],
+      );
+      expect(rows).toEqual([
+        { email: 'rescatista2@example.org', status: 'pending', origin: 'volunteer', code: null },
+        { email: 'rescatista3@example.org', status: 'accepted', origin: 'team', code: 'BNS' },
+        { email: 'rescatista5@example.org', status: 'accepted', origin: 'team', code: 'BNS' },
+      ]);
+      const history = await fixtures.query<{ action: string }>(
+        `SELECT a.action FROM audit_log a JOIN missions m ON m.id = a.entity_id WHERE m.organization_id = $1 AND m.name = $2 AND a.action IN ('team_added', 'participation_offered') ORDER BY a.id`,
+        [orgId, active.name],
+      );
+      expect(history.map((h) => h.action)).toEqual(['team_added', 'participation_offered']);
     });
 
     it('the active one has an origin, an intermediate and a rendezvous point, each with its altitude and position', async () => {
@@ -309,7 +328,9 @@ describe('seed (T7: R-10, D-H0-17, D-H0-18)', () => {
         expect(own[0]!.action).toBe('mission_created');
         expect(own.some((r) => r.action === 'mission_activated')).toBe(mission.status !== 'planning');
         expect(own.some((r) => r.action === 'mission_closed')).toBe(mission.status === 'closed');
-        expect(new Set(own.map((r) => r.actor_email))).toEqual(new Set([demo.members.find((m) => m.key === mission.coordinator)!.email]));
+        // the offer of a volunteer is written by the volunteer (participation_offered); everything else, by the coordinator
+        const byStaff = own.filter((r) => r.action !== 'participation_offered');
+        expect(new Set(byStaff.map((r) => r.actor_email))).toEqual(new Set([demo.members.find((m) => m.key === mission.coordinator)!.email]));
       }
     });
 
@@ -356,7 +377,7 @@ describe('seed (T7: R-10, D-H0-17, D-H0-18)', () => {
       expect(await count(`SELECT count(*) n FROM missions WHERE organization_id = $1`, [first.organizationId])).toBe(0);
 
       const second = await seedDemo(owner, other, options);
-      expect(second).toEqual({ seeded: false, organizationId: first.organizationId, missions: 3, routes: 6, missionRoutes: 4, profiles: 0, skills: 0, aliases: 0 });
+      expect(second).toEqual({ seeded: false, organizationId: first.organizationId, missions: 3, routes: 6, missionRoutes: 4, profiles: 0, skills: 0, aliases: 0, participations: 3 });
       expect(await count(`SELECT count(*) n FROM missions WHERE organization_id = $1`, [first.organizationId])).toBe(3);
       expect(await count(`SELECT count(*) n FROM routes WHERE organization_id = $1`, [first.organizationId])).toBe(6);
     });
@@ -544,7 +565,7 @@ describe('seed (T7: R-10, D-H0-17, D-H0-18)', () => {
         })),
       };
       const again = await seedDemo(owner, withRoutes, options);
-      expect(again).toEqual({ seeded: false, organizationId: first.organizationId, missions: 0, routes: 0, missionRoutes: 4, profiles: 0, skills: 0, aliases: 0 });
+      expect(again).toEqual({ seeded: false, organizationId: first.organizationId, missions: 0, routes: 0, missionRoutes: 4, profiles: 0, skills: 0, aliases: 0, participations: 0 });
       expect(await count(`SELECT count(*) n FROM mission_routes WHERE organization_id = $1`, [first.organizationId])).toBe(4);
       expect(await count(`SELECT count(*) n FROM audit_log WHERE organization_id = $1 AND action IN ('route_added', 'route_marked_unavailable')`, [first.organizationId])).toBe(5);
       expect((await seedDemo(owner, withRoutes, options)).missionRoutes).toBe(0);

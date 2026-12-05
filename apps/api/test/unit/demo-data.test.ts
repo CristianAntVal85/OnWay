@@ -104,6 +104,26 @@ describe('data/seed/demo.json (D-H0-18, R-10)', () => {
     expect(Demo.safeParse({ ...raw(), missions: [{ ...first, elevationM: 1200 }] }).success).toBe(false);
   });
 
+  it('puts a team and a volunteer in the active mission, and keeps rescatista1 free to offer in the demo (H6-voluntariado)', () => {
+    const active = demo.missions.find((m) => m.status === 'active')!;
+    expect(active.teams).toEqual(['BNS']);
+    expect(active.volunteers).toEqual(['rescuer-2']);
+    const inMission = new Set([...active.volunteers, ...demo.teams.filter((t) => active.teams.includes(t.code)).flatMap((t) => t.members)]);
+    expect(inMission.has('rescuer-1')).toBe(false);
+  });
+
+  it('rejects teams or volunteers in a mission that is not active, an unknown team, an incomplete volunteer or one already in a team of it', () => {
+    const missions = raw().missions as Record<string, unknown>[];
+    const planning = missions.find((m) => m.status === 'planning')!;
+    const active = missions.find((m) => m.status === 'active')!;
+    expect(Demo.safeParse({ ...raw(), missions: [{ ...planning, teams: ['BNS'] }] }).success).toBe(false);
+    expect(Demo.safeParse({ ...raw(), missions: [{ ...planning, volunteers: ['rescuer-1'] }] }).success).toBe(false);
+    expect(Demo.safeParse({ ...raw(), missions: [{ ...active, teams: ['ZZZ'] }] }).success).toBe(false);
+    expect(Demo.safeParse({ ...raw(), missions: [{ ...active, teams: [], volunteers: ['rescuer-6'] }] }).success).toBe(false);
+    expect(Demo.safeParse({ ...raw(), missions: [{ ...active, volunteers: ['rescuer-3'] }] }).success).toBe(false);
+    expect(Demo.safeParse({ ...raw(), missions: [{ ...active, volunteers: ['coordinator-es'] }] }).success).toBe(false);
+  });
+
   it('gives rescatista1 to rescatista5 one to three courses and skills, with a single invented certificate (H5-habilidades)', () => {
     const rescuers = demo.members.filter((m) => m.role === 'rescuer');
     expect(rescuers.map((m) => [m.key, m.skills.length])).toEqual([

@@ -32,6 +32,8 @@ export interface SeedResult {
   skills: number;
   /** Aliases fixed in this run (H5-equipos, Q-36): 0 once every member who can have one has it. */
   aliases: number;
+  /** Participations created in this run in the demo missions (H6-voluntariado): 0 once they are there. */
+  participations: number;
 }
 
 export interface SeedOptions {
@@ -53,6 +55,7 @@ const ROUTES_LOCK = 7_301_003;
 const MISSION_ROUTES_LOCK = 7_301_004;
 const PROFILES_LOCK = 7_301_005;
 const SKILLS_LOCK = 7_301_006;
+const PARTICIPATIONS_LOCK = 7_301_007;
 
 async function findOrganization(client: pg.Pool | pg.PoolClient, demo: Demo): Promise<string | undefined> {
   const { rows } = await client.query<{ id: string }>(`SELECT id FROM organizations WHERE name = $1 AND country = $2`, [demo.organization.name, demo.organization.country]);
@@ -75,7 +78,8 @@ export async function seedDemo(owner: DbConnection, demo: Demo, options: SeedOpt
     const profiles = await seedProfiles(pool, organization.organizationId, demo, options);
     const skills = await seedSkills(pool, organization.organizationId, demo, options);
     const aliases = await seedAliases(pool, organization.organizationId, demo);
-    return { ...organization, missions, routes, missionRoutes, profiles, skills, aliases };
+    const participations = await seedParticipations(pool, organization.organizationId, demo);
+    return { ...organization, missions, routes, missionRoutes, profiles, skills, aliases, participations };
   } finally {
     await pool.end();
   }
@@ -611,6 +615,82 @@ async function seedMissionRoutes(pool: pg.Pool, orgId: string, demo: Demo, _opti
       } finally {
         client.release();
       }
+    }
+  }
+  return created;
+}
+
+/**
+ * The volunteers and participants of the demo missions (H6-voluntariado), as `addMissionTeams` and `offerToMission` would leave them, with the same
+ * lines of the history (`team_added`, `participation_offered`, INV-16). It runs after the profiles: an offer needs a complete one (INV-20). Only in a
+ * mission that is still active (a stack where somebody closed it by hand is left alone: INV-11). Idempotent per mission and team or person (INV-12).
+ */
+async function seedParticipations(pool: pg.Pool, orgId: string, demo: Demo): Promise<number> {
+  let created = 0;
+  for (const mission of demo.missions.filter((m) => m.teams.length > 0 || m.volunteers.length > 0)) {
+    const client = await pool.connect();
+    try {
+      await client.query('BEGIN');
+      await client.query('SELECT pg_advisory_xact_lock($1)', [PARTICIPATIONS_LOCK]);
+      const found = await client.query<{ id: string }>(`SELECT id FROM missions WHERE organization_id = $1 AND lower(name) = lower($2) AND status = 'active'`, [orgId, mission.name]);
+      const missionId = found.rows[0]?.id;
+      if (!missionId) {
+        await client.query('ROLLBACK');
+        continue;
+      }
+      const userOf = async (key: string) => (await client.query<{ id: string }>(`SELECT id FROM users WHERE email = $1`, [demo.members.find((m) => m.key === key)!.email])).rows[0]!.id;
+      const coordinatorId = await userOf(mission.coordinator);
+      const audit = (action: string, actor: string, detail: Record<string, unknown>) =>
+        client.query(`INSERT INTO audit_log (organization_id, entity_type, entity_id, action, actor_user_id, detail) VALUES ($1, 'mission', $2, $3, $4, $5)`, [
+          orgId,
+          missionId,
+          action,
+          actor,
+          JSON.stringify(detail),
+        ]);
+
+      for (const code of mission.teams) {
+        const teamId = (await client.query<{ id: string }>(`SELECT id FROM teams WHERE organization_id = $1 AND code = $2`, [orgId, code])).rows[0]?.id;
+        if (!teamId) continue;
+        const assigned = await client.query(
+          `INSERT INTO mission_team_assignments (mission_id, team_id, organization_id, assigned_by) VALUES ($1, $2, $3, $4) ON CONFLICT (mission_id, team_id) DO NOTHING`,
+          [missionId, teamId, orgId, coordinatorId],
+        );
+        if (!assigned.rowCount) continue;
+        // D-V7: the members that are active rescuers with a complete profile
+        const added = await client.query(
+          `INSERT INTO participations (organization_id, mission_id, user_id, status, origin, via_team_id, decided_by, decided_at)
+           SELECT $1, $2, tm.user_id, 'accepted', 'team', $3, $4, clock_timestamp()
+             FROM team_members tm
+             JOIN memberships m ON m.user_id = tm.user_id AND m.organization_id = tm.organization_id AND m.role = 'rescuer' AND m.status = 'active'
+             JOIN rescuer_profiles p ON p.user_id = tm.user_id AND p.organization_id = tm.organization_id AND p.status = 'complete'
+            WHERE tm.team_id = $3
+           ON CONFLICT (mission_id, user_id) DO NOTHING`,
+          [orgId, missionId, teamId, coordinatorId],
+        );
+        await audit('team_added', coordinatorId, { teamIds: [teamId], added: added.rowCount ?? 0 });
+        created += added.rowCount ?? 0;
+      }
+
+      for (const key of mission.volunteers) {
+        const userId = await userOf(key);
+        const offered = await client.query(
+          `INSERT INTO participations (organization_id, mission_id, user_id, status, origin, offered_at)
+           SELECT $1, $2, $3, 'pending', 'volunteer', clock_timestamp()
+            WHERE EXISTS (SELECT 1 FROM rescuer_profiles WHERE user_id = $3 AND organization_id = $1 AND status = 'complete')
+           ON CONFLICT (mission_id, user_id) DO NOTHING`,
+          [orgId, missionId, userId],
+        );
+        if (!offered.rowCount) continue;
+        await audit('participation_offered', userId, {});
+        created += 1;
+      }
+      await client.query('COMMIT');
+    } catch (error) {
+      await client.query('ROLLBACK').catch(() => undefined);
+      throw error;
+    } finally {
+      client.release();
     }
   }
   return created;

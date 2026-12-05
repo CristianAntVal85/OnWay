@@ -45,7 +45,9 @@
         { "route": "Collado con borrador nuevo (ficticia)", "unavailable": true },
         { "route": "Variante de la Pradera (ficticia)" },
         { "route": "Senda del Circo (ficticia)", "version": 2 }
-      ]
+      ],
+      "teams": ["BNS"],
+      "volunteers": ["rescuer-2"]
     },
     {
       "name": "Simulacro ficticio · Maladeta",

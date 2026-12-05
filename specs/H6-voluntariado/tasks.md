@@ -78,7 +78,7 @@ Plan: `specs/H6-voluntariado/plan.md`. Las tareas van en orden de dependencia, c
   - **Comprobación:** `pnpm check @onway/api && pnpm --filter @onway/api test:api participations missions-lifecycle app`.
   - **Hecho cuando:** pasan las pruebas y `app.test.ts` cuenta **90 montadas**.
 
-- [ ] **T6. Semilla y smoke.** Las participaciones de la misión activa de la semilla (plan §3, `data/seed`).
+- [x] **T6. Semilla y smoke.** Las participaciones de la misión activa de la semilla (plan §3, `data/seed`).
   - **Qué se hace:**
     - Sembrar las participaciones sin repetirlas al volver a sembrar: `rescatista2` Pendiente, `rescatista3` Aceptado y el equipo `BSC` asignado. Lo hace `seed.ts` con SQL como el resto de la semilla.
     - `smoke.sh`: el coordinador lee la bandeja sin datos personales y el rescatista recibe 403.
@@ -147,3 +147,4 @@ Plan: `specs/H6-voluntariado/plan.md`. Las tareas van en orden de dependencia, c
 
 - **T1.** D-V2 queda en el doc 01 como **D-35**, y la issue de las listas ya construidas, como **B-07** en el backlog. `RescuerPickerItem.alias` es `string | null`, no `string`: con `profileComplete=false` salen perfiles incompletos, que aún no tienen alias. `q` de `listRescuers` busca también en el alias. Los fixtures de la API ganan la opción `alias` (`member(..., { alias: true })` da uno aleatorio). No hizo falta ningún valor provisional: la web no usaba los campos renombrados.
 - **T5.** `STALE_RESOURCE` del bloque va sin `details`: el detalle del contrato (`currentUpdatedAt`) no encaja con un recuento, y `details` es opcional. El historial de la misión deja `participation_added` por `addParticipants`, `team_added` con `{teamIds, added}` y `team_removed` con `{teamId}`; un bloque que no cambia nada no deja línea. En el modo `ids`, los ids que no son de la misión van a `skipped` con `reason: 'not_found'`, como dicen las notas de T1.
+- **T6.** La semilla asigna el equipo **BNS** (Ribagorza) y no BSC como decía el plan: BSC contiene a `rescatista2`, que debe quedar pendiente. Así `rescatista3` y `rescatista5` quedan aceptados por el equipo (no por el coordinador). El smoke no cuenta filas (el E2E puede añadir participaciones a la misión): comprueba un aceptado por equipo, un voluntario pendiente, que no salgan nombre ni contacto y el 403 del rescatista. La comprobación de H5 que prohibía `alias` en `listRescuers` pasa a exigirlo (T1 lo añadió). El smoke se pasó entero en la pila `onway-e2e` (puerto 18080), recién sembrada, y no en la `onway`, donde «Valle de Ordesa» está cerrada a mano.
