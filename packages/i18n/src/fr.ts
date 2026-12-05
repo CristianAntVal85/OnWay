@@ -1488,6 +1488,7 @@ export const fr: Messages = {
     list: {
       label: 'Volontaires de la mission',
       noTeam: 'Sans équipe',
+      noAlias: 'Sans alias',
       team: '{{name}} · {{locality}}',
       select: 'Sélectionner {{alias}}',
       open: 'Ouvrir la fiche de {{alias}}',

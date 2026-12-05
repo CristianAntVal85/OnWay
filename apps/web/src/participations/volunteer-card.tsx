@@ -16,6 +16,9 @@ const dateOnly = (value: string, locale: string) => formatDate(`${value}T12:00:0
 export const teamsText = (teams: readonly TeamRef[], t: (key: string, options?: Record<string, unknown>) => string) =>
   teams.length === 0 ? t('volunteers.list.noTeam') : teams.map((team) => t('volunteers.list.team', { name: team.name, locality: team.locality })).join(', ');
 
+/** El alias (D-35). El servidor lo garantiza (D-V7); si llegara vacío, un texto genérico y nunca otro dato de la persona. */
+export const aliasText = (alias: string, t: (key: string) => string) => (alias.trim() === '' ? t('volunteers.list.noAlias') : alias);
+
 interface Props {
   missionId: string;
   participationId: string;
@@ -112,7 +115,7 @@ export function VolunteerCard({ missionId, participationId, canManage, onClose, 
       <dl className="facts-grid">
         <div>
           <dt>{t('volunteers.card.alias')}</dt>
-          <dd>{participation.alias}</dd>
+          <dd>{aliasText(participation.alias, t)}</dd>
         </div>
         <div>
           <dt>{t('volunteers.card.teams')}</dt>
@@ -146,7 +149,11 @@ export function VolunteerCard({ missionId, participationId, canManage, onClose, 
           <div>
             <dt>{t('volunteers.card.email')}</dt>
             <dd>
-              <a href={`mailto:${contact.email}`}>{contact.email}</a>
+              <a href={`mailto:${contact.email}`} aria-label={contact.email}>
+                {/* Si no cabe, se parte antes de la arroba y no en mitad del dominio. */}
+                {contact.email.split('@')[0]}
+                <wbr />@{contact.email.split('@').slice(1).join('@')}
+              </a>
             </dd>
           </div>
         </dl>
@@ -193,10 +200,10 @@ export function VolunteerCard({ missionId, participationId, canManage, onClose, 
 
       {canManage && participation.status === 'pending' && (
         <div className="lifecycle-actions volunteer-card-actions">
-          <button type="button" className="button button-primary" disabled={bulk.isPending} onClick={() => decide('accept', participation.alias)}>
+          <button type="button" className="button button-primary" disabled={bulk.isPending} onClick={() => decide('accept', aliasText(participation.alias, t))}>
             {bulk.isPending ? t('volunteers.card.working') : t('volunteers.card.accept')}
           </button>
-          <button type="button" className="button button-secondary" disabled={bulk.isPending} onClick={() => decide('reject', participation.alias)}>
+          <button type="button" className="button button-secondary" disabled={bulk.isPending} onClick={() => decide('reject', aliasText(participation.alias, t))}>
             {t('volunteers.card.reject')}
           </button>
         </div>

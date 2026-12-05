@@ -119,6 +119,14 @@ describe('la bandeja (RF-803, RN-21, D-35)', () => {
     expect(list.textContent).not.toMatch(/Nombre Real|@example\.org|\+34/);
   });
 
+  it('la fecha de quien se ofreció no repite cómo entró; un alias vacío sale como «Sin alias»', async () => {
+    setup([{ id: rowId(1), alias: '', status: 'pending', teams: [] }]);
+    const row = within(await listOf()).getAllByRole('listitem')[0]!;
+    expect(row.textContent).toContain(V.list.offeredAt.replace('{{date}}', ''));
+    expect(row.textContent).not.toContain(`${V.list.origin.volunteer} ·`);
+    expect(within(row).getByRole('button', { name: V.list.open.replace('{{alias}}', V.list.noAlias) }).textContent).toBe(V.list.noAlias);
+  });
+
   it('vacía: «Nadie se ha ofrecido todavía»; en planificación, el aviso de activar', async () => {
     const view = setup([]);
     expect(await screen.findByText(V.empty.pending)).toBeTruthy();

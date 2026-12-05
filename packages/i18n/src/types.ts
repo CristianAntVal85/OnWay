@@ -1149,6 +1149,7 @@ export interface Messages {
     list: {
       label: string;
       noTeam: string;
+      noAlias: string;
       team: string;
       select: string;
       open: string;

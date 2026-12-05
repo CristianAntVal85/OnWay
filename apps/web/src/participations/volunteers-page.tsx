@@ -11,7 +11,7 @@ import { MissionTabs, Pager, useListState } from '../missions/list-controls';
 import { missionPath } from '../nav/navigation';
 import { useApi } from '../session/api-context';
 import { RemoveDialog } from './remove-dialog';
-import { teamsText, VolunteerCard } from './volunteer-card';
+import { aliasText, teamsText, VolunteerCard } from './volunteer-card';
 import { contractFilter, idsOfFilter, LIST_STATUSES, useActiveTeams, useBulkParticipations, useParticipations, useStaffMission, type ListStatus, type VolunteersFilter } from './queries';
 
 type Item = OperationOutput<'listParticipations'>['items'][number];
@@ -384,30 +384,22 @@ interface RowProps {
 /** Una fila: casilla, alias (abre la ficha), equipos con su localidad, estado y fecha. Ningún otro dato personal (RN-21). */
 function VolunteerRow({ item, locale, selectable, checked, current, onToggle, onOpen }: RowProps) {
   const { t } = useTranslation();
-  const date = item.offeredAt
-    ? t('volunteers.list.offeredAt', { date: formatDateTime(item.offeredAt, locale) })
-    : item.decidedAt
-      ? t('volunteers.list.decidedAt', { date: formatDateTime(item.decidedAt, locale) })
-      : '';
+  const alias = aliasText(item.alias, t);
+  // «Se ofreció el …» ya dice cómo entró; los demás llevan cómo entraron y, si la hay, la fecha de la decisión.
+  const decided = item.decidedAt ? t('volunteers.list.decidedAt', { date: formatDateTime(item.decidedAt, locale) }) : '';
+  const when =
+    item.origin === 'volunteer' && item.offeredAt
+      ? t('volunteers.list.offeredAt', { date: formatDateTime(item.offeredAt, locale) })
+      : [t(`volunteers.list.origin.${item.origin}`), decided].filter(Boolean).join(' · ');
   return (
     <li className="signup-row volunteer-row" data-checked={checked && selectable ? '' : undefined} data-current={current ? '' : undefined}>
-      {selectable && <input type="checkbox" className="signup-check" checked={checked} onChange={onToggle} aria-label={t('volunteers.list.select', { alias: item.alias })} />}
+      {selectable && <input type="checkbox" className="signup-check" checked={checked} onChange={onToggle} aria-label={t('volunteers.list.select', { alias })} />}
       <div className="signup-info">
-        <button
-          id={`open-${item.id}`}
-          type="button"
-          className="button-link signup-name"
-          aria-label={t('volunteers.list.open', { alias: item.alias })}
-          aria-current={current ? 'true' : undefined}
-          onClick={onOpen}
-        >
-          {item.alias}
+        <button id={`open-${item.id}`} type="button" className="button-link signup-name" aria-label={t('volunteers.list.open', { alias })} aria-current={current ? 'true' : undefined} onClick={onOpen}>
+          {alias}
         </button>
         <span className="signup-email">{teamsText(item.teams, t)}</span>
-        <span className="signup-date">
-          {t(`volunteers.list.origin.${item.origin}`)}
-          {date && ` · ${date}`}
-        </span>
+        <span className="signup-date">{when}</span>
       </div>
       <span className="status-badge" data-participation={item.status}>
         {t(`myMissions.participation.status.${item.status}`)}

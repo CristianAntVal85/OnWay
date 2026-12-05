@@ -82,7 +82,7 @@ export function ParticipantsSection({ mission }: { mission: Mission }) {
         </div>
       </dl>
       <p>
-        <Link className="button button-secondary" to={volunteersPath(mission.id)}>
+        <Link className="button button-secondary participants-open" to={volunteersPath(mission.id)}>
           {t('volunteers.section.open')}
         </Link>
       </p>
@@ -98,7 +98,7 @@ export function ParticipantsSection({ mission }: { mission: Mission }) {
               {canManage && (
                 <button
                   type="button"
-                  className="button-link"
+                  className="button-link mission-team-remove"
                   aria-label={t('volunteers.section.removeTeamFor', { name: team.name })}
                   onClick={() => {
                     remove.reset();

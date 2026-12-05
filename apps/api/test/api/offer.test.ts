@@ -181,11 +181,7 @@ describe('withdrawOffer (RF-605)', () => {
       await holder.query(`SELECT id FROM participations WHERE mission_id = $1 AND user_id = $2 FOR UPDATE`, [active.id, rescuer.userId]);
       const pending = withdraw(rescuer, active.id);
       await new Promise((resolve) => setTimeout(resolve, 400));
-      await holder.query(`UPDATE participations SET status = 'accepted', decided_by = $3, decided_at = now() WHERE mission_id = $1 AND user_id = $2`, [
-        active.id,
-        rescuer.userId,
-        coordinator.userId,
-      ]);
+      await holder.query(`UPDATE participations SET status = 'accepted', decided_by = $3, decided_at = now() WHERE mission_id = $1 AND user_id = $2`, [active.id, rescuer.userId, coordinator.userId]);
       await holder.query('COMMIT');
       await expectError(await pending, 'INVALID_STATE_TRANSITION');
     } finally {

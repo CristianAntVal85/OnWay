@@ -4366,13 +4366,29 @@ label.signup-info {
     grid-template-columns: minmax(0, 1.4fr) minmax(0, 1fr);
   }
 
+  /* Pegada al desplazarse, pero nunca más alta que la pantalla: las acciones de abajo se alcanzan desplazando la ficha. */
   .volunteer-card {
     position: sticky;
     top: 1rem;
+    max-height: calc(100dvh - 2rem);
+    overflow-y: auto;
   }
 }
 
 /* ---------- equipos y rescatistas en la misión, y «¿Quién participó?» (H6-voluntariado T9, boceto 8) ---------- */
+
+/* El enlace a la bandeja puede ocupar dos líneas a 375 px: con aire arriba y abajo, y centrado. */
+.participants-open {
+  padding-block: var(--space-2);
+  text-align: center;
+}
+
+/* «Quitar» un equipo: enlace en el texto, pero con el blanco táctil del proyecto (40 px con puntero fino, 48 px con táctil). */
+.mission-team-remove {
+  display: inline-flex;
+  align-items: center;
+  min-height: var(--tap);
+}
 
 .detail-people h3 {
   margin: 1.25rem 0 0.5rem;

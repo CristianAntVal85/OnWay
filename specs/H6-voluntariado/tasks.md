@@ -157,12 +157,19 @@ Plan: `specs/H6-voluntariado/plan.md`. Las tareas van en orden de dependencia, c
 
 - **Veredictos.** `reviewer`, `reviewer-db`, `reviewer-security` y `reviewer-ui` aprueban, sin hallazgos altos ni medios. La verificación completa y el E2E entero con `CI=1` (205 de 205) en la pila `onway-review` están en verde. No hubo vuelta de correcciones.
 
-**Bajos que siguen abiertos:**
-- **`withdraw` no mira las filas cambiadas** (`apps/api/src/missions/my-missions.service.ts`). Si el coordinador acepta justo antes, el `UPDATE ... WHERE status = 'pending'` no cambia nada, pero responde 200 y escribe `participation_withdrawn` en el historial. Propuesta: con 0 filas, `INVALID_STATE_TRANSITION` y sin auditoría.
-- **`alias ?? ''`** en `participation-reads.service.ts`, como red: con D-V7 no debería darse, pero se vería un nombre vacío.
-- **Texto repetido en la bandeja:** «Se ofreció · Se ofreció el …» (`volunteers-page.tsx`, claves `volunteers.list.origin.volunteer` y `list.offeredAt`).
-- **Ficha lateral sin altura máxima** (`styles.css`, `position: sticky`): a 1280×800 «Aceptar» y «Rechazar» quedan fuera de la pantalla. Propuesta: `max-height: calc(100vh - 2rem); overflow: auto`.
-- **Cosméticos:** el botón «Abrir la bandeja de voluntarios» se parte en dos líneas justas a 375 px; el correo de la ficha se corta («example.or / g»); objetivos táctiles de 35 a 40 px (por debajo de los 48 del proyecto).
-- **Por documentar:** la ficha de una participación retirada o quitada da 404 (doc 06); la ficha con contacto se lee por `GET` sin auditoría (confirmar la decisión).
+**Corregido antes de fusionar, a petición del usuario (2026-12-05):**
+- **`withdraw` sin mirar las filas cambiadas.** Si el coordinador decide entre la lectura y el `UPDATE`, ahora responde `INVALID_STATE_TRANSITION` y no escribe `participation_withdrawn`. Prueba nueva en `test/api/offer.test.ts`: otra transacción retiene la fila con `FOR UPDATE`, la acepta y confirma mientras el rescatista retira.
+- **`alias ?? ''`.** El API sigue con esa red (el contrato exige `string`), y la web enseña «Sin alias» / «Sans alias» (`volunteers.list.noAlias`, `aliasText`) en la bandeja, la ficha y «¿Quién participó?», nunca otro dato de la persona.
+- **Texto repetido.** La fila de quien se ofreció dice solo «Se ofreció el …»; las demás, cómo entraron y, si la hay, la fecha de la decisión.
+- **Ficha lateral.** `max-height: calc(100dvh - 2rem)` y `overflow-y: auto`: a 1280×800, al desplazarse, «Aceptar» y «Rechazar» quedan a la vista.
+- **Cosméticos.** El enlace a la bandeja (`.participants-open`) lleva aire arriba y abajo y va centrado (56 px a 375 px); «Quitar» un equipo (`.mission-team-remove`) mide `var(--tap)` (48 px en táctil); el correo de la ficha se parte antes de la arroba (`<wbr>`, con `aria-label` para conservar el nombre accesible). Los demás controles ya miden `var(--tap)`: 40 px con puntero fino y 48 px en táctil (D-S8), que es lo que midió el revisor en escritorio.
+- **Pruebas nuevas:** la fila y el alias vacío en `volunteers.test.tsx`; el blanco táctil de «Quitar» y la altura de la ficha en `a11y-styles.test.ts`.
+
+**Resuelto sin cambios:**
+- **404 de la ficha retirada o quitada:** ya lo dice la nota de `getParticipationCard` en el contrato (y el OpenAPI); la tabla del doc 06 no copia las notas.
+- **La ficha por `GET` sin auditoría:** solo se auditan los datos sensibles (INV-19) y la apertura de certificados ajenos (INV-26); el contacto no, igual que en `getUser`.
+
+**Siguen abiertos:**
 - **`listRescuers`** sigue devolviendo `displayName`: issue B-07.
+- **Limpieza de equipos del E2E** (`archiveLeftoverE2eTeams`, de `H5-equipos`): el código `Z` + 2 cifras hexadecimales choca con `teams_org_code_uq` en una pila `onway-e2e` muy usada (256 códigos posibles). En una pila nueva no pasa.
 - **Sin revisar a mano** (sí en el E2E o en las pruebas): tema claro, 768 y 1920 px, la bandeja en francés, «¿Quién participó?» y «Deshacer».
