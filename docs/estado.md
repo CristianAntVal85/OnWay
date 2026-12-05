@@ -10,7 +10,6 @@ Memoria entre sesiones. **Máximo 30 líneas, una idea por línea.** Lo que ya n
 - El CI de GitHub Actions vuelve a arrancar (PR #36): todo verde salvo `dependency audit`, que falla por un aviso nuevo de `fast-xml-parser` 5.11.2 (`packages/geo`; moderado, ReDoS; corregido en 5.12.1). No es de H6: falla igual en `main`.
 
 ## Siguiente paso
-- `docker compose up --build --wait -d` en la pila `onway` (sirve la web anterior a H6).
 - `/feature` subir `fast-xml-parser` a >= 5.12.1 en `packages/geo` (pruebas de GPX de `@onway/geo`) para que `dependency audit` vuelva a verde.
 - Después: la issue B-07 (alias en las listas ya construidas) y `/sdd-plan H6-privacidad` (7 operaciones: historial, registro de accesos, exportar y borrar mis datos, `readUserSensitive`, `listAuditLog`).
 
