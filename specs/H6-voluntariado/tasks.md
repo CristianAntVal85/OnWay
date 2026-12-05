@@ -17,7 +17,7 @@ Plan: `specs/H6-voluntariado/plan.md`. Las tareas van en orden de dependencia, c
   - **Comprobación:** `pnpm --filter @onway/contracts gen:openapi && pnpm --filter @onway/contracts gen:doc gen/ && pnpm check @onway/contracts && pnpm typecheck`.
   - **Hecho cuando:** las pruebas del contrato pasan (incluida la de RN-21 con alias), `pnpm typecheck` está en verde en todo el monorepo y el doc 06 está regenerado.
 
-- [ ] **T2. Las invariantes de participación en la base.** Cubre INV-09, INV-10, INV-12, INV-20, INV-27 e INV-11. Sin migración: prueba lo que ya hacen 0004, 0007 y 0008.
+- [x] **T2. Las invariantes de participación en la base.** Cubre INV-09, INV-10, INV-12, INV-20, INV-27 e INV-11. Sin migración: prueba lo que ya hacen 0004, 0007 y 0008.
   - **Qué se hace:** con SQL directo como `onway_app` y el contexto de `fixture.ts`:
     - **INV-09:** el rescatista no puede insertar la fila de otro, ni con `origin` `team` o `coordinator`, ni en una misión en planificación o cerrada.
     - **INV-10:** el rescatista no puede pasar su fila a `accepted`.
