@@ -116,7 +116,7 @@ const VOLUNTEERING_OPERATIONS = [
   'addMissionTeams',
   'removeMissionTeam',
 ];
-const VOLUNTEERING_BUILT: string[] = ['offerToMission', 'withdrawOffer']; // T3
+const VOLUNTEERING_BUILT: string[] = ['offerToMission', 'withdrawOffer', 'listParticipations', 'getParticipationCard', 'listAttendanceCandidates']; // T3, T4
 
 const MOUNTED_IDS = [...BUILT, ...BUILT_IN_H5, ...VOLUNTEERING_BUILT];
 const routeOf = (e: { method: string; path: string }) => `${e.method} /api/v1${nestPath(e.path)}`;

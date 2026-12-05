@@ -45,7 +45,7 @@ Plan: `specs/H6-voluntariado/plan.md`. Las tareas van en orden de dependencia, c
   - **Comprobación:** `pnpm check @onway/api && pnpm --filter @onway/api test:api offer app`.
   - **Hecho cuando:** pasan `offer.test.ts` y `app.test.ts`, este último con el recuento de montadas en 83 (81 + 2).
 
-- [ ] **T4. Las lecturas del personal: bandeja, ficha y candidatos al cierre.** Cubre RF-803, RN-21, D-V2 e INV-28. Operaciones `listParticipations`, `getParticipationCard` y `listAttendanceCandidates`, más `alias` en `listRescuers`.
+- [x] **T4. Las lecturas del personal: bandeja, ficha y candidatos al cierre.** Cubre RF-803, RN-21, D-V2 e INV-28. Operaciones `listParticipations`, `getParticipationCard` y `listAttendanceCandidates`, más `alias` en `listRescuers`.
   - **Qué se hace:**
     - El módulo `src/participations/`, con su controlador, `participation-reads.service.ts` y `participation-filter.ts`, registrado en `app.module.ts`.
     - `RescuersService` devuelve el alias.
