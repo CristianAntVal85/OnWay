@@ -68,7 +68,7 @@ Plan: `specs/alias/plan.md`. Las tareas van en orden de dependencia, con un comm
   - **Comprobación:** `COMPOSE_FILE=compose.yml:infra/compose.e2e.yml COMPOSE_PROJECT_NAME=onway-e2e ONWAY_HTTP_PORT=18080 docker compose up --build --wait -d`, y con las mismas variables y `E2E_BASE_URL=http://localhost:18080`, `pnpm --filter @onway/web exec playwright test -c e2e alias-demo.spec.ts h1-demo.spec.ts`. Después, `docker compose up --build --wait && infra/scripts/smoke.sh` en la pila `onway`. Ahí el smoke ya falla en «Valle de Ordesa»: se comprueba que la parte nueva pasa.
   - **Hecho cuando:** `alias-demo` y `h1-demo` pasan en los dos formatos y la línea nueva del smoke dice `ok`.
 
-- [ ] **T6. Documentos de cierre y verificación completa.**
+- [x] **T6. Documentos de cierre y verificación completa.**
   - **Qué se hace:**
     - **Doc 02:** §3.8 (miembros con alias), el historial de la misión, el historial de versiones de la ruta y el selector de responsable, con su registro.
     - **Doc 07:** «Tal como se construyó (`alias`)» junto al aviso de B-07 en H6, y su registro.

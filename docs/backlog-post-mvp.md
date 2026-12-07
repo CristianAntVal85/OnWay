@@ -16,7 +16,8 @@ Cada entrada dice qué es, por qué se aplaza, cuándo conviene retomarla y dón
 | B-04 | `ResetPasswordRequest.token` sin longitud máxima propia | Antes del despliegue (H7) |
 | B-05 | El aviso de «motor de rutas no disponible» tarda de 4,5 a 5,5 s con el motor parado | Con el despliegue (H7) |
 | B-06 | `smoke.sh` falla en una pila de pruebas con muchas rutas archivadas | Cuando moleste |
-| B-07 | Alias en las listas ya construidas (D-35): miembros de un equipo y su selector, responsable en la lista y el detalle de misiones del personal, autor en el historial de la misión, «validado por» y autor en las rutas | Justo después de `H6-voluntariado`, con `/sdd-plan` (toca el contrato: `PersonRef`) |
+| B-07 | Alias en las listas ya construidas (D-35): miembros de un equipo y su selector, responsable en la lista y el detalle de misiones del personal, autor en el historial de la misión, «validado por» y autor en las rutas | **Construido** en la issue `alias` (`specs/alias/`): `PersonRef` lleva el alias; también el selector «Coordinador responsable» (D-AL2); el administrador conserva el nombre (D-AL1) |
+| B-08 | `coordinatorName` sobra en `MyMissionListItem` y `MyMissionDetail`: siempre es `null` para el rescatista, que ve `coordinatorAlias` | Cuando se toque el contrato de Mis misiones (limpieza sin efecto en la privacidad) |
 
 ---
 
@@ -80,6 +81,16 @@ Cada entrada dice qué es, por qué se aplaza, cuándo conviene retomarla y dón
 - **Por qué se aplaza:** solo afecta a pilas de pruebas con uso largo; `down -v` lo arregla. `UI-rediseno` no toca `infra/`.
 - **Cuándo:** cuando moleste o al tocar `infra/scripts/`.
 - **Contexto:** `infra/scripts/smoke.sh`.
+
+---
+
+## B-08 · `coordinatorName` sobra en Mis misiones
+
+- **Qué es (plan de la issue `alias`, 2026-12-07):** `MyMissionListItem` y `MyMissionDetail` llevan `coordinatorName`, que el servidor siempre manda `null` al rescatista desde `H5-equipos` (ve `coordinatorAlias`, D-E3).
+- **Qué falta:** quitar el campo del contrato, del API y de la web, y regenerar el OpenAPI y el doc 06.
+- **Por qué se aplaza:** es limpieza de contrato sin efecto en la privacidad (el valor ya es siempre `null`); la issue `alias` no lo necesita.
+- **Cuándo:** al tocar el contrato de Mis misiones.
+- **Contexto:** `packages/contracts/src/missions.ts`, `apps/api/src/missions/my-missions.service.ts`.
 
 ---
 

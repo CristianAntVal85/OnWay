@@ -1,6 +1,6 @@
 # OnWay — Documento 02: Flujo del coordinador y estructura de vistas
 
-Versión: 1.14 (borrador) · Fecha: 2026-12-05 · Depende de: documento 01 (v1.9)
+Versión: 1.15 (borrador) · Fecha: 2026-12-07 · Depende de: documento 01 (v1.9)
 
 Este documento define cómo recorre la app un coordinador, qué vistas existen, qué contiene cada una y qué puede hacer cada rol en ellas. Los IDs RF, RN, D y Q remiten al documento 01. Los elementos marcados *(propuesto)* no los has definido tú y están pendientes de confirmar. Lo marcado **segunda entrega** va en la segunda fase de v1 (D-21).
 
@@ -329,6 +329,8 @@ Boceto 12. Vista de gestión de equipos de la organización (RF-801).
 - Los gestionan el administrador y el coordinador (Q-12, resuelta); el rescatista no entra en esta vista.
 
 **Tal como se construyó (`H5-equipos`).** `/teams` lista los equipos con pestañas Activos y Archivados, búsqueda por nombre o localidad y paginación (todo en la dirección); cada fila lleva el nombre (enlace al detalle), la localidad y el **código de tres caracteres**, el número de miembros y «Editar». Crear y editar piden nombre, localidad y código; el código se propone de la localidad (Alicante → `ALC`) mientras nadie lo toque y un nombre o código repetido sale en su campo (`DUPLICATE_NAME`). `/teams/:teamId` enseña los miembros solo con su nombre (sin contacto, RN-21) con «Quitar» (confirmación), «Añadir miembros» (selector con búsqueda y paginación de rescatistas con el perfil completo; los que ya son miembros salen marcados) y «Archivar» o «Reactivar» (confirmación); un equipo archivado conserva sus miembros y no admite nuevos. En la misión, la columna Equipo de «Rutas de la misión» es un selector de los equipos activos con «Sin equipo» (RF-805), solo con la misión no cerrada. El rescatista ve el nombre y la localidad del equipo de cada ruta (D-34) y el alias del coordinador responsable en lugar de su nombre (Q-36).
+
+**Tal como se construyó (issue B-07, `specs/alias/`, D-35).** Las listas construidas antes de H6 enseñan el **alias** y nunca el nombre: los miembros de `/teams/:teamId` (ordenados por alias) y el aviso y la confirmación de «Quitar»; el selector «Añadir miembros», que busca **solo por alias** («Buscar por alias»; buscar por el nombre no encuentra a nadie, D-AL3); el responsable en la lista de misiones, en la tarjeta de Inicio y en el detalle de la misión; el autor de cada línea del historial de la misión (§3.5); «Creada por» y «Validada por» en el historial de versiones de una ruta (§3.6); y el selector «Coordinador responsable» al crear o editar una misión y al reasignar las misiones de quien se desactiva (D-AL2). Quien aún no tiene alias (un rescatista con el perfil incompleto) sale como «Sin alias», nunca con su nombre. Las vistas del administrador (solicitudes de alta, usuarios y su ficha) conservan el nombre (D-AL1).
 
 ### 3.9 Alta y perfil del rescatista
 
@@ -701,6 +703,9 @@ Las preguntas están centralizadas en el documento 01, sección 9. Las que condi
 Resueltas desde la v0.3: Q-22 (equipo y agrupación son lo mismo), Q-23 (registro con aprobación), Q-24 (visibilidad de datos) y Q-25 (participación confirmada al cerrar).
 
 ## 12. Registro de cambios
+
+**1.15 (2026-12-07)**
+- Issue B-07 (`specs/alias/`): §3.8 «Tal como se construyó (issue B-07)»: el alias sustituye al nombre en los miembros de un equipo y su selector (búsqueda solo por alias), el responsable de las misiones, el historial de la misión, los autores de las versiones de una ruta y el selector «Coordinador responsable» (D-35, D-AL2, D-AL3); las vistas del administrador conservan el nombre (D-AL1).
 
 **1.14 (2026-12-05)**
 - Cierre de `H6-voluntariado` (`specs/H6-voluntariado/`): §3.7 «Tal como se construyó (`H6-voluntariado`)»: bandeja, selección, quitar y deshacer, ficha y la sección del detalle de la misión; §4.5, el diálogo «¿Quién participó?» y ofrecerse desde Mis misiones.
