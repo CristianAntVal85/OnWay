@@ -19,7 +19,14 @@ interface Org {
   rescuerSession: Session;
 }
 
-const options = { password: TEST_PASSWORD };
+const options = { password: TEST_PASSWORD, alias: true as const };
+const aliasOfId = async (userId: string) => (await fixtures.query<{ alias: string | null }>(`SELECT alias FROM memberships WHERE user_id = $1`, [userId]))[0]!.alias;
+/** Ordered by alias, case aside, with those still without one at the end. */
+const sortedByAlias = (members: { alias: string | null }[]) => {
+  const keys = members.map((m) => (m.alias === null ? '\uffff' : m.alias.toLowerCase()));
+  return keys.every((key, i) => i === 0 || keys[i - 1]! <= key);
+};
+
 async function organization(label: string): Promise<Org> {
   const orgId = await fixtures.organization(label);
   const admin = await fixtures.member(orgId, 'admin', 'active', options);
@@ -156,13 +163,16 @@ describe('listTeams and getTeam (RF-801, D-34, INV-01)', () => {
     expect(TeamsPage.parse(await (await get(org.coordinatorSession, '/teams?pageSize=2&page=2')).json()).items).toHaveLength(1);
   });
 
-  it('the detail lists the active members by name and carries no contact data (RN-21)', async () => {
+  it('the detail lists the active members by alias, never by name, and carries no contact data (RN-21, D-35)', async () => {
     await rename(org.rescuer, 'Zoe Miembro');
     const team = await detail(await get(org.coordinatorSession, `/teams/${alicante}`));
-    expect(team.members.map((m) => m.alias)).toEqual(['Fictitious rescuer', 'Zoe Miembro']);
     expect(team.memberCount).toBe(2);
-    for (const member of team.members) expect(Object.keys(member).sort()).toEqual(['displayName', 'id']);
-    expect(JSON.stringify(team)).not.toMatch(/@example|phone|email/);
+    for (const member of team.members) {
+      expect(Object.keys(member).sort()).toEqual(['alias', 'id']);
+      expect(member.alias).toBe(await aliasOfId(member.id));
+    }
+    expect(sortedByAlias(team.members)).toBe(true);
+    expect(JSON.stringify(team)).not.toMatch(/@example|phone|email|displayName|Fictitious|Zoe Miembro/);
   });
 
   it('the rescuer gets 403 in both reads (rule 2), and a team of another organization is 404 (INV-01)', async () => {
@@ -233,12 +243,15 @@ describe('addTeamMembers and removeTeamMember (RF-801, D-E4, D-E5, RN-21)', () =
   });
 
   it('adds people of any role, ignores those who already belong, and the audit has ids and counts', async () => {
-    const a = await fixtures.member(org.orgId, 'rescuer', 'active', { profile: 'complete' });
-    const b = await fixtures.member(org.orgId, 'rescuer', 'active', { profile: 'complete' });
+    const a = await fixtures.member(org.orgId, 'rescuer', 'active', { profile: 'complete', alias: true });
+    const b = await fixtures.member(org.orgId, 'rescuer', 'active', { profile: 'complete' }); // without an alias: last, as null
     await rename(a, 'Ana Miembro');
     await rename(b, 'Berta Miembro');
     const first = await detail(await send(org.coordinatorSession, 'POST', `/teams/${team}/members`, { userIds: [b.userId, a.userId, a.userId, org.coordinator.userId] }));
-    expect(first.members.map((m) => m.alias)).toEqual(['Ana Miembro', 'Berta Miembro', 'Fictitious coordinator']);
+    expect(first.members.map((m) => m.id).sort()).toEqual([a.userId, b.userId, org.coordinator.userId].sort());
+    for (const member of first.members) expect(member.alias).toBe(await aliasOfId(member.id)); // the alias, never the name (D-35)
+    expect(sortedByAlias(first.members)).toBe(true);
+    expect(JSON.stringify(first)).not.toMatch(/Ana Miembro|Berta Miembro|Fictitious/); // the team itself is called «Miembros»
     expect(first.memberCount).toBe(3);
     const again = await detail(await send(org.adminSession, 'POST', `/teams/${team}/members`, { userIds: [a.userId] }));
     expect(again.memberCount).toBe(3);

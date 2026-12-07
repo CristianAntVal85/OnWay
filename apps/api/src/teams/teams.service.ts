@@ -89,12 +89,12 @@ export class TeamsService {
     const row = (rows as unknown as TeamRow[])[0];
     if (!row) throw new DomainError('NOT_FOUND');
     const { rows: people } = await this.tx.execute(sql`
-      SELECT u.id, u.display_name FROM team_members tm
+      SELECT u.id, m.alias FROM team_members tm
         JOIN memberships m ON m.organization_id = tm.organization_id AND m.user_id = tm.user_id
         JOIN users u ON u.id = tm.user_id
        WHERE tm.team_id = ${teamId}::uuid AND tm.organization_id = ${orgId}::uuid AND ${ACTIVE_MEMBER}
-       ORDER BY lower(u.display_name), u.id`);
-    const members = (people as unknown as { id: string; display_name: string }[]).map((p) => ({ id: p.id, alias: null as string | null }) /* provisional (alias T1): T3 */);
+       ORDER BY lower(m.alias) NULLS LAST, u.id`);
+    const members = (people as unknown as { id: string; alias: string | null }[]).map((p) => ({ id: p.id, alias: p.alias })); // the alias, never the name (D-35)
     return { ...toItem(row), memberCount: members.length, members, createdAt: row.created_at };
   }
 

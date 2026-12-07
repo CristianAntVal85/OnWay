@@ -14,12 +14,15 @@ const VERSION_COLUMNS = `
   v.id, v.version_number, v.status::text AS status, v.provenance::text AS provenance, v.manually_modified,
   v.distance_m::float8 AS distance_m, v.ascent_m::float8 AS ascent_m, v.descent_m::float8 AS descent_m,
   v.min_elevation_m::float8 AS min_elevation_m, v.max_elevation_m::float8 AS max_elevation_m, v.max_slope_pct::float8 AS max_slope_pct,
-  v.note, v.created_by, COALESCE(cu.display_name, '') AS created_by_name, ${isoUtc('v.created_at')} AS created_at,
-  v.validated_by, vu.display_name AS validated_by_name, ${isoUtc('v.validated_at')} AS validated_at,
+  v.note, v.created_by, cm.alias AS created_by_alias, ${isoUtc('v.created_at')} AS created_at,
+  v.validated_by, vm.alias AS validated_by_alias, ${isoUtc('v.validated_at')} AS validated_at,
   COALESCE((SELECT jsonb_agg(jsonb_build_object('roadType', mix.road_type, 'distanceM', mix.distance_m) ORDER BY mix.road_type)
               FROM (SELECT s.road_type::text AS road_type, sum(s.distance_m)::float8 AS distance_m FROM route_segments s WHERE s.version_id = v.id GROUP BY s.road_type) mix), '[]'::jsonb) AS road_mix`;
 
-export const VERSION_FROM = `route_versions v LEFT JOIN users cu ON cu.id = v.created_by LEFT JOIN users vu ON vu.id = v.validated_by`;
+/** Author and validator by their alias, never their name (D-35); the joins keep the organization of the version (INV-01). */
+export const VERSION_FROM = `route_versions v
+  LEFT JOIN memberships cm ON cm.organization_id = v.organization_id AND cm.user_id = v.created_by
+  LEFT JOIN memberships vm ON vm.organization_id = v.organization_id AND vm.user_id = v.validated_by`;
 
 export interface VersionRow {
   id: string;
@@ -35,10 +38,10 @@ export interface VersionRow {
   max_slope_pct: number;
   note: string | null;
   created_by: string;
-  created_by_name: string;
+  created_by_alias: string | null;
   created_at: string;
   validated_by: string | null;
-  validated_by_name: string | null;
+  validated_by_alias: string | null;
   validated_at: string | null;
   road_mix: RouteVersionView['roadMix'];
 }
@@ -62,9 +65,9 @@ export function versionView(row: VersionRow): RouteVersionView {
     },
     roadMix: row.road_mix,
     note: row.note,
-    createdBy: { id: row.created_by, alias: null }, // provisional (alias T1): T3
+    createdBy: { id: row.created_by, alias: row.created_by_alias },
     createdAt: row.created_at,
-    validatedBy: row.validated_by === null ? null : { id: row.validated_by, alias: null } /* provisional (alias T1): T3 */,
+    validatedBy: row.validated_by === null ? null : { id: row.validated_by, alias: row.validated_by_alias },
     validatedAt: row.validated_at,
   };
 }

@@ -34,7 +34,7 @@ Plan: `specs/alias/plan.md`. Las tareas van en orden de dependencia, con un comm
   - **Comprobación:** `pnpm check @onway/api && pnpm --filter @onway/api test:api missions`.
   - **Hecho cuando:** ninguna respuesta de misiones, historial o coordinadores lleva `displayName`, y `test:api missions` pasa.
 
-- [ ] **T3. Rutas y equipos: autor, validador, miembros y selector de rescatistas con alias.** Cubre `getRoute` y las que devuelven `RouteDetail`, `getTeam` y las que devuelven `TeamDetail`, `listRescuers`, D-AL3 e INV-01.
+- [x] **T3. Rutas y equipos: autor, validador, miembros y selector de rescatistas con alias.** Cubre `getRoute` y las que devuelven `RouteDetail`, `getTeam` y las que devuelven `TeamDetail`, `listRescuers`, D-AL3 e INV-01.
   - **Qué se hace:**
     - **`route-reads.ts`:** `createdBy` y `validatedBy` salen del alias, con `LEFT JOIN memberships` por la organización de la ruta. Se quita `COALESCE(..., '')`.
     - **`teams.service.ts`:** los miembros salen como `{ id, alias }`, ordenados por `lower(m.alias) NULLS LAST, u.id`.
