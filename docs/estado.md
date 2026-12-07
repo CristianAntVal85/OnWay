@@ -2,15 +2,15 @@
 
 Memoria entre sesiones. **Máximo 30 líneas, una idea por línea.** Lo que ya no sirva para decidir el siguiente paso se mueve a `docs/historial.md`. Sin recuentos de pruebas: se obtienen ejecutándolas. Repositorio: https://github.com/CristianAntVal85/OnWay.git
 
-Última actualización: 2026-12-05
+Última actualización: 2026-12-07
 
 ## Dónde estamos
-- En `main`: MVP (H0 a H4), `H5-acceso`, `UI-rediseno`, issues #17 y #18, `UI-simplificacion`, nombre de las rutas y desvincular, pintar ruta y continuar a mano, tres ajustes de interfaz (PR #31), `H5-perfil` y `H5-habilidades` (PR #32 y #33), `H5-usuarios` (migración 0014) y `H5-equipos` (PR #35, migración 0015): H5 completo.
-- `H6-voluntariado` (H6 partido en dos, D-35 alias en las listas) construido en `hito/H6-voluntariado` en 10 tareas, sin migración: 9 operaciones, 90 montadas; validado el 2026-12-05 por los cuatro revisores sin hallazgos altos ni medios; pull request abierta (`specs/H6-voluntariado/`).
-- El CI de GitHub Actions no arranca por la facturación de la cuenta: la verificación completa se hace en local.
+- En `main`: MVP (H0 a H4), `H5-acceso`, `UI-rediseno`, issues #17 y #18, `UI-simplificacion`, nombre de las rutas y desvincular, pintar ruta y continuar a mano, tres ajustes de interfaz (PR #31), `H5-perfil` y `H5-habilidades` (PR #32 y #33), `H5-usuarios` (migración 0014), `H5-equipos` (PR #35, migración 0015; H5 completo) y `H6-voluntariado` (PR #36, a03e1f6).
+- `H6-voluntariado` (H6 partido en dos, D-35 alias en las listas): 9 operaciones, 90 montadas, sin migración; validado por los cuatro revisores y sus bajos corregidos antes de fusionar (2026-12-05, `specs/H6-voluntariado/`).
+- Rama `fix/fast-xml-parser-audit` (sin fusionar): `fast-xml-parser` 5.12.1 en `packages/geo` (`pnpm audit --prod` limpio) y este estado tras H6; falta abrir la PR y ver el CI en verde.
 
 ## Siguiente paso
-- Fusionar la pull request de `H6-voluntariado` y `docker compose up --build` en la pila `onway`.
+- Abrir la PR de `fix/fast-xml-parser-audit` y fusionarla con el CI en verde (`dependency audit` incluido).
 - Después: la issue B-07 (alias en las listas ya construidas) y `/sdd-plan H6-privacidad` (7 operaciones: historial, registro de accesos, exportar y borrar mis datos, `readUserSensitive`, `listAuditLog`).
 
 ## Pendiente del usuario
