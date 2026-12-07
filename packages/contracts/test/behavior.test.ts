@@ -293,6 +293,25 @@ test('equipo: la localidad es obligatoria (INV-23)', () => {
   ok(C.CreateTeamRequest, { name: 'Rescate Huesca', locality: 'Huesca', code: 'HSC' });
 });
 
+test('alias en las listas ya construidas (D-35, B-07): PersonRef lleva el alias, nunca el nombre', () => {
+  ok(C.PersonRef, { id: U(1), alias: 'inibernat' });
+  ok(C.PersonRef, { id: U(1), alias: null }); // aún sin alias (perfil incompleto)
+  bad(C.PersonRef, { id: U(1) });
+  for (const extra of [{ phone: '600' }, { email: 'a@b.c' }, { displayName: 'Ana' }, { fullName: 'Ana García' }]) {
+    bad(C.PersonRef, { id: U(1), alias: 'anagarlop', ...extra });
+    bad(C.RescuerPickerItem, { userId: U(1), alias: 'anagarlop ALC', teams: [], ...extra });
+  }
+  bad(C.PersonRef, { id: U(1), displayName: 'Ana' });
+  ok(C.RescuerPickerItem, { userId: U(1), alias: 'anagarlop ALC', teams: [] });
+  ok(C.CoordinatorOption, { id: U(1), alias: 'inibernat' });
+  bad(C.CoordinatorOption, { id: U(1), displayName: 'Íñigo' });
+  // D-AL1: el administrador conserva el nombre en su registro de auditoría
+  ok(C.NamedPersonRef, { id: U(1), displayName: 'Marta Soler Vidal' });
+  bad(C.NamedPersonRef, { id: U(1), alias: 'marsolvid' });
+  ok(C.AuditLogItem, { id: 1, occurredAt: '2026-12-07T10:00:00Z', action: 'role_changed', actor: { id: U(1), displayName: 'Marta' }, subject: null });
+  bad(C.AuditLogItem, { id: 1, occurredAt: '2026-12-07T10:00:00Z', action: 'role_changed', actor: { id: U(1), alias: 'marsolvid' }, subject: null });
+});
+
 test('error: forma única', () => {
   ok(C.ErrorResponse, { error: { code: 'MISSION_CLOSED', message: 'x', requestId: 'r1' } });
   bad(C.ErrorResponse, { error: { code: 'NOPE', message: 'x', requestId: 'r1' } });

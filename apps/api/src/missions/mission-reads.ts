@@ -15,7 +15,7 @@ type MissionStatus = MissionDetail['status'];
 const iso = (column: string) => `to_char(${column} AT TIME ZONE 'UTC', 'YYYY-MM-DD"T"HH24:MI:SS.MS"Z"')`;
 
 const MISSION_COLUMNS = sql.raw(`
-  m.id, m.name, m.status::text AS status, m.description, m.coordinator_id, cu.display_name AS coordinator_name,
+  m.id, m.name, m.status::text AS status, m.description, m.coordinator_id, cm.alias AS coordinator_alias,
   ST_Y(m.target) AS lat, ST_X(m.target) AS lon, ST_Z(m.target) AS elevation_m,
   m.target_label, m.target_country::text AS target_country, m.target_source::text AS target_source,
   ${iso('m.created_at')} AS created_at, ${iso('m.updated_at')} AS updated_at,
@@ -35,8 +35,8 @@ interface MissionRow {
   name: string;
   status: MissionStatus;
   description: string | null;
-  coordinator_id: string;
-  coordinator_name: string | null;
+  coordinator_id: string | null;
+  coordinator_alias: string | null;
   lat: number;
   lon: number;
   elevation_m: number;
@@ -60,7 +60,7 @@ function listItem(row: MissionRow): MissionListItem {
     id: row.id,
     name: row.name,
     status: row.status,
-    coordinator: row.coordinator_name === null ? null : { id: row.coordinator_id, displayName: row.coordinator_name },
+    coordinator: row.coordinator_id === null ? null : { id: row.coordinator_id, alias: row.coordinator_alias }, // the alias, never the name (D-35)
     target: { lat: row.lat, lon: row.lon, elevationM: row.elevation_m, label: row.target_label, country: row.target_country, source: row.target_source },
     origins: row.origins,
     routes: { validated: row.routes_validated, total: row.routes_total },
@@ -102,7 +102,7 @@ export async function listMissions(tx: Tx, orgId: string, query: { page: number;
 
   const [count] = (await tx.execute(sql`SELECT count(*)::int AS total FROM missions m WHERE ${where}`)).rows as { total: number }[];
   const { rows } = await tx.execute(sql`
-    SELECT ${MISSION_COLUMNS} FROM missions m LEFT JOIN users cu ON cu.id = m.coordinator_id
+    SELECT ${MISSION_COLUMNS} FROM missions m LEFT JOIN memberships cm ON cm.organization_id = m.organization_id AND cm.user_id = m.coordinator_id
     WHERE ${where} ORDER BY m.created_at DESC, m.id LIMIT ${query.pageSize} OFFSET ${(query.page - 1) * query.pageSize}`);
   return { items: (rows as unknown as MissionRow[]).map(listItem), page: query.page, pageSize: query.pageSize, total: count?.total ?? 0 };
 }
@@ -110,7 +110,7 @@ export async function listMissions(tx: Tx, orgId: string, query: { page: number;
 /** The detail of a mission of the caller's organization, or `NOT_FOUND`: another organization's mission is not there (INV-01). */
 export async function missionDetail(tx: Tx, viewer: Viewer, missionId: string): Promise<MissionDetail> {
   const { rows } = await tx.execute(sql`
-    SELECT ${MISSION_COLUMNS} FROM missions m LEFT JOIN users cu ON cu.id = m.coordinator_id
+    SELECT ${MISSION_COLUMNS} FROM missions m LEFT JOIN memberships cm ON cm.organization_id = m.organization_id AND cm.user_id = m.coordinator_id
     WHERE m.id = ${missionId} AND m.organization_id = ${viewer.orgId}`);
   const row = (rows as unknown as MissionRow[])[0];
   if (!row) throw new DomainError('NOT_FOUND');
@@ -156,15 +156,15 @@ export async function missionHistory(tx: Tx, orgId: string, missionId: string, q
     total: number;
   }[];
   const { rows } = await tx.execute(sql`
-    SELECT a.id::text AS id, ${sql.raw(iso('a.occurred_at'))} AS occurred_at, a.action, a.actor_user_id, u.display_name AS actor_name, a.detail
-      FROM audit_log a LEFT JOIN users u ON u.id = a.actor_user_id
+    SELECT a.id::text AS id, ${sql.raw(iso('a.occurred_at'))} AS occurred_at, a.action, a.actor_user_id, am.alias AS actor_alias, a.detail
+      FROM audit_log a LEFT JOIN memberships am ON am.organization_id = a.organization_id AND am.user_id = a.actor_user_id
      WHERE a.organization_id = ${orgId} AND a.entity_type = 'mission' AND a.entity_id = ${missionId}
      ORDER BY a.occurred_at DESC, a.id DESC LIMIT ${query.pageSize} OFFSET ${(query.page - 1) * query.pageSize}`);
-  const items = (rows as { id: string; occurred_at: string; action: string; actor_user_id: string | null; actor_name: string | null; detail: Record<string, unknown> }[]).map((row) => ({
+  const items = (rows as { id: string; occurred_at: string; action: string; actor_user_id: string | null; actor_alias: string | null; detail: Record<string, unknown> }[]).map((row) => ({
     id: Number(row.id),
     occurredAt: row.occurred_at,
     action: row.action as OperationOutput<'listMissionHistory'>['items'][number]['action'],
-    actor: row.actor_user_id !== null && row.actor_name !== null ? { id: row.actor_user_id, displayName: row.actor_name } : null,
+    actor: row.actor_user_id === null ? null : { id: row.actor_user_id, alias: row.actor_alias }, // the alias, never the name (D-35)
     summary: summaryOf(row.detail),
   }));
   return { items, page: query.page, pageSize: query.pageSize, total: count?.total ?? 0 };

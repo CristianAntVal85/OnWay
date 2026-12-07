@@ -91,7 +91,7 @@ export const es: Messages = {
     errorTitle: 'No se ha podido cargar',
     retry: 'Reintentar',
   },
-  common: { more: 'Más acciones', export: 'Exportar' },
+  common: { more: 'Más acciones', export: 'Exportar', noAlias: 'Sin alias' },
   forbidden: {
     title: 'Sin acceso',
     body: 'Tu rol no permite abrir esta página.',
@@ -164,7 +164,7 @@ export const es: Messages = {
     add: {
       title: 'Añadir miembros a {{name}}',
       description: 'Elige rescatistas con el perfil completo. Los que ya son miembros salen marcados.',
-      searchLabel: 'Buscar por nombre',
+      searchLabel: 'Buscar por alias',
       empty: 'No hay rescatistas con el perfil completo.',
       emptySearch: 'Ningún rescatista coincide con «{{query}}».',
       alreadyMember: 'Ya es miembro',

@@ -14,7 +14,7 @@
 import type { Page } from '@playwright/test';
 import { ACCOUNTS, fr, heading } from './support/app';
 import { es, expect, expectNoHorizontalOverflow, login, openSession, tabTo, test } from './support/demo';
-import { auditRowsAbout, closeLeftoverE2eMissions, createApprovedAccount, createE2eMission, demo, missionResponsible, missionUpdates, retireE2eAccounts } from './support/stack';
+import { auditRowsAbout, closeLeftoverE2eMissions, createApprovedAccount, createE2eMission, demo, missionResponsible, missionUpdates, retireE2eAccounts, seedAlias } from './support/stack';
 
 const STAMP = Date.now().toString(36).slice(-6);
 const U = es.admin.users;
@@ -146,11 +146,13 @@ test('disabling a coordinator who leads an open mission asks for a new lead, mov
   const dialog = dialogOf(admin, A.disableDialog.title.replace('{{name}}', run.lead.name));
   await expect(dialog.getByText(A.reassign.count.replace('{{count}}', '1'))).toBeVisible();
   const select = dialog.getByRole('combobox', { name: A.reassign.label });
-  await expect(select.getByRole('option', { name: run.lead.name })).toHaveCount(0);
+  // El selector de coordinadores enseña alias, también aquí (D-AL2): ni el que se desactiva ni ningún nombre.
+  await expect(select).not.toContainText(run.lead.name);
+  await expect(select).not.toContainText(COORDINATOR.displayName);
   await dialog.getByRole('button', { name: A.disableDialog.confirm }).click();
   await expect(dialog.getByText(A.reassign.required)).toBeVisible();
   await expectNoHorizontalOverflow(admin);
-  await select.selectOption({ label: COORDINATOR.displayName });
+  await select.selectOption({ label: await seedAlias(COORDINATOR.email) });
   await dialog.getByRole('button', { name: A.disableDialog.confirm }).click();
   await expect(dialog).toHaveCount(0);
   await expect(admin.getByText(A.done.disabled)).toBeVisible();

@@ -106,16 +106,16 @@ export function TeamPage() {
                 {data.members.map((member) => (
                   <li key={member.id} className="signup-row">
                     <div className="signup-info">
-                      <span className="signup-name">{member.displayName}</span>
+                      <span className="signup-name">{member.alias ?? t('common.noAlias')}</span>
                     </div>
                     <div className="user-badges">
                       <button
                         type="button"
                         className="button button-secondary"
-                        aria-label={t('teams.detail.removeLabel', { name: member.displayName })}
+                        aria-label={t('teams.detail.removeLabel', { name: member.alias ?? t('common.noAlias') })}
                         onClick={() => {
                           setDone('');
-                          setDialog({ kind: 'remove', id: member.id, name: member.displayName });
+                          setDialog({ kind: 'remove', id: member.id, name: member.alias ?? t('common.noAlias') });
                         }}
                       >
                         {t('teams.detail.remove')}

@@ -116,7 +116,8 @@ const RAW = [
   { id: 'getOrganization', method: 'GET', path: '/org', tag: 'Organización', summary: 'Datos y configuración de mi organización', roles: ALL,
     response: { status: 200, schema: AD.OrgInfo }, delivery: 1 },
   { id: 'listCoordinators', method: 'GET', path: '/org/coordinators', tag: 'Organización', summary: 'Coordinadores activos (selector «Coordinador responsable»)', roles: STAFF,
-    response: { status: 200, schema: Items(T.CoordinatorOption) }, delivery: 1 },
+    response: { status: 200, schema: Items(T.CoordinatorOption) }, delivery: 1,
+    notes: 'Solo `id` y `alias` (D-35, D-AL2), ordenados por alias; también en la reasignación del administrador.' },
 
   // ================= Mapa: búsqueda y altitud =================
   { id: 'geocode', method: 'GET', path: '/geo/geocode', tag: 'Geo', summary: 'Buscar una dirección (solo al pulsar buscar)', roles: STAFF,
@@ -130,12 +131,14 @@ const RAW = [
 
   // ================= Misiones (personal) =================
   { id: 'listMissions', method: 'GET', path: '/missions', tag: 'Misiones', summary: 'Lista de misiones con pestañas por estado', roles: STAFF,
-    query: M.ListMissionsQuery, response: { status: 200, schema: M.MissionsPage }, delivery: 1 },
+    query: M.ListMissionsQuery, response: { status: 200, schema: M.MissionsPage }, delivery: 1,
+    notes: '`coordinator` sale por su alias, nunca por su nombre (D-35, B-07); `alias` es `null` si aún no tiene.' },
   { id: 'createMission', method: 'POST', path: '/missions', tag: 'Misiones', summary: 'Crear misión (nace En planificación)', roles: MISSION_WRITERS,
     body: M.CreateMissionRequest, response: { status: 201, schema: M.MissionDetail }, errors: ['DUPLICATE_NAME', 'OUTSIDE_COVERAGE'], delivery: 1, audited: true,
     notes: 'La altitud del objetivo y de los orígenes la calcula el servidor (RN-07); si ninguna fuente la tiene, 422 OUTSIDE_COVERAGE. teamIds, rescuerIds y routes llegan vacíos hasta H4/H6 (RF-513, RF-802, RF-804): no vacíos dan 400 VALIDATION_FAILED con issues en esos campos. Un coordinatorId que no es un coordinador activo de la organización da 400 VALIDATION_FAILED en coordinatorId.' },
   { id: 'getMission', method: 'GET', path: '/missions/{missionId}', tag: 'Misiones', summary: 'Detalle de misión (centro de trabajo)', roles: STAFF,
-    params: p.mission, response: { status: 200, schema: M.MissionDetail }, delivery: 1 },
+    params: p.mission, response: { status: 200, schema: M.MissionDetail }, delivery: 1,
+    notes: '`coordinator` sale por su alias, nunca por su nombre (D-35, B-07).' },
   { id: 'updateMission', method: 'PATCH', path: '/missions/{missionId}', tag: 'Misiones', summary: 'Editar datos de la misión', roles: MISSION_WRITERS,
     params: p.mission, body: M.UpdateMissionRequest, response: { status: 200, schema: M.MissionDetail }, errors: ['MISSION_CLOSED', 'DUPLICATE_NAME', 'STALE_RESOURCE', 'OUTSIDE_COVERAGE'], delivery: 1, audited: true,
     notes: 'Si cambia el objetivo, el servidor recalcula la altitud (422 OUTSIDE_COVERAGE si ninguna fuente la tiene).' },
@@ -150,7 +153,8 @@ const RAW = [
     params: p.mission, response: { status: 200, schema: M.MissionDetail }, errors: ['INVALID_STATE_TRANSITION', 'DUPLICATE_NAME'], delivery: 1, audited: true,
     notes: 'Puede chocar con otra misión no cerrada del mismo nombre (índice missions_org_name_open_uq).' },
   { id: 'listMissionHistory', method: 'GET', path: '/missions/{missionId}/history', tag: 'Misiones', summary: 'Historial de cambios de la misión', roles: STAFF,
-    params: p.mission, query: PageQuery, response: { status: 200, schema: M.MissionHistoryPage }, delivery: 1 },
+    params: p.mission, query: PageQuery, response: { status: 200, schema: M.MissionHistoryPage }, delivery: 1,
+    notes: '`actor` sale por su alias, nunca por su nombre (D-35, B-07); `null` si la acción no tiene autor.' },
   { id: 'listAttendanceCandidates', method: 'GET', path: '/missions/{missionId}/attendance-candidates', tag: 'Misiones', summary: 'Aceptados para el diálogo «¿Quién participó?»', roles: MISSION_WRITERS,
     params: p.mission, response: { status: 200, schema: PA.AttendanceCandidates }, delivery: 1 },
 
@@ -207,8 +211,9 @@ const RAW = [
   { id: 'createTeam', method: 'POST', path: '/teams', tag: 'Equipos', summary: 'Crear equipo (nombre y localidad obligatorios)', roles: TEAM_MANAGERS,
     body: T.CreateTeamRequest, response: { status: 201, schema: T.TeamDetail }, errors: ['DUPLICATE_NAME'], delivery: 1, audited: true,
     notes: 'Nombre, localidad y código (tres caracteres, único en la organización) obligatorios (INV-23). `DUPLICATE_NAME` lleva `details.field`: `name` o `code`. La auditoría lleva ids, nunca nombres.' },
-  { id: 'getTeam', method: 'GET', path: '/teams/{teamId}', tag: 'Equipos', summary: 'Detalle de equipo con sus miembros (solo nombres)', roles: STAFF,
-    params: p.team, response: { status: 200, schema: T.TeamDetail }, delivery: 1 },
+  { id: 'getTeam', method: 'GET', path: '/teams/{teamId}', tag: 'Equipos', summary: 'Detalle de equipo con sus miembros (solo alias)', roles: STAFF,
+    params: p.team, response: { status: 200, schema: T.TeamDetail }, delivery: 1,
+    notes: 'Los miembros salen por su alias (D-35, B-07), ordenados por alias, sin contacto (RN-21).' },
   { id: 'updateTeam', method: 'PATCH', path: '/teams/{teamId}', tag: 'Equipos', summary: 'Editar o archivar un equipo', roles: TEAM_MANAGERS,
     params: p.team, body: T.UpdateTeamRequest, response: { status: 200, schema: T.TeamDetail }, errors: ['DUPLICATE_NAME'], delivery: 1, audited: true,
     notes: '`status` archiva o reactiva (los miembros se conservan). Cambiar `code` no toca los alias ya fijados (D-E6). `DUPLICATE_NAME` lleva `details.field`: `name` o `code`.' },
@@ -220,7 +225,7 @@ const RAW = [
     notes: 'Quien no es miembro da `NOT_FOUND`. El alias de la persona no cambia (Q-36: es fijo).' },
   { id: 'listRescuers', method: 'GET', path: '/rescuers', tag: 'Equipos', summary: 'Selector de rescatistas con perfil completo', roles: STAFF,
     query: T.ListRescuersQuery, response: { status: 200, schema: T.RescuersPage }, delivery: 1,
-    notes: 'Solo nombre y equipos activos. Sin contacto: el contacto solo existe en la ficha de un voluntario. Por defecto, solo rescatistas activos con el perfil completo (`profileComplete=false` los ofrece todos). Adelantada de H6 a H5: es el selector de miembros del equipo.' },
+    notes: 'Solo alias y equipos activos (D-35); `q` busca solo en el alias (D-AL3). Sin contacto: el contacto solo existe en la ficha de un voluntario. Por defecto, solo rescatistas activos con el perfil completo (`profileComplete=false` los ofrece todos). Adelantada de H6 a H5: es el selector de miembros del equipo.' },
 
   // ================= Biblioteca de rutas =================
   { id: 'listRoutes', method: 'GET', path: '/routes', tag: 'Rutas', summary: 'Biblioteca: rutas del área visible, con filtros', roles: STAFF,
@@ -241,7 +246,8 @@ const RAW = [
     query: R.ExportRoutesQuery, response: { status: 200, file: 'application/gpx+xml | application/vnd.google-earth.kml+xml' }, delivery: 1,
     notes: 'Una <trk> por ruta, con su versión más reciente (o la última validada con validatedOnly=true). Las rutas de otra organización no existen: se ignoran como si no estuvieran.' },
   { id: 'getRoute', method: 'GET', path: '/routes/{routeId}', tag: 'Rutas', summary: 'Detalle de ruta: versiones, derivadas, uso', roles: STAFF,
-    params: p.route, response: { status: 200, schema: R.RouteDetail }, delivery: 1 },
+    params: p.route, response: { status: 200, schema: R.RouteDetail }, delivery: 1,
+    notes: '`createdBy` y `validatedBy` de cada versión salen por su alias, nunca por su nombre (D-35, B-07).' },
   { id: 'archiveRoute', method: 'POST', path: '/routes/{routeId}/archive', tag: 'Rutas', summary: 'Archivar ruta (no si está en una misión no cerrada)', roles: MISSION_WRITERS,
     params: p.route, response: { status: 200, schema: R.RouteDetail }, errors: ['ROUTE_IN_USE', 'INVALID_STATE_TRANSITION'], delivery: 1, audited: true,
     notes: 'Archivar una ruta ya archivada responde INVALID_STATE_TRANSITION. Para borrarla del todo, véase deleteRoute.' },

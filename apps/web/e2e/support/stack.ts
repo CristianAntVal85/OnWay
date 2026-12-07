@@ -143,6 +143,12 @@ export async function memberAlias(email: string): Promise<string> {
   return (await psqlAsOwner(`SELECT m.alias FROM memberships m JOIN users u ON u.id = m.user_id WHERE u.email = '${email}';`)).trim();
 }
 
+/** El alias fijado a una cuenta de la semilla (`demo.json`), leído de la base (D-35: las listas enseñan este alias, nunca el nombre). */
+export async function seedAlias(email: string): Promise<string> {
+  if (!demo.members.some((m) => m.email === email)) throw new Error('not a seed account');
+  return (await psqlAsOwner(`SELECT m.alias FROM memberships m JOIN users u ON u.id = m.user_id WHERE u.email = '${email}';`)).trim();
+}
+
 /**
  * Las cuentas que crea la demostración de `H5-acceso` tienen el correo `e2e-…@example.org` y el nombre «E2E …». No se pueden borrar
  * (la auditoría es de solo añadir y las filas la referencian), así que se dejan inocuas: las pendientes, RECHAZADAS (sin sesión ni

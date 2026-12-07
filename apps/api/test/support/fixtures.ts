@@ -14,6 +14,8 @@ export interface Member {
   email: string;
   /** Fictitious password, set only when the account was created able to log in. */
   password?: string;
+  /** `memberships.alias` as created (`null` without the `alias` option). */
+  alias?: string | null;
 }
 
 /** One fictitious password for the tests that log in (rule 10: nothing real). */
@@ -83,7 +85,7 @@ export class Fixtures {
         complete ? 'complete' : 'incomplete',
       ]);
     }
-    return { userId: user!.id, orgId, role, email, ...(options.password ? { password: options.password } : {}) };
+    return { userId: user!.id, orgId, role, email, alias, ...(options.password ? { password: options.password } : {}) };
   }
 
   /** An account that asked to join (or was turned down): it has a signup request and no membership (INV-25). */

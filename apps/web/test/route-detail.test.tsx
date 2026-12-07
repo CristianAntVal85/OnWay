@@ -29,7 +29,7 @@ const T = es.routeDetail;
 const ROUTE = '11111111-aaaa-4aaa-8aaa-111111111111';
 const V1 = '22222222-aaaa-4aaa-8aaa-222222222222';
 const V2 = '33333333-aaaa-4aaa-8aaa-333333333333';
-const COORD = { id: sessionUser().id, displayName: 'Coordinador Demo' };
+const COORD = { id: sessionUser().id, alias: 'coodem' };
 const metrics = (distanceM: number, ascentM: number) => ({ distanceM, ascentM, descentM: 100, minElevationM: 1500, maxElevationM: 2100, maxSlopePct: 18.5 });
 
 const version = (id: string, number: number, status: 'draft' | 'validated', extra: Record<string, unknown> = {}) => ({
@@ -104,8 +104,8 @@ describe('detalle de ruta: datos y estados', () => {
     expect(screen.getByText('Sin clasificar · 5,6 km')).toBeTruthy();
     const items = [...document.querySelectorAll('.version-row strong')].map((n) => n.textContent);
     expect(items).toEqual(['Versión 2', 'Versión 1']);
-    expect(screen.getAllByText('Creada por Coordinador Demo el 1 oct 2026')).toHaveLength(2);
-    expect(screen.getByText(/Validada por Coordinador Demo el 2 oct 2026/)).toBeTruthy();
+    expect(screen.getAllByText('Creada por coodem el 1 oct 2026')).toHaveLength(2);
+    expect(screen.getByText(/Validada por coodem el 2 oct 2026/)).toBeTruthy();
     expect(screen.getByText('Primera')).toBeTruthy();
     expect(screen.getByText(T.versions.manuallyModified)).toBeTruthy();
     expect(await screen.findByTestId('line-draft')).toBeTruthy();

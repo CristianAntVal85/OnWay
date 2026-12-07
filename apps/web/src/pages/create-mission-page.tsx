@@ -205,7 +205,7 @@ export function CreateMissionPage() {
                     </option>
                     {coordinatorList.map((person) => (
                       <option key={person.id} value={person.id}>
-                        {person.displayName}
+                        {person.alias ?? t('common.noAlias')}
                       </option>
                     ))}
                   </select>

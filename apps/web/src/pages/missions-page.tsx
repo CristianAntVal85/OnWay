@@ -109,7 +109,7 @@ function MissionCard({ item, locale }: { item: Item; locale: string }) {
       <dl className="facts-grid">
         <div>
           <dt>{t('missions.fields.coordinator')}</dt>
-          <dd>{item.coordinator?.displayName ?? t('missions.fields.noCoordinator')}</dd>
+          <dd>{item.coordinator ? (item.coordinator.alias ?? t('common.noAlias')) : t('missions.fields.noCoordinator')}</dd>
         </div>
         <div>
           <dt>{t('missions.fields.objective')}</dt>

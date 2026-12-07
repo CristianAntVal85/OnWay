@@ -46,17 +46,16 @@ export const AddTeamMembersRequest = z.strictObject({ userIds: z.array(Id).min(1
 /** Fila del selector "Añadir rescatista" / "Rescatistas individuales". Solo rescatistas con el perfil completo. */
 export const RescuerPickerItem = z.strictObject({
   userId: Id,
-  displayName: z.string(),
   /** El alias que se enseña en las listas (D-V2). `null` solo con `profileComplete=false`: el alias se fija al completar el perfil. */
   alias: z.string().nullable(),
   teams: z.array(TeamRef),
 });
 export const ListRescuersQuery = PageQuery.extend({
-  q: z.string().trim().max(120).optional(),
+  q: z.string().trim().max(120).optional(), // busca solo en el alias (D-AL3)
   teamId: Id.optional(),
   profileComplete: QueryBool.default(true),
 });
 export const RescuersPage = Paged(RescuerPickerItem);
 
-/** Selector "Coordinador responsable". */
+/** Selector "Coordinador responsable": por alias, como cualquier lista (D-35, D-AL2). */
 export const CoordinatorOption = PersonRef;

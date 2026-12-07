@@ -32,7 +32,7 @@ let a: OrgA;
 let b: Org;
 const sessions = new Map<string, Session>();
 
-const options = { password: TEST_PASSWORD };
+const options = { password: TEST_PASSWORD, alias: true as const };
 async function build(label: string): Promise<Org> {
   const orgId = await fixtures.organization(label);
   return {
@@ -370,7 +370,9 @@ describe('INV-16: every write leaves exactly one audit row, and a rejected write
     expect(page).toMatchObject({ page: 1, pageSize: 25, total: 3 });
     expect(page.items.map((i) => i.action)).toEqual(['mission_updated', 'mission_updated', 'mission_created']);
     expect(page.items.map((i) => i.summary)).toEqual(['name, coordinatorId', 'description', mission.name]);
-    expect(page.items.every((i) => i.actor?.id === a.coordinator.userId && i.actor.displayName === 'Fictitious coordinator')).toBe(true);
+    expect(page.items.every((i) => i.actor?.id === a.coordinator.userId && i.actor.alias === a.coordinator.alias)).toBe(true); // D-35: the alias, never the name
+    expect(text).not.toContain('Fictitious');
+    expect(text).not.toContain('displayName');
     const ids = page.items.map((i) => i.id);
     expect(ids).toEqual([...ids].sort((x, y) => y - x));
     const times = page.items.map((i) => Date.parse(i.occurredAt));
@@ -498,7 +500,7 @@ describe('getMission and listMissions', () => {
   it('filters by status, name and coordinator, pages with the total of the filtered results and answers the schema', async () => {
     const orgId = await fixtures.organization('Org lists');
     const coordinator = await fixtures.member(orgId, 'coordinator', 'active', options);
-    const other = await fixtures.member(orgId, 'coordinator', 'active', options);
+    const other = await fixtures.member(orgId, 'coordinator', 'active', { password: TEST_PASSWORD }); // without an alias yet
     const alpha = await createMission(coordinator, { name: 'Alpha ridge 100%', target: inPyrenees });
     const beta = await createMission(other, { name: 'Beta ridge', target: inPyrenees });
     const gamma = await createMission(coordinator, { name: 'Gamma valley', target: inPyrenees });
@@ -518,7 +520,10 @@ describe('getMission and listMissions', () => {
     expect(paged).toMatchObject({ page: 2, pageSize: 2, total: 3 });
     expect(paged.items.map((m) => m.id)).toEqual([alpha.id]);
     expect((await list('?status=planning&q=zzz')).items).toEqual([]);
-    expect((await list('')).items[0]!.coordinator).toEqual({ id: coordinator.userId, displayName: 'Fictitious coordinator' });
+    expect((await list('')).items[0]!.coordinator).toEqual({ id: coordinator.userId, alias: coordinator.alias }); // D-35: the alias, never the name
+    expect((await list('?status=active')).items[0]!.coordinator).toEqual({ id: other.userId, alias: null }); // without an alias: null, never the name
+    const betaDetail = MissionDetail.parse(await (await call(coordinator, 'GET', `/missions/${beta.id}`)).json());
+    expect(betaDetail.coordinator).toEqual({ id: other.userId, alias: null });
   });
 
   it('an invalid query answers VALIDATION_FAILED and an unknown status too', async () => {
@@ -544,15 +549,16 @@ describe('roles: the rescuer has no access to staff operations (rule 2)', () => 
 });
 
 describe('listCoordinators (RF-201)', () => {
-  it('lists the active coordinators of the organization by name: no rescuer, no administrator, no disabled account, none of B', async () => {
+  it('lists the active coordinators of the organization by alias (D-AL2): no rescuer, no administrator, no disabled account, none of B', async () => {
     const response = await call(a.coordinator, 'GET', '/org/coordinators');
     expect(response.status).toBe(200);
-    const body = (await response.json()) as { items: { id: string; displayName: string }[] };
+    const body = (await response.json()) as { items: { id: string; alias: string | null }[] };
     expect(body.items.map((i) => i.id).sort()).toEqual([a.coordinator.userId, a.secondCoordinator.userId].sort());
     expect(Object.keys(body)).toEqual(['items']);
-    for (const item of body.items) expect(Object.keys(item).sort()).toEqual(['displayName', 'id']);
-    const names = body.items.map((i) => i.displayName);
-    expect(names).toEqual([...names].sort());
+    for (const item of body.items) expect(Object.keys(item).sort()).toEqual(['alias', 'id']);
+    expect(Object.fromEntries(body.items.map((i) => [i.id, i.alias]))).toEqual({ [a.coordinator.userId]: a.coordinator.alias, [a.secondCoordinator.userId]: a.secondCoordinator.alias });
+    const aliases = body.items.map((i) => i.alias!.toLowerCase());
+    expect(aliases).toEqual([...aliases].sort());
 
     const asAdmin = (await (await call(a.admin, 'GET', '/org/coordinators')).json()) as { items: { id: string }[] };
     expect(asAdmin.items.map((i) => i.id).sort()).toEqual(body.items.map((i) => i.id).sort());

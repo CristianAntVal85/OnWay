@@ -79,7 +79,7 @@ export function AddParticipantsDialog({ missionId, onClose, onDone }: Props) {
                   <input id={id} type="checkbox" className="signup-check" checked={checked} disabled={!checked && full} onChange={() => toggle(item.userId)} aria-describedby={`${id}-info`} />
                   <label htmlFor={id} className="signup-info">
                     {/* El alias (D-35); un perfil completo siempre lo tiene. */}
-                    <span className="signup-name">{item.alias ?? item.displayName}</span>
+                    <span className="signup-name">{item.alias ?? t('common.noAlias')}</span>
                     <span id={`${id}-info`} className="signup-date">
                       {item.teams.length > 0 ? item.teams.map((team) => t('volunteers.list.team', { name: team.name, locality: team.locality })).join(', ') : t('volunteers.addParticipants.noTeams')}
                     </span>

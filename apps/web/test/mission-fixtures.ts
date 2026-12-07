@@ -3,7 +3,7 @@ import { sessionUser } from './support';
 
 export const MISSION_ID = '44444444-4444-4444-8444-444444444444';
 export const PATH = `/missions/${MISSION_ID}`;
-export const COORDINATOR = { id: sessionUser().id, displayName: 'Coordinador Demo' };
+export const COORDINATOR = { id: sessionUser().id, alias: 'coodem' };
 export const allActions = { edit: true, activate: true, close: false, reopen: false, duplicate: true, manageParticipants: true, manageRoutes: true };
 export const noActions = { edit: false, activate: false, close: false, reopen: false, duplicate: false, manageParticipants: false, manageRoutes: false };
 
@@ -121,9 +121,9 @@ export const routeDetailOf = (item: ReturnType<typeof libraryItem>, versions: { 
     metrics: item.latestVersion.metrics,
     roadMix: [{ roadType: 'unknown', distanceM: item.latestVersion.metrics.distanceM }],
     note: null,
-    createdBy: { id: sessionUser().id, displayName: 'Coordinador Demo' },
+    createdBy: { id: sessionUser().id, alias: 'coodem' },
     createdAt: '2026-10-01T09:00:00.000Z',
-    validatedBy: version.status === 'validated' ? { id: sessionUser().id, displayName: 'Coordinador Demo' } : null,
+    validatedBy: version.status === 'validated' ? { id: sessionUser().id, alias: 'coodem' } : null,
     validatedAt: version.status === 'validated' ? '2026-10-02T09:00:00.000Z' : null,
   })),
   derivedFrom: null,

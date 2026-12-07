@@ -6,8 +6,13 @@ export const Timestamp = z.iso.datetime({ offset: true });
 export const DateOnly = z.iso.date();
 export const CountryCode = z.string().regex(/^[A-Z]{2}$/, 'ISO 3166-1 alfa-2 en mayúsculas');
 
-/** Referencia mínima a una persona. Solo nombre: nunca contacto. */
-export const PersonRef = z.strictObject({ id: Id, displayName: z.string() });
+/**
+ * Referencia a una persona tal como sale en cualquier lista (D-35, B-07): su alias, nunca el nombre ni el contacto.
+ * `alias` es `null` solo si la persona aún no tiene (un rescatista con el perfil incompleto); la web enseña «Sin alias».
+ */
+export const PersonRef = z.strictObject({ id: Id, alias: z.string().nullable() });
+/** Referencia con el nombre visible: solo para el administrador, que conserva el nombre en sus listas (D-AL1). */
+export const NamedPersonRef = z.strictObject({ id: Id, displayName: z.string() });
 /** Referencia a un equipo tal como se enseña en listas (RN-21: nombre y localidad). */
 export const TeamRef = z.strictObject({ id: Id, name: z.string(), locality: z.string() });
 

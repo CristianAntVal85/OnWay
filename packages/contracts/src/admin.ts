@@ -3,7 +3,7 @@
 import { z } from 'zod';
 import { Address } from './profile.js';
 import { Skill } from './profile.js';
-import { BulkResult, Id, PageQuery, Paged, PersonRef, QueryBool, Selection, TeamRef, Timestamp } from './common.js';
+import { BulkResult, Id, NamedPersonRef, PageQuery, Paged, QueryBool, Selection, TeamRef, Timestamp } from './common.js';
 import { AccountStatus, DocumentType, MemberRole, ProfileStatus, RequestStatus } from './enums.js';
 
 // ----- Solicitudes de alta -----
@@ -101,8 +101,8 @@ export const AuditLogItem = z.strictObject({
   id: z.number().int(),
   occurredAt: Timestamp,
   action: AuditAction,
-  actor: PersonRef.nullable(),
-  subject: PersonRef.nullable(),
+  actor: NamedPersonRef.nullable(), // el administrador ve el nombre (D-AL1)
+  subject: NamedPersonRef.nullable(),
 });
 export const ListAuditLogQuery = PageQuery.extend({
   userId: Id.optional(), // sujeto de los datos

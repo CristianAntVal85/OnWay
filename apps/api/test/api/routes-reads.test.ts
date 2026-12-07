@@ -23,7 +23,7 @@ let a: Org;
 let b: Org;
 let applicant: Member;
 const sessions = new Map<string, Session>();
-const options = { password: TEST_PASSWORD };
+const options = { password: TEST_PASSWORD, alias: true as const };
 
 async function build(label: string): Promise<Org> {
   const orgId = await fixtures.organization(label);
@@ -249,11 +249,13 @@ describe('getRoute and getRouteVersion (RF-502, RF-504, RN-14)', () => {
       note: 'east',
       provenance: 'edited',
       manuallyModified: true,
-      createdBy: { id: a.coordinator.userId },
+      createdBy: { id: a.coordinator.userId, alias: a.coordinator.alias }, // the alias, never the name (D-35)
       validatedBy: null,
       validatedAt: null,
     });
-    expect(detail.versions[1]).toMatchObject({ provenance: 'drawn', validatedBy: { id: a.coordinator.userId } });
+    expect(detail.versions[1]).toMatchObject({ provenance: 'drawn', validatedBy: { id: a.coordinator.userId, alias: a.coordinator.alias } });
+    for (const version of detail.versions) expect(Object.keys(version.createdBy).sort()).toEqual(['alias', 'id']);
+    expect(JSON.stringify(detail)).not.toMatch(/displayName|Fictitious/);
     expect(detail.versions[1]!.roadMix).toEqual([{ roadType: 'unknown', distanceM: detail.versions[1]!.metrics.distanceM }]);
     expect(detail.derivatives.map((d) => d.id)).toEqual([copy.routeId]);
     // `missionRouteId` is the row of the route in that mission: the one `removeMissionRoute` takes.
