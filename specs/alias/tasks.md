@@ -20,7 +20,7 @@ Plan: `specs/alias/plan.md`. Las tareas van en orden de dependencia, con un comm
   - **Comprobación:** `pnpm --filter @onway/contracts gen:openapi && pnpm --filter @onway/contracts gen:doc gen/ && pnpm check @onway/contracts && pnpm typecheck`.
   - **Hecho cuando:** las pruebas del contrato pasan, `pnpm typecheck` está en verde en todo el monorepo y el doc 06 está regenerado con `PersonRef` (alias) y `NamedPersonRef`.
 
-- [ ] **T2. Misiones: responsable, historial y selector de coordinadores con alias.** Cubre `listMissions`, `getMission` y las que devuelven `MissionDetail`, `listMissionHistory`, `listCoordinators`, D-AL2 e INV-01.
+- [x] **T2. Misiones: responsable, historial y selector de coordinadores con alias.** Cubre `listMissions`, `getMission` y las que devuelven `MissionDetail`, `listMissionHistory`, `listCoordinators`, D-AL2 e INV-01.
   - **Qué se hace:**
     - **`mission-reads.ts`:**
       - El responsable sale de `memberships.alias` (`LEFT JOIN memberships cm ON cm.organization_id = m.organization_id AND cm.user_id = m.coordinator_id`). `coordinator` es `null` solo sin `coordinator_id`.
