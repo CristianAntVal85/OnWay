@@ -63,7 +63,7 @@ describe('listRescuers (RF-801)', () => {
     expect(response.headers.get('cache-control')).toBe('no-store');
     const text = await response.clone().text();
     const result = await page(response);
-    expect(result.items.map((i) => i.displayName)).toEqual(['Ana Alba', 'Berto Bruñe', 'Zoe Zarza']);
+    expect(result.items.map((i) => i.alias)).toEqual(['Ana Alba', 'Berto Bruñe', 'Zoe Zarza']);
     expect(result.total).toBe(3);
     expect(result.items[0]!.teams).toEqual([{ id: teamId, name: expect.stringMatching(/^Picker/), locality: 'Locality' }]); // the archived team is not offered
     expect(result.items[1]!.teams).toEqual([]);
@@ -76,7 +76,7 @@ describe('listRescuers (RF-801)', () => {
 
   it('profileComplete=false also offers rescuers with an incomplete profile (still not the disabled or the staff)', async () => {
     const result = await page(await list(admin, '?profileComplete=false'));
-    expect(result.items.map((i) => i.displayName)).toEqual(['Ana Alba', 'Berto Bruñe', 'Carla Incompleta', 'Zoe Zarza']);
+    expect(result.items.map((i) => i.alias)).toEqual(['Ana Alba', 'Berto Bruñe', 'Carla Incompleta', 'Zoe Zarza']);
   });
 
   it('searches by name ignoring case, filters by team and pages; % and _ are plain characters', async () => {
@@ -86,7 +86,7 @@ describe('listRescuers (RF-801)', () => {
     expect((await page(await list(coordinator, `?q=${encodeURIComponent('%')}`))).total).toBe(0);
     const second = await page(await list(coordinator, '?page=2&pageSize=2'));
     expect(second).toMatchObject({ page: 2, pageSize: 2, total: 3 });
-    expect(second.items.map((i) => i.displayName)).toEqual(['Zoe Zarza']);
+    expect(second.items.map((i) => i.alias)).toEqual(['Zoe Zarza']);
   });
 
   it('a rescuer gets 403, no session 401, and another organization sees none of these people (INV-01)', async () => {

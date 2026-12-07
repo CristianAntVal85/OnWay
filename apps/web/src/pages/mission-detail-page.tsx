@@ -212,7 +212,7 @@ function MissionView({ mission, locale, organizationCountry, elevationLookup, re
               <dl className="facts-grid">
                 <div>
                   <dt>{t('missionDetail.fields.coordinator')}</dt>
-                  <dd>{mission.coordinator?.displayName ?? t('missionDetail.fields.noCoordinator')}</dd>
+                  <dd>{mission.coordinator?.alias ?? t('missionDetail.fields.noCoordinator')}</dd>
                 </div>
                 <div>
                   <dt>{t('missionDetail.fields.objective')}</dt>

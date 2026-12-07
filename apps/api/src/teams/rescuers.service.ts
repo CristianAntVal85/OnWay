@@ -40,7 +40,6 @@ export class RescuersService {
         ${from} ORDER BY lower(u.display_name), u.id LIMIT ${query.pageSize} OFFSET ${(query.page - 1) * query.pageSize}`);
     const items = (rows as unknown as { user_id: string; display_name: string; alias: string | null; teams: { id: string; name: string; locality: string }[] }[]).map((r) => ({
       userId: r.user_id,
-      displayName: r.display_name,
       alias: r.alias,
       teams: r.teams,
     }));

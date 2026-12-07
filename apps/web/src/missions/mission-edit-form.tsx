@@ -135,7 +135,7 @@ export function MissionEditForm({ mission, draft, onDraft, picking, onPicking, o
             </option>
             {withCurrent.map((person) => (
               <option key={person.id} value={person.id}>
-                {person.displayName}
+                {person.alias ?? ''}
               </option>
             ))}
           </select>

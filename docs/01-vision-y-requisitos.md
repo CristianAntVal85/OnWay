@@ -1,6 +1,6 @@
 # OnWay — Documento 01: Visión, alcance y requisitos funcionales
 
-Versión: 1.12 (borrador) · Fecha: 2026-12-05 · Estado: pendiente de revisión por el propietario del producto
+Versión: 1.13 (borrador) · Fecha: 2026-12-07 · Estado: pendiente de revisión por el propietario del producto
 
 Los elementos marcados como *(propuesto)* los ha añadido el arquitecto como consecuencia de tus decisiones y están pendientes de confirmar. El resto sale directamente de lo que has definido. El nombre del producto es **OnWay** (antes OnCourse).
 
@@ -64,7 +64,7 @@ OnWay es una aplicación para equipos de rescate en montaña. Un coordinador def
 | D-31 | **El producto se llama OnWay** | Sustituye a OnCourse en todos los documentos y bocetos | Confirmada |
 | D-32 | **Stack y despliegue:** TypeScript, NestJS, React + Vite, PostgreSQL con PostGIS, servidor único de 8 GB con techo de 20 €/mes | Detalle y alternativas descartadas en el documento 04 | Confirmada |
 | D-33 | **Construcción por hitos pequeños (H0–H9), con el MVP en H0–H4.** Cada hito termina en algo que se puede demostrar | Documento 07. La biblioteca de rutas (H2) va antes del motor (H3) para aislar el mayor riesgo. El despliegue va al final de la primera entrega | Propuesta |
-| D-35 | **El alias sustituye al nombre en cualquier lista, para todo el mundo** (Q-36). El nombre real solo lo ven la propia persona, el administrador y el coordinador en la ficha individual de un voluntario, que ya le da su teléfono y su correo (INV-28) | Minimización de datos personales (regla 3, RGPD). El alias es único en la organización y fijo. Nace con las listas de `H6-voluntariado` (bandeja de voluntarios, «¿Quién participó?», selector de rescatistas de la misión); las listas construidas antes (miembros de equipo, responsable en la lista de misiones, historial de la misión, «validado por») pasan a alias en una issue aparte (backlog B-02) | Confirmada (2026-12-05) |
+| D-35 | **El alias sustituye al nombre en cualquier lista, para todo el mundo** (Q-36). El nombre real solo lo ven la propia persona, el administrador y el coordinador en la ficha individual de un voluntario, que ya le da su teléfono y su correo (INV-28) | Minimización de datos personales (regla 3, RGPD). El alias es único en la organización y fijo. Nace con las listas de `H6-voluntariado` (bandeja de voluntarios, «¿Quién participó?», selector de rescatistas de la misión); las listas construidas antes (miembros de equipo, responsable en la lista de misiones, historial de la misión, «validado por») pasan a alias en la issue B-07, que añade el selector «Coordinador responsable» (D-AL2). **Excepción (D-AL1, 2026-12-07):** las listas del administrador (solicitudes de alta, usuarios y registro de auditoría) conservan el nombre, porque gestiona identidades y un pendiente aún no tiene alias | Confirmada (2026-12-05; excepción del administrador, 2026-12-07) |
 | D-34 | **Un rescatista ve el nombre y la localidad de su equipo y de los demás equipos de su organización** (por ejemplo, el equipo asignado a cada ruta de una misión). Sigue sin ver quién es miembro de cada uno | Para saber qué equipo sigue cada ruta aunque no sea el suyo. La lectura de `teams` hoy solo deja ver los propios; se amplía en H5 (backlog B-01) | Confirmada (2026-11-02), construcción en H5 |
 
 ## 3. Usuarios y roles
@@ -556,6 +556,9 @@ Las preguntas técnicas Q-26 a Q-30 están en el documento 04.
 Los bocetos de baja fidelidad de las 15 vistas están en un lienzo aparte y acompañan al documento 02.
 
 ## 12. Registro de cambios
+
+**1.13 (2026-12-07)**
+- D-35 (decisiones del usuario al planificar la issue B-07, `specs/alias/`): las listas del administrador conservan el nombre (D-AL1); el selector «Coordinador responsable» también pasa a alias (D-AL2). La referencia a la issue pasa de B-02 a B-07.
 
 **1.12 (2026-12-05)**
 - D-35 nueva (decisión del usuario, `H6-voluntariado`): el alias sustituye al nombre en cualquier lista; el nombre real solo en la ficha individual del voluntario, para la propia persona y para el administrador. D-22, RF-803 y RN-21 pasan de «nombre» a «alias». Amplía Q-36, que en `H5-equipos` solo enseñaba el alias al rescatista.

@@ -2,7 +2,7 @@
 
 Plan: `specs/alias/plan.md`. Las tareas van en orden de dependencia, con un commit por tarea: `<tipo>(alias): Tn <resumen>`. Rama: `hito/alias`, desde `main` después de fusionar la PR #37.
 
-- [ ] **T1. Contrato y documentos de entrada.** Cubre D-35 con D-AL1 a D-AL6, RN-21 y las notas de `listMissions`, `getMission`, `listMissionHistory`, `getRoute`, `getTeam`, `listRescuers` y `listCoordinators`.
+- [x] **T1. Contrato y documentos de entrada.** Cubre D-35 con D-AL1 a D-AL6, RN-21 y las notas de `listMissions`, `getMission`, `listMissionHistory`, `getRoute`, `getTeam`, `listRescuers` y `listCoordinators`.
   - **Qué se hace:**
     - **Contrato:**
       - `PersonRef` pasa a `{ id, alias: string | null }`.

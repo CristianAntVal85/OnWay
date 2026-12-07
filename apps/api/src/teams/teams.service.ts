@@ -94,7 +94,7 @@ export class TeamsService {
         JOIN users u ON u.id = tm.user_id
        WHERE tm.team_id = ${teamId}::uuid AND tm.organization_id = ${orgId}::uuid AND ${ACTIVE_MEMBER}
        ORDER BY lower(u.display_name), u.id`);
-    const members = (people as unknown as { id: string; display_name: string }[]).map((p) => ({ id: p.id, displayName: p.display_name }));
+    const members = (people as unknown as { id: string; display_name: string }[]).map((p) => ({ id: p.id, alias: null as string | null }) /* provisional (alias T1): T3 */);
     return { ...toItem(row), memberCount: members.length, members, createdAt: row.created_at };
   }
 

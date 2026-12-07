@@ -107,7 +107,7 @@ export const MissionListItem = z.strictObject({
   id: Id,
   name: z.string(),
   status: MissionStatus,
-  coordinator: PersonRef.nullable(), // null = sin responsable (RN-11)
+  coordinator: PersonRef.nullable(), // por su alias (D-35); null = sin responsable (RN-11)
   target: Target,
   origins: z.array(z.strictObject({ id: Id, name: z.string() })),
   routes: z.strictObject({ validated: z.number().int(), total: z.number().int() }),

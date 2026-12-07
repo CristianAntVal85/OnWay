@@ -1,6 +1,6 @@
 # OnWay — Documento 06: Contratos de API
 
-**Versión:** 1.18 · **Estado:** borrador para revisión · **Fecha:** 5 de diciembre de 2026
+**Versión:** 1.19 · **Estado:** borrador para revisión · **Fecha:** 7 de diciembre de 2026
 **Depende de:** 01 (requisitos), 02 (vistas y permisos), 03 (dominio), 04 (arquitectura), 05 (datos)
 **Código que lo acompaña:** `packages/contracts/` (esquemas Zod, registro de endpoints, pruebas y generadores)
 
@@ -225,7 +225,7 @@ Roles: *Rescatista*, *Coordinador*, *Admin*; *Pendiente* es una cuenta con sesi�
 |---|---|---|---|---|---|
 | `listTeams` · **H5**<br>Equipos de la organización | `GET /teams` | Coordinador, Admin | consulta: page?, pageSize?, status?, q? | 200: items, page, pageSize, total | — |
 | `createTeam` · **H5**<br>Crear equipo (nombre y localidad obligatorios) *(auditado)* | `POST /teams` | Coordinador, Admin | cuerpo: name, locality, code | 201: id, name, locality, code, status, memberCount, members, createdAt | `DUPLICATE_NAME` |
-| `getTeam` · **H5**<br>Detalle de equipo con sus miembros (solo nombres) | `GET /teams/{teamId}` | Coordinador, Admin | ruta: teamId | 200: id, name, locality, code, status, memberCount, members, createdAt | — |
+| `getTeam` · **H5**<br>Detalle de equipo con sus miembros (solo alias) | `GET /teams/{teamId}` | Coordinador, Admin | ruta: teamId | 200: id, name, locality, code, status, memberCount, members, createdAt | — |
 | `updateTeam` · **H5**<br>Editar o archivar un equipo *(auditado)* | `PATCH /teams/{teamId}` | Coordinador, Admin | ruta: teamId<br>cuerpo: name?, locality?, code?, status? | 200: id, name, locality, code, status, memberCount, members, createdAt | `DUPLICATE_NAME` |
 | `addTeamMembers` · **H5**<br>Añadir miembros *(auditado)* | `POST /teams/{teamId}/members` | Coordinador, Admin | ruta: teamId<br>cuerpo: userIds | 200: id, name, locality, code, status, memberCount, members, createdAt | `INVALID_STATE_TRANSITION` |
 | `removeTeamMember` · **H5**<br>Quitar un miembro *(auditado)* | `DELETE /teams/{teamId}/members/{userId}` | Coordinador, Admin | ruta: teamId, userId | 204 | — |
@@ -324,7 +324,7 @@ Estas tablas son las que hacen cumplir RN-18 y RN-21. Lo que no aparece aquí **
 | `status` | planning \| active \| closed |  |
 | `coordinator` | objeto \| null |  |
 | `coordinator.id` | uuid |  |
-| `coordinator.displayName` | texto |  |
+| `coordinator.alias` | texto \| null |  |
 | `target` | objeto |  |
 | `target.lat` | número | ≥-90, ≤90 |
 | `target.lon` | número | ≥-180, ≤180 |
@@ -355,7 +355,7 @@ Estas tablas son las que hacen cumplir RN-18 y RN-21. Lo que no aparece aquí **
 | `status` | planning \| active \| closed |  |
 | `coordinator` | objeto \| null |  |
 | `coordinator.id` | uuid |  |
-| `coordinator.displayName` | texto |  |
+| `coordinator.alias` | texto \| null |  |
 | `target` | objeto |  |
 | `target.lat` | número | ≥-90, ≤90 |
 | `target.lon` | número | ≥-180, ≤180 |
@@ -458,7 +458,6 @@ Estas tablas son las que hacen cumplir RN-18 y RN-21. Lo que no aparece aquí **
 | Campo | Tipo | Notas |
 |---|---|---|
 | `userId` | uuid |  |
-| `displayName` | texto |  |
 | `alias` | texto \| null |  |
 | `teams` | lista de objeto |  |
 | `teams[].id` | uuid |  |
@@ -694,7 +693,8 @@ Estas tablas son las que hacen cumplir RN-18 y RN-21. Lo que no aparece aquí **
 
 | Dato | Rescatista (el suyo) | Coordinador | Admin |
 |---|---|---|---|
-| Nombre, equipos, localidad del equipo | `getMyProfile` | Bandeja, selector, ficha | Todos los de arriba y `getUser` |
+| Alias, equipos, localidad del equipo | `getMyProfile` | Cualquier lista: bandeja, selectores, miembros de un equipo, responsable, historial y autores de rutas (D-35) | Todos los de arriba |
+| Nombre real | `getMyProfile` | **Solo** en la ficha del voluntario (`getParticipationCard`, D-35) | `getUser`, `listUsers`, `listSignupRequests` y `listAuditLog` (D-AL1) |
 | Cursos y habilidades | `getMyProfile` | Ficha del voluntario | `getUser` |
 | Certificado | `getCertificateLink` (propio) | `getCertificateLink`, solo de quien tiene participación *Pendiente* o *Aceptada* en sus misiones; **auditado** | `getCertificateLink`; **auditado** |
 | Teléfono y correo | `getMyProfile` | **Solo** en la ficha, y solo con participación *Pendiente* o *Aceptada* (INV-28) | `getUser`, `listSignupRequests`, `listUsers` |
@@ -868,6 +868,7 @@ Dependencias sin resolver: Resend exige **verificar un dominio** para enviar a c
 
 | Versión | Fecha | Cambio |
 |---|---|---|
+| 1.19 | 2026-12-07 | Issue B-07 (`alias`, T1, `specs/alias/`). D-35 en las listas ya construidas: `PersonRef` pasa de `{id, displayName}` a `{id, alias}` (`alias` es `null` si la persona aún no tiene), así que el responsable de `listMissions` y `getMission`, el `actor` de `listMissionHistory`, los miembros de `getTeam`, `createdBy` y `validatedBy` de las versiones de `getRoute` y el selector `listCoordinators` (D-AL2) salen por alias. `RescuerPickerItem` pierde `displayName` y `q` de `listRescuers` busca solo en el alias (D-AL3). Nuevo `NamedPersonRef` (`{id, displayName}`) para `AuditLogItem`: el administrador conserva el nombre en sus listas (D-AL1). §7.1 separa alias y nombre real. 99 operaciones; sin códigos de error nuevos |
 | 1.18 | 2026-12-05 | `H6-voluntariado` (T1, `specs/H6-voluntariado/`). D-35: las listas enseñan el **alias** y no el nombre. `ParticipationListItem` y `AttendanceCandidate` cambian `displayName` por `alias`; `VolunteerCard` gana `fullName` (el nombre real solo sale en la ficha); `RescuerPickerItem` gana `alias` (`null` solo con `profileComplete=false`) y `q` de `listRescuers` busca también en el alias. Notas de `listParticipations`, `getParticipationCard`, `bulkParticipations` (estado de partida de cada acción, deshacer un quitar con `accept`, `skipped` con `state_changed` o `not_found`), `addParticipants`, `addMissionTeams` y `removeMissionTeam`. 99 operaciones; sin códigos de error nuevos |
 | 1.17 | 2026-11-22 | `H5-equipos` (T1, `specs/H5-equipos/`). `listRescuers` pasa de H6 a H5 (H5 pasa a 28 operaciones y H6 a 16): es el selector de miembros del equipo. `TeamItem` y `TeamDetail` ganan `code` (tres caracteres, único en la organización, Q-36); `CreateTeamRequest` lo exige y `UpdateTeamRequest` lo admite (no toca los alias ya fijados, D-E6). `DUPLICATE_NAME` en equipos lleva `details.field`: `name` o `code`. `addTeamMembers` declara `INVALID_STATE_TRANSITION` (equipo archivado, D-E5). `MyMissionListItem` y `MyMissionDetail` ganan `coordinatorAlias` (D-E3); `listMyMissionRoutes.team` sale también si la persona no es miembro (D-34). Notas de los equipos y de `listRescuers`. 99 operaciones; sin códigos de error nuevos |
 | 1.15 | 2026-11-22 | `H5-usuarios` (T1, `specs/H5-usuarios/`). Solo notas, sin cambios de esquema: `listUsers` (solo miembros, D-U6; orden por nombre), `getUser` (sin documento ni dirección; el certificado se abre con `getCertificateLink`) y `updateUser` (reasignación de misiones con `reassignMissionsTo`, `COORDINATOR_HAS_MISSIONS` con `missionIds`, `LAST_ADMIN`, perfil incompleto al pasar a rescatista, `INVALID_STATE_TRANSITION`, auditoría). `listRescuers` pasa de H6 a H5 en `H5-equipos` (T1 de esa parte cambia su `x-milestone`) |

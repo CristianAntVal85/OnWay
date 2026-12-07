@@ -33,11 +33,11 @@ export class OrganizationService {
   async listCoordinators(tx: Tx, principal: Principal): Promise<OperationOutput<'listCoordinators'>> {
     if (!principal.orgId) throw new DomainError('ACCOUNT_PENDING');
     const rows = await tx
-      .select({ id: users.id, displayName: users.displayName })
+      .select({ id: users.id, displayName: users.displayName }) // provisional (alias T1): T2 reads memberships.alias
       .from(memberships)
       .innerJoin(users, eq(users.id, memberships.userId))
       .where(and(eq(memberships.organizationId, principal.orgId), eq(memberships.role, 'coordinator'), eq(memberships.status, 'active'), isNull(users.anonymizedAt)))
       .orderBy(asc(users.displayName), asc(users.id));
-    return { items: rows };
+    return { items: rows.map((row) => ({ id: row.id, alias: null })) };
   }
 }

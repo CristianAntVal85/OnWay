@@ -370,7 +370,7 @@ describe('INV-16: every write leaves exactly one audit row, and a rejected write
     expect(page).toMatchObject({ page: 1, pageSize: 25, total: 3 });
     expect(page.items.map((i) => i.action)).toEqual(['mission_updated', 'mission_updated', 'mission_created']);
     expect(page.items.map((i) => i.summary)).toEqual(['name, coordinatorId', 'description', mission.name]);
-    expect(page.items.every((i) => i.actor?.id === a.coordinator.userId && i.actor.displayName === 'Fictitious coordinator')).toBe(true);
+    expect(page.items.every((i) => i.actor?.id === a.coordinator.userId && i.actor.alias === 'Fictitious coordinator')).toBe(true);
     const ids = page.items.map((i) => i.id);
     expect(ids).toEqual([...ids].sort((x, y) => y - x));
     const times = page.items.map((i) => Date.parse(i.occurredAt));

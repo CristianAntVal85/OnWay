@@ -159,7 +159,7 @@ describe('listTeams and getTeam (RF-801, D-34, INV-01)', () => {
   it('the detail lists the active members by name and carries no contact data (RN-21)', async () => {
     await rename(org.rescuer, 'Zoe Miembro');
     const team = await detail(await get(org.coordinatorSession, `/teams/${alicante}`));
-    expect(team.members.map((m) => m.displayName)).toEqual(['Fictitious rescuer', 'Zoe Miembro']);
+    expect(team.members.map((m) => m.alias)).toEqual(['Fictitious rescuer', 'Zoe Miembro']);
     expect(team.memberCount).toBe(2);
     for (const member of team.members) expect(Object.keys(member).sort()).toEqual(['displayName', 'id']);
     expect(JSON.stringify(team)).not.toMatch(/@example|phone|email/);
@@ -238,7 +238,7 @@ describe('addTeamMembers and removeTeamMember (RF-801, D-E4, D-E5, RN-21)', () =
     await rename(a, 'Ana Miembro');
     await rename(b, 'Berta Miembro');
     const first = await detail(await send(org.coordinatorSession, 'POST', `/teams/${team}/members`, { userIds: [b.userId, a.userId, a.userId, org.coordinator.userId] }));
-    expect(first.members.map((m) => m.displayName)).toEqual(['Ana Miembro', 'Berta Miembro', 'Fictitious coordinator']);
+    expect(first.members.map((m) => m.alias)).toEqual(['Ana Miembro', 'Berta Miembro', 'Fictitious coordinator']);
     expect(first.memberCount).toBe(3);
     const again = await detail(await send(org.adminSession, 'POST', `/teams/${team}/members`, { userIds: [a.userId] }));
     expect(again.memberCount).toBe(3);

@@ -60,7 +60,7 @@ function listItem(row: MissionRow): MissionListItem {
     id: row.id,
     name: row.name,
     status: row.status,
-    coordinator: row.coordinator_name === null ? null : { id: row.coordinator_id, displayName: row.coordinator_name },
+    coordinator: row.coordinator_name === null ? null : { id: row.coordinator_id, alias: null } /* provisional (alias T1): T2 */,
     target: { lat: row.lat, lon: row.lon, elevationM: row.elevation_m, label: row.target_label, country: row.target_country, source: row.target_source },
     origins: row.origins,
     routes: { validated: row.routes_validated, total: row.routes_total },
@@ -164,7 +164,7 @@ export async function missionHistory(tx: Tx, orgId: string, missionId: string, q
     id: Number(row.id),
     occurredAt: row.occurred_at,
     action: row.action as OperationOutput<'listMissionHistory'>['items'][number]['action'],
-    actor: row.actor_user_id !== null && row.actor_name !== null ? { id: row.actor_user_id, displayName: row.actor_name } : null,
+    actor: row.actor_user_id !== null && row.actor_name !== null ? { id: row.actor_user_id, alias: null } /* provisional (alias T1): T2 */ : null,
     summary: summaryOf(row.detail),
   }));
   return { items, page: query.page, pageSize: query.pageSize, total: count?.total ?? 0 };
