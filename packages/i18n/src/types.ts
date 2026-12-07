@@ -82,7 +82,8 @@ export interface Messages {
     themeToDark: string;
   };
   state: { loading: string; offline: string; emptyTitle: string; emptyBody: string; errorTitle: string; retry: string };
-  common: { more: string; export: string };
+  /** `noAlias`: la persona aún no tiene alias; nunca se enseña su nombre en su lugar (D-35). */
+  common: { more: string; export: string; noAlias: string };
   forbidden: { title: string; body: string; goHome: string };
   notFound: { title: string; body: string; goHome: string };
   /** Equipos (H5-equipos, RF-801, doc 02 §3.8): la lista, crear y editar. */

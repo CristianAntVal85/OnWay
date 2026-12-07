@@ -44,7 +44,7 @@ const version = {
   metrics,
   roadMix: [{ roadType: 'path', distanceM: 983 }],
   note: null,
-  createdBy: { id: sessionUser().id, displayName: 'C' },
+  createdBy: { id: sessionUser().id, alias: 'c' },
   createdAt: '2026-11-21T09:00:00.000Z',
   validatedBy: null,
   validatedAt: null,

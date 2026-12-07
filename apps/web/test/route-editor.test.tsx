@@ -45,7 +45,7 @@ const version = {
   metrics,
   roadMix: [],
   note: null,
-  createdBy: { id: sessionUser().id, displayName: 'C' },
+  createdBy: { id: sessionUser().id, alias: 'c' },
   createdAt: '2026-10-01T09:00:00.000Z',
   validatedBy: null,
   validatedAt: null,

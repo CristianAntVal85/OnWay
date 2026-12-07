@@ -35,7 +35,7 @@ const mission = (name: string) => ({
   id: MISSION_ID,
   name,
   status: 'planning',
-  coordinator: { id: COORDINATOR_ID, displayName: 'Coordinador Demo' },
+  coordinator: { id: COORDINATOR_ID, alias: 'coodem' },
   target: { lat: 42.6335, lon: 0.1021, elevationM: 1820, label: null, country: null, source: 'coordinates' },
   origins: [],
   routes: { validated: 0, total: 0 },
@@ -52,8 +52,8 @@ function setup(extra: Record<string, (call: Call) => Response | Promise<Response
       'GET /org/coordinators': () =>
         json(200, {
           items: [
-            { id: COORDINATOR_ID, displayName: 'Coordinador Demo' },
-            { id: OTHER_ID, displayName: 'Otra Coordinadora' },
+            { id: COORDINATOR_ID, alias: 'coodem' },
+            { id: OTHER_ID, alias: 'otrcoo' },
           ],
         }),
       'GET /geo/elevation': () => json(200, { lat: 42.6335, lon: 0.1021, elevationM: 1820 }),
@@ -71,7 +71,7 @@ const posts = (calls: Call[]) => calls.filter((c) => c.method === 'POST' && c.pa
 
 async function openForm(language = es) {
   await screen.findByRole('heading', { level: 1, name: language.createMission.title });
-  await screen.findByRole('option', { name: 'Otra Coordinadora' });
+  await screen.findByRole('option', { name: 'otrcoo' });
 }
 
 async function fillCoordinates(user: ReturnType<typeof setup>['user'], text: string, within_?: HTMLElement) {
@@ -210,12 +210,12 @@ describe('crear misión: estados de carga, vacío y error', () => {
   it('coordinadores: carga, error con reintento y vacío', async () => {
     let attempts = 0;
     const failing = setup({
-      'GET /org/coordinators': () => (++attempts === 1 ? apiError(500, 'INTERNAL') : json(200, { items: [{ id: COORDINATOR_ID, displayName: 'Coordinador Demo' }] })),
+      'GET /org/coordinators': () => (++attempts === 1 ? apiError(500, 'INTERNAL') : json(200, { items: [{ id: COORDINATOR_ID, alias: 'coodem' }] })),
     });
     expect(await screen.findByText(es.state.loading)).toBeTruthy();
     expect(await screen.findByText(es.state.errorTitle)).toBeTruthy();
     await failing.user.click(screen.getByRole('button', { name: es.state.retry }));
-    expect(await screen.findByRole('option', { name: 'Coordinador Demo' })).toBeTruthy();
+    expect(await screen.findByRole('option', { name: 'coodem' })).toBeTruthy();
     failing.unmount();
 
     setup({ 'GET /org/coordinators': () => json(200, { items: [] }) });

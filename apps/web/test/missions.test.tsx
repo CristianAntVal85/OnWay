@@ -28,7 +28,7 @@ vi.mock('../src/map', () => ({
 }));
 
 const MISSION_ID = '44444444-4444-4444-8444-444444444444';
-const COORDINATOR = { id: sessionUser().id, displayName: 'Coordinador Demo' };
+const COORDINATOR = { id: sessionUser().id, alias: 'coodem' };
 const T = es.missions;
 const D = es.missionDetail;
 const P = D.points;
@@ -77,7 +77,7 @@ function setup(route: string, extra: Handlers = {}, options: { user?: ReturnType
   const server = sessionServer(
     { user: options.user ?? sessionUser({ locale: language }) },
     {
-      'GET /org/coordinators': () => json(200, { items: [COORDINATOR, { id: '33333333-3333-4333-8333-333333333333', displayName: 'Otra Coordinadora' }] }),
+      'GET /org/coordinators': () => json(200, { items: [COORDINATOR, { id: '33333333-3333-4333-8333-333333333333', alias: 'otrcoo' }] }),
       'GET /geo/elevation': () => json(200, { lat: 42.6, lon: 0.65, elevationM: 2140 }),
       ...extra,
     },
@@ -104,7 +104,7 @@ describe('lista de misiones: pestañas y búsqueda (RF-204)', () => {
     expect(request.query.get('q')).toBeNull();
     expect(screen.getByRole('tab', { name: T.tabs.planning }).getAttribute('aria-selected')).toBe('true');
     const card = link.closest('li')!;
-    expect(within(card).getByText('Coordinador Demo')).toBeTruthy();
+    expect(within(card).getByText('coodem')).toBeTruthy();
     expect(within(card).getByText('42.63350, 0.10210')).toBeTruthy();
     expect(within(card).getByText('Refugio de la Renclusa')).toBeTruthy();
     expect(within(card).getByText('Validadas 0 · Total 2')).toBeTruthy();
@@ -682,7 +682,7 @@ describe('historial de la misión (RN-05)', () => {
     expect(items[0]!.textContent).toContain(`${H.actions.mission_updated}: ${H.fields.name}, ${H.fields.target}`);
     expect(items[1]!.textContent).toContain(`${H.actions.point_added}: Refugio de la Renclusa`);
     expect(items[2]!.textContent).toContain(H.actions.mission_created);
-    expect(items[0]!.textContent).toContain(H.by.replace('{{actor}}', 'Coordinador Demo'));
+    expect(items[0]!.textContent).toContain(H.by.replace('{{actor}}', 'coodem'));
     expect(items[2]!.textContent).toContain(H.by.replace('{{actor}}', H.system));
     expect(items[0]!.querySelector('time')?.getAttribute('datetime')).toBe('2026-10-31T03:00:00+00:00');
     expect(items.map((item) => item.textContent).join(' ')).not.toMatch(/mission_|point_/); // nunca el nombre técnico

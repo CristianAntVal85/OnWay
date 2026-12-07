@@ -47,7 +47,7 @@ Plan: `specs/alias/plan.md`. Las tareas van en orden de dependencia, con un comm
   - **Comprobación:** `pnpm check @onway/api && pnpm --filter @onway/api test:api routes-reads teams rescuers`.
   - **Hecho cuando:** las tres suites pasan y ninguna de esas respuestas lleva `displayName`.
 
-- [ ] **T4. La web enseña el alias en esas listas.** Cubre D-35, D-AL1, D-AL2 y D-AL5.
+- [x] **T4. La web enseña el alias en esas listas.** Cubre D-35, D-AL1, D-AL2 y D-AL5.
   - **Qué se hace:**
     - Clave `people.noAlias` en `packages/i18n`, en `es` («Sin alias») y en `fr` («Sans alias»).
     - Los componentes del plan §3 enseñan `alias ?? t('people.noAlias')`, también en el `aria-label` de «Quitar» del miembro.

@@ -91,7 +91,7 @@ export const fr: Messages = {
     errorTitle: 'Chargement impossible',
     retry: 'Réessayer',
   },
-  common: { more: 'Plus d’actions', export: 'Exporter' },
+  common: { more: 'Plus d’actions', export: 'Exporter', noAlias: 'Sans alias' },
   forbidden: {
     title: 'Accès refusé',
     body: 'Votre rôle ne permet pas d’ouvrir cette page.',
@@ -164,7 +164,7 @@ export const fr: Messages = {
     add: {
       title: 'Ajouter des membres à {{name}}',
       description: 'Choisissez des secouristes dont le profil est complet. Ceux qui sont déjà membres sont cochés.',
-      searchLabel: 'Rechercher par nom',
+      searchLabel: 'Rechercher par alias',
       empty: 'Aucun secouriste n’a de profil complet.',
       emptySearch: 'Aucun secouriste ne correspond à « {{query}} ».',
       alreadyMember: 'Déjà membre',

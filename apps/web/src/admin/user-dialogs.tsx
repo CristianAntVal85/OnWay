@@ -79,7 +79,7 @@ function ReassignField({ excludeId, count, value, onChange, missing }: { exclude
             <option value="">{t('admin.user.reassign.placeholder')}</option>
             {options.map((item) => (
               <option key={item.id} value={item.id}>
-                {item.alias ?? ''}
+                {item.alias ?? t('common.noAlias')}
               </option>
             ))}
           </select>

@@ -89,7 +89,7 @@ export function AddMembersDialog({ teamId, teamName, memberIds, onClose, onDone 
                     aria-describedby={`${id}-info`}
                   />
                   <label htmlFor={id} className="signup-info">
-                    <span className="signup-name">{item.alias ?? ''}</span>
+                    <span className="signup-name">{item.alias ?? t('common.noAlias')}</span>
                     <span id={`${id}-info`} className="signup-date">
                       {member ? t('teams.add.alreadyMember') : item.teams.length > 0 ? item.teams.map((team) => team.name).join(', ') : t('teams.add.noTeams')}
                     </span>

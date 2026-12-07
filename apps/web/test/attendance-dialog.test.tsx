@@ -44,7 +44,7 @@ function setup(options: { mission?: Record<string, unknown>; candidates?: () => 
           pageSize: 200,
           total: 2,
         }),
-      'GET /rescuers': () => json(200, { items: [{ userId: '0000000e-eeee-4eee-8eee-eeeeeeeeeeee', displayName: 'Nombre Real', alias: 'aitlasgil', teams: [] }], page: 1, pageSize: 10, total: 1 }),
+      'GET /rescuers': () => json(200, { items: [{ userId: '0000000e-eeee-4eee-8eee-eeeeeeeeeeee', alias: 'aitlasgil', teams: [] }], page: 1, pageSize: 10, total: 1 }),
       ...options.extra,
     },
   );

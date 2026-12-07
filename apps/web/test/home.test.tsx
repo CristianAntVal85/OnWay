@@ -39,7 +39,7 @@ const activeItem = (overrides: Record<string, unknown> = {}) => ({
   id: MISSION_ID,
   name: 'Simulacro ficticio · Valle de Ordesa',
   status: 'active',
-  coordinator: { id: sessionUser().id, displayName: 'Coordinador Demo' },
+  coordinator: { id: sessionUser().id, alias: 'coodem' },
   target: { lat: 42.6, lon: -0.05, elevationM: 3100, label: null, country: 'ES', source: 'coordinates' },
   origins: [{ id: 'o1', name: 'Pradera de Ordesa' }],
   routes: { validated: 0, total: 0 },
@@ -72,7 +72,7 @@ describe('inicio: misiones activas (RF-703)', () => {
         .find((c) => c.path === '/missions')!
         .query.get('status'),
     ).toBe('active');
-    expect(within(first).getByText('Coordinador Demo', { exact: false })).toBeTruthy();
+    expect(within(first).getByText('coodem', { exact: false })).toBeTruthy();
     expect(within(first).getByText('Aceptados 2 · Pendientes 3')).toBeTruthy();
     expect(first.textContent).toContain('Voluntarios por decidir: 3');
     expect(first.textContent).toContain(H.todo.noRoute);
