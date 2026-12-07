@@ -8,7 +8,7 @@
 import type { Page } from '@playwright/test';
 import { ACCOUNTS, chooseMapLayer, chooseMenuItem, fr, mapLayerButton, menuItemNames } from './support/app';
 import { DEVICE_AT, DEVICE_CELL, DEVICE_DOWN, clickMapCenter, es, expect, expectNoHorizontalOverflow, expectWithinViewportWidth, login, openSession, tabTo, test } from './support/demo';
-import { ORG_B, demo } from './support/stack';
+import { ORG_B, demo, seedAlias } from './support/stack';
 
 const STAMP = Date.now().toString(36).slice(-6);
 
@@ -383,7 +383,8 @@ test('the history reflects every change in order, and the mission is left closed
   await expect(history).toContainText(es.missionDetail.history.actions.mission_activated);
   await expect(history).toContainText(es.missionDetail.history.actions.mission_closed);
   await expect(history).toContainText(es.missionDetail.history.actions.mission_reopened);
-  await expect(history).toContainText(demo.members.find((m) => m.email === ACCOUNTS.coordinator.email)!.displayName); // el actor, con su nombre; los textos técnicos de la acción no salen
+  await expect(history).toContainText(await seedAlias(ACCOUNTS.coordinator.email)); // el actor, por su alias (D-35); los textos técnicos de la acción no salen
+  await expect(history).not.toContainText(demo.members.find((m) => m.email === ACCOUNTS.coordinator.email)!.displayName); // nunca por su nombre
   await expect(history).not.toContainText('mission_activated');
   await expectNoHorizontalOverflow(page);
 

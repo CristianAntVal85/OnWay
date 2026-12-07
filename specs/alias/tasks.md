@@ -57,14 +57,14 @@ Plan: `specs/alias/plan.md`. Las tareas van en orden de dependencia, con un comm
   - **Comprobación:** `pnpm check @onway/i18n @onway/web`.
   - **Hecho cuando:** `rg -n "\.displayName" apps/web/src` solo encuentra la cuenta propia, el registro y las vistas del administrador, y las pruebas de la web pasan.
 
-- [ ] **T5. Smoke y demostración extremo a extremo.** Cubre la demostración del plan §7.
+- [x] **T5. Smoke y demostración extremo a extremo.** Cubre la demostración del plan §7.
   - **Qué se hace:**
     - **`smoke.sh`:** el detalle de un equipo de la semilla trae `"alias":"` y no `"displayName"`.
     - **`h1-demo.spec.ts:386`:** espera el alias del coordinador, no su nombre.
     - **`support/stack.ts`:** se añade `memberAlias(email)`, que lee `memberships.alias` por `docker compose exec`.
     - **Nueva `alias-demo.spec.ts`:** los pasos 1 a 7 del plan §7 en escritorio y a 375 px; la última prueba, solo con teclado y en francés. Solo lee, no crea datos.
     - **`e2e/README.md`:** la entrada de `alias-demo`.
-  - **Archivos:** `infra/scripts/smoke.sh`, `apps/web/e2e/h1-demo.spec.ts`, `apps/web/e2e/support/stack.ts`, nuevo `apps/web/e2e/alias-demo.spec.ts` y `apps/web/e2e/README.md`.
+  - **Archivos:** `infra/scripts/smoke.sh`, `apps/web/e2e/h1-demo.spec.ts`, `apps/web/e2e/support/stack.ts`, nuevo `apps/web/e2e/alias-demo.spec.ts`, `apps/web/e2e/README.md` y `apps/web/e2e/playwright.config.ts` (proyecto móvil). Añadidos al implementar: `apps/web/e2e/h5-equipos-demo.spec.ts` (buscaba rescatistas por nombre) y `apps/web/e2e/h5-usuarios-demo.spec.ts` (reasignaba eligiendo el nombre).
   - **Comprobación:** `COMPOSE_FILE=compose.yml:infra/compose.e2e.yml COMPOSE_PROJECT_NAME=onway-e2e ONWAY_HTTP_PORT=18080 docker compose up --build --wait -d`, y con las mismas variables y `E2E_BASE_URL=http://localhost:18080`, `pnpm --filter @onway/web exec playwright test -c e2e alias-demo.spec.ts h1-demo.spec.ts`. Después, `docker compose up --build --wait && infra/scripts/smoke.sh` en la pila `onway`. Ahí el smoke ya falla en «Valle de Ordesa»: se comprueba que la parte nueva pasa.
   - **Hecho cuando:** `alias-demo` y `h1-demo` pasan en los dos formatos y la línea nueva del smoke dice `ok`.
 

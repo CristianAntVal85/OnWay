@@ -42,6 +42,8 @@ La demostración de pintar ruta y continuar a mano (`pintar-ruta-demo.spec.ts`, 
 
 La demostración de `UI-simplificacion` (`ui-simplificacion-demo.spec.ts`, escritorio y 375 px): capa del mapa desde su icono, Crear misión sin textos de ayuda, detalle de ruta con «Exportar ▾» (descarga un GPX) y «Más ⋯», detalle de una misión con «⋯» por ruta y como mucho una acción principal por vista; solo lee la semilla.
 
+La demostración de la issue B-07 (`alias-demo.spec.ts`, D-35): el alias del responsable en la lista y el detalle de una misión, el de «Creada por» y «Validada por» en una ruta, los miembros de un equipo y su selector (que busca solo por alias), el selector «Coordinador responsable» y los nombres que conserva la lista de usuarios del administrador; la última prueba, con teclado y en francés. Solo lee la semilla: no crea ni cambia nada.
+
 La demostración de la issue #18 (`weather-simple-demo.spec.ts`): la tarjeta del tiempo de Inicio (tres tramos del día, temperatura y viento, ≤ 423 px) y la vista `/weather`; solo lee la semilla.
 
 **`providers-stub` genera las fechas del pronóstico desde hoy** (plantilla de Caddy en `openmeteo-forecast.json`, fuera de Prettier): el servidor descarta las horas ya pasadas, así que fechas fijas dejarían el tiempo por horas vacío.

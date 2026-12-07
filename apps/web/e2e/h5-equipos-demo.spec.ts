@@ -46,7 +46,7 @@ const run = {
   frTeam: '',
   mission: '',
   missionId: '',
-  people: { ana: { email: '', name: '' }, bea: { email: '', name: '' }, otto: { email: '', name: '' } },
+  people: { ana: { email: '', name: '', alias: '' }, bea: { email: '', name: '', alias: '' }, otto: { email: '', name: '', alias: '' } },
 };
 
 /** Completa el perfil de una cuenta por la API (como lo haría la persona en su alta) para que tenga alias (Q-36). */
@@ -79,9 +79,10 @@ test.beforeAll(async ({ playwright }, info) => {
     ['bea', 'Bea'],
     ['otto', 'Otto'],
   ] as const) {
-    run.people[key] = { email: `e2e-${tag}-${STAMP}-eq${key}@example.org`, name: `E2E ${tag} ${STAMP} ${label}` };
+    run.people[key] = { email: `e2e-${tag}-${STAMP}-eq${key}@example.org`, name: `E2E ${tag} ${STAMP} ${label}`, alias: '' };
     await createApprovedAccount(run.people[key].email, run.people[key].name, password, 'rescuer');
     await completeProfile(info.project.use.baseURL ?? 'http://localhost:8080', playwright, run.people[key].email, dniFor(`${tag}${STAMP}${key}`));
+    run.people[key].alias = await memberAlias(run.people[key].email); // fijado al completar el perfil, aún sin código de equipo
   }
 });
 
@@ -100,6 +101,8 @@ async function apiSend<T>(page: Page, method: 'POST' | 'PATCH' | 'GET', url: str
   return { status: response.status(), body: (text ? JSON.parse(text) : null) as T };
 }
 
+/** El nombre accesible de la casilla empieza por el alias; `base` no debe casar con `base2` (los alias de una ejecución comparten base). */
+const byAlias = (alias: string) => new RegExp(`^${alias}(?![0-9a-z])`);
 const dialogOf = (page: Page, title: string) => page.getByRole('dialog', { name: title });
 const rowOf = (page: Page, name: string) => page.getByRole('listitem').filter({ has: page.getByRole('link', { name, exact: true }) });
 
@@ -165,32 +168,47 @@ test('the coordinator adds two rescuers with the picker (no contact data) and re
   await page.getByRole('button', { name: D.addMembers }).click();
   const dialog = dialogOf(page, fill(T.add.title, { name: run.team }));
   await expect(dialog.getByRole('searchbox', { name: T.add.searchLabel })).toBeFocused();
-  await dialog.getByRole('searchbox', { name: T.add.searchLabel }).fill(`E2E ${run.tag} ${STAMP}`);
-  await dialog.getByRole('button', { name: T.searchSubmit }).click();
-  // Solo perfiles completos, con nombre y equipos: ni correo ni teléfono.
-  for (const person of [ana, bea, otto]) await expect(dialog.getByRole('checkbox', { name: new RegExp(person.name) })).toBeVisible();
+  // Se busca por alias, nunca por nombre (D-AL3): el nombre no encuentra a nadie.
+  const searchFor = async (query: string) => {
+    await dialog.getByRole('searchbox', { name: T.add.searchLabel }).fill(query);
+    await dialog.getByRole('button', { name: T.searchSubmit }).click();
+  };
+  await searchFor(ana.name);
+  await expect(dialog.getByText(fill(T.add.emptySearch, { query: ana.name }))).toBeVisible();
+  // Solo perfiles completos, con alias y equipos: ni nombre, ni correo, ni teléfono (D-35).
+  for (const person of [ana, bea, otto]) {
+    await searchFor(person.alias);
+    await expect(dialog.getByRole('checkbox', { name: byAlias(person.alias) })).toBeVisible();
+    await expect(dialog).not.toContainText(person.name);
+  }
   await expect(dialog).not.toContainText(/@|\+34/);
   await expectNoHorizontalOverflow(page);
-  await dialog.getByRole('checkbox', { name: new RegExp(ana.name) }).check();
-  await dialog.getByRole('checkbox', { name: new RegExp(bea.name) }).check();
+  await searchFor(ana.alias);
+  await dialog.getByRole('checkbox', { name: byAlias(ana.alias) }).check();
+  await searchFor(bea.alias);
+  await dialog.getByRole('checkbox', { name: byAlias(bea.alias) }).check(); // la elección sobrevive a la búsqueda
   await expect(dialog.getByText(fill(T.add.selectionCount, { count: 2 }))).toBeVisible();
   await dialog.getByRole('button', { name: fill(T.add.confirm, { count: 2 }) }).click();
   await expect(dialog).toHaveCount(0);
   await expect(page.getByText(fill(D.done.added, { count: 2 }))).toBeVisible();
   const members = page.getByRole('region', { name: D.members, exact: true });
-  await expect(members.getByText(ana.name)).toBeVisible();
-  await expect(members.getByText(bea.name)).toBeVisible();
+  // Al entrar en su primer equipo, el alias gana el código del equipo (Q-36): la lista enseña ese alias, nunca el nombre (D-35).
+  const anaAlias = await memberAlias(ana.email);
+  const beaAlias = await memberAlias(bea.email);
+  await expect(members.getByText(anaAlias, { exact: true })).toBeVisible();
+  await expect(members.getByText(beaAlias, { exact: true })).toBeVisible();
+  for (const person of [ana, bea]) await expect(members).not.toContainText(person.name);
   await expect(members).not.toContainText(/@|\+34/);
   await expectNoHorizontalOverflow(page);
 
   // Quitar a Bea, con confirmación (el foco empieza en «Cancelar»).
-  await members.getByRole('button', { name: fill(D.removeLabel, { name: bea.name }) }).click();
-  const confirm = dialogOf(page, fill(D.removeDialog.title, { name: bea.name }));
+  await members.getByRole('button', { name: fill(D.removeLabel, { name: beaAlias }) }).click();
+  const confirm = dialogOf(page, fill(D.removeDialog.title, { name: beaAlias }));
   await expect(confirm.getByRole('button', { name: D.cancel })).toBeFocused();
   await confirm.getByRole('button', { name: D.removeDialog.confirm }).click();
   await expect(confirm).toHaveCount(0);
-  await expect(members.getByRole('listitem').filter({ hasText: bea.name })).toHaveCount(0); // el aviso de «ya no es del equipo» sí nombra a Bea
-  await expect(members.getByText(ana.name)).toBeVisible();
+  await expect(members.getByRole('listitem').filter({ hasText: beaAlias })).toHaveCount(0); // el aviso de «ya no es del equipo» sí la nombra, por su alias
+  await expect(members.getByText(anaAlias, { exact: true })).toBeVisible();
   await expect(members.getByRole('heading', { name: D.members })).toBeFocused();
 
   // El alias de Ana, leído de la base, lleva el código del equipo (Q-36); es fijo: seguir en el equipo no lo cambia.
