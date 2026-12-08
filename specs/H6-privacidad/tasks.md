@@ -34,7 +34,7 @@ Plan: `specs/H6-privacidad/plan.md`. Las tareas van en orden de dependencia, con
   - **Comprobación:** `pnpm check @onway/api && pnpm --filter @onway/api test:db && db/tests/run-postgis.sh`.
   - **Hecho cuando:** `test:db` y `run-postgis.sh` están en verde con las pruebas nuevas.
 
-- [ ] **T3. La marca «anonimizado» en las listas de la API.** Cubre INV-22 en las listas y D-P1.
+- [x] **T3. La marca «anonimizado» en las listas de la API.** Cubre INV-22 en las listas y D-P1.
   - **Qué se hace:** se quitan los `anonymized: false` provisionales:
     - el actor del historial de la misión, los miembros de un equipo, la bandeja y los candidatos de «¿Quién participó?» leen `u.anonymized_at IS NOT NULL`;
     - el responsable, los autores de las rutas y los selectores de personal llevan `false` con el comentario del plan §5.

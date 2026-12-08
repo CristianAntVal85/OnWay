@@ -520,10 +520,10 @@ describe('getMission and listMissions', () => {
     expect(paged).toMatchObject({ page: 2, pageSize: 2, total: 3 });
     expect(paged.items.map((m) => m.id)).toEqual([alpha.id]);
     expect((await list('?status=planning&q=zzz')).items).toEqual([]);
-    expect((await list('')).items[0]!.coordinator).toEqual({ id: coordinator.userId, alias: coordinator.alias }); // D-35: the alias, never the name
-    expect((await list('?status=active')).items[0]!.coordinator).toEqual({ id: other.userId, alias: null }); // without an alias: null, never the name
+    expect((await list('')).items[0]!.coordinator).toEqual({ id: coordinator.userId, alias: coordinator.alias, anonymized: false }); // D-35: the alias, never the name
+    expect((await list('?status=active')).items[0]!.coordinator).toEqual({ id: other.userId, alias: null, anonymized: false }); // without an alias: null, never the name
     const betaDetail = MissionDetail.parse(await (await call(coordinator, 'GET', `/missions/${beta.id}`)).json());
-    expect(betaDetail.coordinator).toEqual({ id: other.userId, alias: null });
+    expect(betaDetail.coordinator).toEqual({ id: other.userId, alias: null, anonymized: false });
   });
 
   it('an invalid query answers VALIDATION_FAILED and an unknown status too', async () => {
@@ -555,7 +555,7 @@ describe('listCoordinators (RF-201)', () => {
     const body = (await response.json()) as { items: { id: string; alias: string | null }[] };
     expect(body.items.map((i) => i.id).sort()).toEqual([a.coordinator.userId, a.secondCoordinator.userId].sort());
     expect(Object.keys(body)).toEqual(['items']);
-    for (const item of body.items) expect(Object.keys(item).sort()).toEqual(['alias', 'id']);
+    for (const item of body.items) expect(Object.keys(item).sort()).toEqual(['alias', 'anonymized', 'id']);
     expect(Object.fromEntries(body.items.map((i) => [i.id, i.alias]))).toEqual({ [a.coordinator.userId]: a.coordinator.alias, [a.secondCoordinator.userId]: a.secondCoordinator.alias });
     const aliases = body.items.map((i) => i.alias!.toLowerCase());
     expect(aliases).toEqual([...aliases].sort());

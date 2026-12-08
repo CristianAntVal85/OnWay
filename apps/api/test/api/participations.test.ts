@@ -6,6 +6,7 @@ import {
   ERROR_HTTP,
   ErrorResponse,
   MissionDetail,
+  MissionHistoryPage,
   ParticipationsPage,
   VolunteerCard,
   type ErrorCode,
@@ -135,7 +136,7 @@ describe('listParticipations (RF-803, RN-21, D-35)', () => {
     expect(page.items.map((i) => i.alias)).toEqual(['volbresc', 'volaresc']);
     expect(page.counts).toEqual({ pending: 2, accepted: 1, notSelected: 1 }); // withdrawn and removed are not listed
     expect(page.total).toBe(2);
-    expect(Object.keys(page.items[0]!).sort()).toEqual(['alias', 'decidedAt', 'id', 'offeredAt', 'origin', 'status', 'teams', 'userId']);
+    expect(Object.keys(page.items[0]!).sort()).toEqual(['alias', 'anonymized', 'decidedAt', 'id', 'offeredAt', 'origin', 'status', 'teams', 'userId']);
     expect(page.items[0]!.teams.map((t) => t.locality).sort()).toEqual(['Huesca', 'Jaca']);
     expect(page.items[1]!.teams.map((t) => t.locality)).toEqual(['Jaca']);
     // RN-21 and D-35: no name, no contact
@@ -467,5 +468,41 @@ describe('addMissionTeams and removeMissionTeam (RF-802, D-V6, D-V7)', () => {
     ).toBe(200);
     await expectError(await addTeams(m, [team]), 'MISSION_CLOSED');
     await expectError(await call(coordinator, 'DELETE', `/missions/${m.id}/teams/${team}`), 'MISSION_CLOSED');
+  });
+});
+
+describe('a person who deleted their data (INV-22, D-P1)', () => {
+  it('stays in the inbox, the closing dialog and the history of the mission as anonymized, without alias; and leaves the rescuer picker', async () => {
+    const gone = await fixtures.member(orgId, 'rescuer', 'active', { ...withPassword, profile: 'complete', alias: 'volgoneresc' });
+    const m = await mission();
+    const offered = await call(gone, 'POST', `/my/missions/${m.id}/offer`, {});
+    expect(offered.status).toBe(201);
+    await fixtures.anonymize(gone);
+
+    // The offer was still pending: it was withdrawn (D-P5), so it is not in the pending tab; it is kept, though (INV-22).
+    expect((await inbox(coordinator, m)).items.map((i) => i.userId)).not.toContain(gone.userId);
+    const [kept] = await fixtures.query<{ status: string }>(`SELECT status FROM participations WHERE mission_id = $1 AND user_id = $2`, [m.id, gone.userId]);
+    expect(kept?.status).toBe('withdrawn');
+
+    // An accepted one stays accepted, with the mark and no alias.
+    const m2 = await mission();
+    const other = await fixtures.member(orgId, 'rescuer', 'active', { ...withPassword, profile: 'complete', alias: 'volleftresc' });
+    await participate(m2, other, 'accepted');
+    await fixtures.anonymize(other);
+    const row = (await inbox(coordinator, m2, '?status=accepted')).items.find((i) => i.userId === other.userId);
+    expect(row).toMatchObject({ alias: '', anonymized: true, status: 'accepted' });
+    const living = (await inbox(coordinator, m2, '?status=accepted')).items.filter((i) => i.userId !== other.userId);
+    expect(living.every((i) => !i.anonymized)).toBe(true);
+
+    const candidates = AttendanceCandidates.parse(await (await call(coordinator, 'GET', `/missions/${m2.id}/attendance-candidates`)).json());
+    expect(candidates.items).toEqual([expect.objectContaining({ alias: '', anonymized: true })]);
+
+    const history = MissionHistoryPage.parse(await (await call(coordinator, 'GET', `/missions/${m.id}/history`)).json());
+    const offerRow = history.items.find((i) => i.action === 'participation_offered');
+    expect(offerRow?.actor).toEqual({ id: gone.userId, alias: null, anonymized: true });
+    expect(history.items.filter((i) => i.actor && i.actor.id === coordinator.userId).every((i) => i.actor!.anonymized === false)).toBe(true);
+
+    const picker = await (await call(coordinator, 'GET', '/rescuers?pageSize=200')).json();
+    expect(JSON.stringify(picker)).not.toContain(other.userId);
   });
 });
