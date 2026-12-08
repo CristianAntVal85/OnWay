@@ -83,7 +83,7 @@ export interface Messages {
   };
   state: { loading: string; offline: string; emptyTitle: string; emptyBody: string; errorTitle: string; retry: string };
   /** `noAlias`: la persona aún no tiene alias; nunca se enseña su nombre en su lugar (D-35). */
-  common: { more: string; export: string; noAlias: string };
+  common: { more: string; export: string; noAlias: string; anonymous: string };
   forbidden: { title: string; body: string; goHome: string };
   notFound: { title: string; body: string; goHome: string };
   /** Equipos (H5-equipos, RF-801, doc 02 §3.8): la lista, crear y editar. */
@@ -235,6 +235,34 @@ export interface Messages {
       removing: string;
       removeCancel: string;
       removed: string;
+    };
+    /** Historial de misiones del propio rescatista (H6-privacidad, RF-809, doc 02 §3.9). */
+    history: { title: string; empty: string; intro: string; dates: string; activatedUnknown: string; team: string; noTeam: string };
+    /** «Mis datos y privacidad» (H6-privacidad, RF-812, D-P2, D-P3). */
+    privacy: {
+      title: string;
+      intro: string;
+      accessTitle: string;
+      accessEmpty: string;
+      accessLine: string;
+      actions: { sensitive_data_read: string; certificate_opened: string };
+      roles: { admin: string; coordinator: string; unknown: string };
+      download: string;
+      downloading: string;
+      downloadHint: string;
+      downloadFailed: string;
+      delete: string;
+      deleteTitle: string;
+      deleteBody: string;
+      deleteKeeps: string;
+      password: string;
+      confirmLabel: string;
+      confirmHint: string;
+      confirmMismatch: string;
+      passwordRequired: string;
+      deleteSubmit: string;
+      deleting: string;
+      cancel: string;
     };
   };
   home: {
@@ -537,7 +565,7 @@ export interface Messages {
       rotated: string;
     };
   };
-  session: { expired: string };
+  session: { expired: string; dataDeleted: string };
   map: {
     label: string;
     loading: string;

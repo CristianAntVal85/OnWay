@@ -89,7 +89,7 @@ Plan: `specs/H6-privacidad/plan.md`. Las tareas van en orden de dependencia, con
   - **Comprobación:** `pnpm check @onway/api && pnpm --filter @onway/api test:api -- admin-audit admin-users app`.
   - **Hecho cuando:** las pruebas pasan y `app.test.ts` cuenta **97** montadas.
 
-- [ ] **T7. Web: historial y «Mis datos y privacidad» en Mi perfil.** Cubre RF-809, RF-812 y el boceto 15.
+- [x] **T7. Web: historial y «Mis datos y privacidad» en Mi perfil.** Cubre RF-809, RF-812 y el boceto 15.
   - **Qué se hace:**
     - **«Historial de misiones»:** nombre, fechas y equipo, paginado, con los estados de carga, vacío («Aún no hay misiones confirmadas») y error.
     - **«Mis datos y privacidad», con tres partes:**

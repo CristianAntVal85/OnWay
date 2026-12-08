@@ -1,5 +1,5 @@
 // Perfil propio del rescatista (H5-perfil). Las reglas las decide el servidor; aquí solo se leen y se envían.
-import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query';
+import { keepPreviousData, useMutation, useQuery, useQueryClient } from '@tanstack/react-query';
 import type { OperationInput } from '@onway/contracts/client';
 import { useApi } from '../session/api-context';
 import { SESSION_KEY } from '../session/session';
@@ -36,4 +36,36 @@ export function useUpdateMyProfile() {
       queryClient.setQueryData(PROFILE_KEY, profile);
     },
   });
+}
+
+/** Mi historial de misiones (RF-809): lo calcula el servidor a partir de las participaciones confirmadas al cerrar (INV-21). */
+export function useMyHistory(page: number, pageSize: number) {
+  const api = useApi();
+  return useQuery({
+    queryKey: ['my-profile', 'history', page, pageSize],
+    queryFn: ({ signal }) => api.listMyHistory({ query: { page, pageSize } }, { signal }),
+    placeholderData: keepPreviousData,
+  });
+}
+
+/** Quién ha leído mis datos sensibles o abierto mis certificados (INV-19, INV-26): por alias y rol (D-P2). */
+export function useMyAccessLog(page: number, pageSize: number) {
+  const api = useApi();
+  return useQuery({
+    queryKey: ['my-profile', 'access-log', page, pageSize],
+    queryFn: ({ signal }) => api.listMyAccessLog({ query: { page, pageSize } }, { signal }),
+    placeholderData: keepPreviousData,
+  });
+}
+
+/** Mis datos en un JSON (RF-812, D-P3): llevan documento y dirección completos, así que no pasan por la caché de consultas. */
+export function useExportMyData() {
+  const api = useApi();
+  return useMutation({ mutationFn: () => api.exportMyData() });
+}
+
+/** Eliminar mis datos (RF-812, INV-22): el servidor cierra todas las sesiones; la vista lleva al acceso con el aviso. */
+export function useDeleteMyData() {
+  const api = useApi();
+  return useMutation({ mutationFn: (body: OperationInput<'deleteMyData'>['body']) => api.deleteMyData({ body }) });
 }

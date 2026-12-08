@@ -5,13 +5,15 @@ import { SectionCard } from '../components/section-card';
 import { ErrorState, LoadingState } from '../components/states';
 import { countryName } from '../i18n/country-name';
 import { useMySensitive } from './queries';
+import { HistorySection } from './history-section';
+import { PrivacySection } from './privacy-section';
 import { SkillsSection } from './skills-section';
 
 type MyProfile = OperationOutput<'getMyProfile'>;
 
 /**
  * Mi perfil tras el alta (boceto 15): contacto y datos sensibles en bloques separados a propósito, los sensibles ocultos hasta que la
- * persona pulsa «Mostrar» (doc 02 §3.9), y sus equipos en solo lectura.
+ * persona pulsa «Mostrar» (doc 02 §3.9), sus equipos en solo lectura, su historial y «Mis datos y privacidad» (H6-privacidad).
  */
 export function ProfileView({ profile }: { profile: MyProfile }) {
   const { t } = useTranslation();
@@ -46,6 +48,8 @@ export function ProfileView({ profile }: { profile: MyProfile }) {
         )}
       </SectionCard>
       <SkillsSection />
+      <HistorySection />
+      <PrivacySection />
     </>
   );
 }

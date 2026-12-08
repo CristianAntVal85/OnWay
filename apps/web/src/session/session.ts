@@ -9,7 +9,8 @@ import { useApi } from './api-context';
 export type SessionUser = OperationOutput<'getMe'>['user'];
 
 /** Motivo por el que no hay sesión y conviene decírselo a la persona en el acceso. */
-export type SessionNotice = Extract<ErrorCode, 'SESSION_EXPIRED' | 'ACCOUNT_DISABLED' | 'ACCOUNT_REJECTED'>;
+/** Why there is no session: an error of the server, or `DATA_DELETED` when the person has just deleted their data (RF-812). */
+export type SessionNotice = Extract<ErrorCode, 'SESSION_EXPIRED' | 'ACCOUNT_DISABLED' | 'ACCOUNT_REJECTED'> | 'DATA_DELETED';
 
 export type SessionState = { status: 'anonymous'; notice: SessionNotice | null } | { status: 'authenticated'; user: SessionUser };
 
@@ -111,6 +112,15 @@ export function useSelfDisabled() {
   return () => {
     queryClient.removeQueries({ predicate: (query) => query.queryKey[0] !== SESSION_KEY[0] });
     queryClient.setQueryData(SESSION_KEY, anonymous('ACCOUNT_DISABLED'));
+  };
+}
+
+/** The person has just deleted their data (RF-812): the server closed every session; the access screen says why. */
+export function useDataDeleted() {
+  const queryClient = useQueryClient();
+  return () => {
+    queryClient.removeQueries({ predicate: (query) => query.queryKey[0] !== SESSION_KEY[0] });
+    queryClient.setQueryData(SESSION_KEY, anonymous('DATA_DELETED'));
   };
 }
 

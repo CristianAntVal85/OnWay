@@ -1777,6 +1777,7 @@ body.dialog-open {
 .history-meta {
   color: var(--text-muted);
   font-size: 0.95rem;
+  overflow-wrap: anywhere; /* un alias largo no desborda (bajo de la issue alias) */
 }
 
 @media (min-width: 40rem) {
@@ -4458,4 +4459,28 @@ label.signup-info {
   display: block;
   color: var(--text-muted);
   font-size: 0.95rem;
+}
+
+/* «Mis datos y privacidad» (H6-privacidad, boceto 15): un subtítulo dentro de la sección y las dos acciones, una bajo otra en móvil. */
+.section-subtitle {
+  margin: 1rem 0 0.25rem;
+  font-size: 1rem;
+}
+
+.privacy-actions {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 1rem 1.5rem;
+  align-items: flex-start;
+  margin-top: 1.25rem;
+  padding-top: 1rem;
+  border-top: 1px solid var(--border);
+}
+
+.privacy-actions > div {
+  flex: 1 1 16rem;
+}
+
+.privacy-actions .form-note {
+  margin-top: 0.5rem;
 }

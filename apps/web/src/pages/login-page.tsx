@@ -32,7 +32,7 @@ function LoginForm() {
   const password = useRef<HTMLInputElement>(null);
 
   const notice = session.data?.status === 'anonymous' ? session.data.notice : null;
-  const noticeText = notice === 'SESSION_EXPIRED' ? t('session.expired') : notice ? t(errorKey(notice)) : null;
+  const noticeText = notice === 'SESSION_EXPIRED' ? t('session.expired') : notice === 'DATA_DELETED' ? t('session.dataDeleted') : notice ? t(errorKey(notice)) : null;
   // Mensaje genérico en credenciales erróneas: el texto por `code` es el mismo exista o no la cuenta (RF-101).
   const failure = login.isError ? errorMessage(t, login.error) : null;
 
