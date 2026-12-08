@@ -78,3 +78,12 @@ Plan: `specs/alias/plan.md`. Las tareas van en orden de dependencia, con un comm
   - **Archivos:** `docs/02-flujo-coordinador-y-vistas.md`, `docs/07-plan-de-implementacion.md`, `docs/backlog-post-mvp.md`, `docs/estado.md` y `docs/historial.md`.
   - **Comprobación:** `pnpm lint && pnpm format:check && pnpm typecheck && pnpm build && pnpm test && pnpm --filter @onway/api test:db && pnpm --filter @onway/api test:api && db/tests/run-postgis.sh`. Después, `CI=1 E2E_BASE_URL=http://localhost:18080 COMPOSE_FILE=compose.yml:infra/compose.e2e.yml COMPOSE_PROJECT_NAME=onway-e2e pnpm --filter @onway/web e2e`.
   - **Hecho cuando:** todo en verde y los documentos al día. Queda lista para `/sdd-validate alias`, con los revisores `reviewer`, `reviewer-security`, `reviewer-ui` y `reviewer-db`.
+
+## Validación (2026-12-07)
+
+`reviewer`, `reviewer-db`, `reviewer-security` y `reviewer-ui`: APROBADO en la primera vuelta, sin hallazgos altos ni medios (E2E entero con `CI=1` en `onway-review`, 213 de 213). La rama se fusionó en `main` (PR #38) antes de terminar la validación. Bajos sin corregir:
+- `apps/web/src/styles.css:2043` (`.mission-card-line`) y `:1777` (`.history-meta`) sin `overflow-wrap`: un alias largo sin espacios podría desbordar a 375 px (sin medir).
+- Dos claves para «Sin alias»: `volunteers.list.noAlias` (`participations/volunteer-card.tsx:20`) y `common.noAlias`.
+- `listRescuers` busca con `m.alias ILIKE '%…%'`, sin índice (`apps/api/src/teams/rescuers.service.ts:29`); irrelevante con decenas de personas.
+- Una persona anonimizada conserva su alias en el historial y la autoría: se decide en `H6-privacidad` (INV-22).
+- `coordinatorName` en Mis misiones: B-08 del backlog.
