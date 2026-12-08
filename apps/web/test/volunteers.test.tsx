@@ -15,6 +15,7 @@ type Status = 'pending' | 'accepted' | 'not_selected' | 'removed' | 'withdrawn';
 interface Row {
   id: string;
   alias: string;
+  anonymized?: boolean;
   status: Status;
   teams: (typeof TEAM)[];
 }
@@ -35,6 +36,7 @@ function server(rows: Row[], options: { mission?: Record<string, unknown>; user?
     id: r.id,
     userId: r.id.replace('bbbb', 'cccc'),
     alias: r.alias,
+    anonymized: r.anonymized ?? false,
     teams: r.teams,
     status: r.status,
     origin: 'volunteer',
@@ -124,7 +126,13 @@ describe('la bandeja (RF-803, RN-21, D-35)', () => {
     const row = within(await listOf()).getAllByRole('listitem')[0]!;
     expect(row.textContent).toContain(V.list.offeredAt.replace('{{date}}', ''));
     expect(row.textContent).not.toContain(`${V.list.origin.volunteer} ·`);
-    expect(within(row).getByRole('button', { name: V.list.open.replace('{{alias}}', V.list.noAlias) }).textContent).toBe(V.list.noAlias);
+    expect(within(row).getByRole('button', { name: V.list.open.replace('{{alias}}', es.common.noAlias) }).textContent).toBe(es.common.noAlias);
+  });
+
+  it('quien eliminó sus datos sale como «Participante anónimo» (INV-22, D-P1)', async () => {
+    setup([{ id: rowId(1), alias: '', anonymized: true, status: 'pending', teams: [] }]);
+    const row = within(await listOf()).getAllByRole('listitem')[0]!;
+    expect(within(row).getByRole('button', { name: V.list.open.replace('{{alias}}', es.common.anonymous) }).textContent).toBe(es.common.anonymous);
   });
 
   it('vacía: «Nadie se ha ofrecido todavía»; en planificación, el aviso de activar', async () => {

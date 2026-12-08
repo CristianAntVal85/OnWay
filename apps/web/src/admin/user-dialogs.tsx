@@ -5,6 +5,7 @@ import { Dialog } from '../components/dialog';
 import { errorMessage } from '../i18n/error-message';
 import { useCoordinators, useUpdateUser } from './queries';
 import { ROLE_LABEL } from './users-section';
+import { personLabel } from '../components/person-label';
 
 export type Role = 'admin' | 'coordinator' | 'rescuer';
 const ROLES: readonly Role[] = ['rescuer', 'coordinator', 'admin'];
@@ -79,7 +80,7 @@ function ReassignField({ excludeId, count, value, onChange, missing }: { exclude
             <option value="">{t('admin.user.reassign.placeholder')}</option>
             {options.map((item) => (
               <option key={item.id} value={item.id}>
-                {item.alias ?? t('common.noAlias')}
+                {personLabel(item, t)}
               </option>
             ))}
           </select>

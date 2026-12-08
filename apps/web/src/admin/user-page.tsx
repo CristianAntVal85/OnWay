@@ -8,9 +8,11 @@ import { ErrorState, LoadingState } from '../components/states';
 import { usePageTitle } from '../components/use-page-title';
 import { formatDate, formatDateTime } from '../missions/format';
 import { landingPath, PATHS } from '../nav/navigation';
+import { HistorySection } from '../profile/history-section';
 import { PopupBlockedError, useOpenCertificate } from '../profile/skills';
 import { useCurrentUser, useRefreshSelf, useSelfDisabled } from '../session/session';
 import { useUser } from './queries';
+import { SensitiveDialog } from './sensitive-dialog';
 import { ChangeRoleDialog, DisableDialog, ReactivateDialog, type Role } from './user-dialogs';
 import { ROLE_LABEL } from './users-section';
 
@@ -23,8 +25,8 @@ const dateOnly = (value: string, locale: string) => formatDate(`${value}T12:00:0
 
 /**
  * Ficha de una persona de la organización (RF-813, RF-808, D-U7, doc 06 §7.1): contacto, rol y estado, cursos y habilidades con su
- * certificado, y equipos en solo lectura. No hay documento ni dirección: esos datos solo salen por la lectura auditada (H6). «Abrir
- * certificado» queda registrado en la auditoría (INV-26). La vuelta a la lista conserva sus filtros (`state.from`, la búsqueda de la dirección).
+ * certificado, y equipos en solo lectura. Documento y dirección solo salen por la lectura auditada, «Ver datos sensibles» (RF-810,
+ * INV-19), y de un rescatista, igual que su historial de misiones (RF-809). «Abrir certificado» también queda registrado (INV-26). La vuelta a la lista conserva sus filtros (`state.from`, la búsqueda de la dirección).
  */
 export function UserPage() {
   const { t, i18n } = useTranslation();
@@ -42,11 +44,11 @@ export function UserPage() {
   const open = useOpenCertificate();
   const [openingId, setOpeningId] = useState<string | null>(null);
   const [notice, setNotice] = useState('');
-  const [dialog, setDialog] = useState<'role' | 'disable' | 'reactivate' | null>(null);
+  const [dialog, setDialog] = useState<'role' | 'disable' | 'reactivate' | 'sensitive' | null>(null);
   const [done, setDone] = useState('');
   const [focusDone, setFocusDone] = useState(0);
   const doneRef = useRef<HTMLParagraphElement>(null);
-  const openDialog = (next: 'role' | 'disable' | 'reactivate') => {
+  const openDialog = (next: 'role' | 'disable' | 'reactivate' | 'sensitive') => {
     setDone('');
     setDialog(next);
   };
@@ -210,8 +212,26 @@ export function UserPage() {
             </ul>
           )}
         </SectionCard>
+
+        {data.role === 'rescuer' && (
+          <SectionCard title={t('admin.sensitive.title')} icon="shield">
+            <p className="form-note">{t('admin.sensitive.intro')}</p>
+            <div className="point-row-actions">
+              <button type="button" className="button button-secondary" onClick={() => openDialog('sensitive')}>
+                {t('admin.sensitive.show')}
+              </button>
+            </div>
+          </SectionCard>
+        )}
+        {data.role === 'rescuer' && <HistorySection userId={data.userId} />}
+        <p>
+          <Link className="page-back" to={`${PATHS.admin}?audit.user=${data.userId}`}>
+            {t('admin.user.auditLink')}
+          </Link>
+        </p>
       </div>
 
+      {dialog === 'sensitive' && <SensitiveDialog userId={data.userId} name={data.displayName} onClose={() => setDialog(null)} />}
       {dialog === 'role' && (
         <ChangeRoleDialog
           target={target}

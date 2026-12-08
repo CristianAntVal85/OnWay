@@ -496,6 +496,7 @@ export interface Messages {
       profileIncomplete: string;
     };
     user: {
+      auditLink: string;
       back: string;
       loading: string;
       notFound: string;
@@ -548,6 +549,44 @@ export interface Messages {
         loadFailed: string;
         none: string;
       };
+    };
+    sensitive: {
+      title: string;
+      intro: string;
+      show: string;
+      dialogTitle: string;
+      dialogBody: string;
+      confirm: string;
+      working: string;
+      cancel: string;
+      close: string;
+      document: string;
+      address: string;
+      noData: string;
+      notAvailable: string;
+    };
+    history: { title: string; intro: string };
+    audit: {
+      title: string;
+      intro: string;
+      personFilter: string;
+      allPeople: string;
+      actionLabel: string;
+      actionAll: string;
+      fromLabel: string;
+      toLabel: string;
+      onlyPersonal: string;
+      date: string;
+      action: string;
+      actor: string;
+      subject: string;
+      system: string;
+      nobody: string;
+      summary: string;
+      empty: string;
+      emptyFiltered: string;
+      clearFilters: string;
+      actions: Record<'sensitive_data_read' | 'certificate_opened' | 'personal_data_deleted' | 'signup_requested' | 'signup_approved' | 'signup_rejected' | 'account_active' | 'account_disabled' | 'role_changed' | 'invite_code_rotated' | 'password_reset', string>;
     };
     inviteCode: {
       title: string;
@@ -1178,7 +1217,6 @@ export interface Messages {
     list: {
       label: string;
       noTeam: string;
-      noAlias: string;
       team: string;
       select: string;
       open: string;

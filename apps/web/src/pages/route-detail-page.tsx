@@ -22,6 +22,7 @@ import { formatDate, formatMeters } from '../missions/format';
 import { missionPath, PATHS, routePath } from '../nav/navigation';
 import { useApi } from '../session/api-context';
 import { useCurrentUser } from '../session/session';
+import { personLabel } from '../components/person-label';
 
 type Dialogs = 'validate' | 'derive' | 'rename' | 'archive' | null;
 
@@ -302,9 +303,9 @@ export function RouteDetailPage() {
                     {v.manuallyModified && <span className="status-badge">{t('routeDetail.versions.manuallyModified')}</span>}
                     {!comparing && v.id === shown?.id && <span className="status-badge">{t('routeDetail.versions.shown')}</span>}
                   </p>
-                  <p className="version-meta">{t('routeDetail.versions.createdBy', { name: v.createdBy.alias ?? t('common.noAlias'), date: formatDate(v.createdAt, locale) })}</p>
+                  <p className="version-meta">{t('routeDetail.versions.createdBy', { name: personLabel(v.createdBy, t), date: formatDate(v.createdAt, locale) })}</p>
                   {v.validatedBy && v.validatedAt && (
-                    <p className="version-meta">{t('routeDetail.versions.validatedBy', { name: v.validatedBy.alias ?? t('common.noAlias'), date: formatDate(v.validatedAt, locale) })}</p>
+                    <p className="version-meta">{t('routeDetail.versions.validatedBy', { name: personLabel(v.validatedBy, t), date: formatDate(v.validatedAt, locale) })}</p>
                   )}
                   <p className="version-meta">{v.note ?? t('routeDetail.versions.noNote')}</p>
                   {!comparing && v.id !== shown?.id && (

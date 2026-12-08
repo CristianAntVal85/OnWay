@@ -39,11 +39,16 @@ export function useUpdateMyProfile() {
 }
 
 /** Mi historial de misiones (RF-809): lo calcula el servidor a partir de las participaciones confirmadas al cerrar (INV-21). */
-export function useMyHistory(page: number, pageSize: number) {
+/**
+ * Historial de misiones (RF-809): el propio, o el de una persona si lo pide el administrador (`userId`, `listUserHistory`). Es la
+ * misma consulta en el servidor y el mismo resultado.
+ */
+export function useMissionHistory(userId: string | undefined, page: number, pageSize: number) {
   const api = useApi();
   return useQuery({
-    queryKey: ['my-profile', 'history', page, pageSize],
-    queryFn: ({ signal }) => api.listMyHistory({ query: { page, pageSize } }, { signal }),
+    queryKey: userId ? ['admin', 'users', 'history', userId, page, pageSize] : ['my-profile', 'history', page, pageSize],
+    queryFn: ({ signal }) =>
+      userId ? api.listUserHistory({ params: { userId }, query: { page, pageSize } }, { signal }) : api.listMyHistory({ query: { page, pageSize } }, { signal }),
     placeholderData: keepPreviousData,
   });
 }

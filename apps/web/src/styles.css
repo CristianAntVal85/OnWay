@@ -4484,3 +4484,56 @@ label.signup-info {
 .privacy-actions .form-note {
   margin-top: 0.5rem;
 }
+
+/* ---------- administración: registro de accesos (H6-privacidad T8) ---------- */
+
+.audit-filters {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(10rem, 1fr));
+  gap: 0.75rem;
+  margin: 0.75rem 0;
+}
+
+.audit-filters select,
+.audit-filters input[type='date'] {
+  inline-size: 100%;
+}
+
+.audit-person {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 0.5rem 1rem;
+  grid-column: 1 / -1;
+  margin: 0;
+}
+
+.audit-person {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 0.5rem 1rem;
+  grid-column: 1 / -1;
+  margin: 0;
+}
+
+.audit-only {
+  grid-column: 1 / -1;
+}
+
+.audit-facts {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(9rem, 1fr));
+  gap: 0.25rem 1rem;
+  margin: 0.25rem 0 0;
+}
+
+.audit-facts dt {
+  color: var(--text-muted);
+  font-size: 0.875rem;
+}
+
+.audit-facts dd {
+  margin: 0;
+  overflow-wrap: anywhere;
+}

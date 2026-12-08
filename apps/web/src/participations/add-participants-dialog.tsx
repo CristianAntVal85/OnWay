@@ -7,6 +7,7 @@ import { writeFailureMessage } from '../missions/errors';
 import { Pager } from '../missions/list-controls';
 import { useRescuers } from '../teams/queries';
 import { useAddParticipants } from './queries';
+import { personLabel } from '../components/person-label';
 
 /** Lo máximo que admite `addParticipants` de una vez (doc 06). */
 const MAX_SELECTION = 200;
@@ -79,7 +80,7 @@ export function AddParticipantsDialog({ missionId, onClose, onDone }: Props) {
                   <input id={id} type="checkbox" className="signup-check" checked={checked} disabled={!checked && full} onChange={() => toggle(item.userId)} aria-describedby={`${id}-info`} />
                   <label htmlFor={id} className="signup-info">
                     {/* El alias (D-35); un perfil completo siempre lo tiene. */}
-                    <span className="signup-name">{item.alias ?? t('common.noAlias')}</span>
+                    <span className="signup-name">{personLabel(item, t)}</span>
                     <span id={`${id}-info`} className="signup-date">
                       {item.teams.length > 0 ? item.teams.map((team) => t('volunteers.list.team', { name: team.name, locality: team.locality })).join(', ') : t('volunteers.addParticipants.noTeams')}
                     </span>

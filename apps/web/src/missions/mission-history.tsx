@@ -5,6 +5,7 @@ import type { OperationOutput } from '@onway/contracts/client';
 import { ErrorState, LoadingState } from '../components/states';
 import { useApi } from '../session/api-context';
 import { formatDateTime } from './format';
+import { personLabel } from '../components/person-label';
 
 type Entry = OperationOutput<'listMissionHistory'>['items'][number];
 
@@ -67,7 +68,7 @@ export function MissionHistory({ missionId, locale }: { missionId: string; local
                   </p>
                   <p className="history-meta">
                     <time dateTime={entry.occurredAt}>{formatDateTime(entry.occurredAt, locale)}</time> ·{' '}
-                    {t('missionDetail.history.by', { actor: entry.actor ? (entry.actor.alias ?? t('common.noAlias')) : t('missionDetail.history.system') })}
+                    {t('missionDetail.history.by', { actor: entry.actor ? personLabel(entry.actor, t) : t('missionDetail.history.system') })}
                   </p>
                 </li>
               );

@@ -12,6 +12,7 @@ import { formatDateTime } from '../missions/format';
 import { PATHS } from '../nav/navigation';
 import { AddMembersDialog } from './add-members-dialog';
 import { useRemoveMember, useTeam, useUpdateTeam } from './queries';
+import { personLabel } from '../components/person-label';
 
 const UUID = /^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i;
 
@@ -106,16 +107,16 @@ export function TeamPage() {
                 {data.members.map((member) => (
                   <li key={member.id} className="signup-row">
                     <div className="signup-info">
-                      <span className="signup-name">{member.alias ?? t('common.noAlias')}</span>
+                      <span className="signup-name">{personLabel(member, t)}</span>
                     </div>
                     <div className="user-badges">
                       <button
                         type="button"
                         className="button button-secondary"
-                        aria-label={t('teams.detail.removeLabel', { name: member.alias ?? t('common.noAlias') })}
+                        aria-label={t('teams.detail.removeLabel', { name: personLabel(member, t) })}
                         onClick={() => {
                           setDone('');
-                          setDialog({ kind: 'remove', id: member.id, name: member.alias ?? t('common.noAlias') });
+                          setDialog({ kind: 'remove', id: member.id, name: personLabel(member, t) });
                         }}
                       >
                         {t('teams.detail.remove')}

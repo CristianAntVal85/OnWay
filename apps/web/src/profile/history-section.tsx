@@ -4,22 +4,22 @@ import { SectionCard } from '../components/section-card';
 import { ErrorState, LoadingState } from '../components/states';
 import { formatDate } from '../missions/format';
 import { Pager } from './pager';
-import { useMyHistory } from './queries';
+import { useMissionHistory } from './queries';
 
 const PAGE_SIZE = 10;
 
 /**
  * Historial de misiones (RF-809, boceto 15): solo lectura, las misiones cerradas en las que el coordinador confirmó la participación
- * (RN-19). Lo calcula el servidor; aquí solo se pinta.
+ * (RN-19). Lo calcula el servidor; aquí solo se pinta. Con `userId`, el de esa persona en su ficha de administración.
  */
-export function HistorySection() {
+export function HistorySection({ userId }: { userId?: string }) {
   const { t, i18n } = useTranslation();
   const [page, setPage] = useState(1);
-  const history = useMyHistory(page, PAGE_SIZE);
+  const history = useMissionHistory(userId, page, PAGE_SIZE);
   const data = history.data;
   return (
-    <SectionCard title={t('profile.history.title')} icon="clock">
-      <p className="form-note">{t('profile.history.intro')}</p>
+    <SectionCard title={t(userId ? 'admin.history.title' : 'profile.history.title')} icon="clock">
+      <p className="form-note">{t(userId ? 'admin.history.intro' : 'profile.history.intro')}</p>
       {history.isPending && <LoadingState />}
       {history.isError && <ErrorState error={history.error} onRetry={() => void history.refetch()} />}
       {data && data.items.length === 0 && <p className="form-note">{t('profile.history.empty')}</p>}

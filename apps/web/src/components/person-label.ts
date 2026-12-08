@@ -3,7 +3,8 @@ import type { TFunction } from 'i18next';
 /** Una persona tal como sale en una lista (D-35): su alias, nunca el nombre. */
 export interface PersonLike {
   alias: string | null;
-  anonymized: boolean;
+  /** Ausente en los selectores, que solo listan cuentas activas: una cuenta anonimizada no vuelve a estarlo. */
+  anonymized?: boolean;
 }
 
 /**

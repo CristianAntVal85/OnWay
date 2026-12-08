@@ -16,6 +16,7 @@ import { toTarget, type PickedPoint } from '../missions/point';
 import { PATHS, missionPath } from '../nav/navigation';
 import { useApi } from '../session/api-context';
 import { useCurrentUser } from '../session/session';
+import { personLabel } from '../components/person-label';
 
 type CreateBody = OperationInput<'createMission'>['body'];
 
@@ -205,7 +206,7 @@ export function CreateMissionPage() {
                     </option>
                     {coordinatorList.map((person) => (
                       <option key={person.id} value={person.id}>
-                        {person.alias ?? t('common.noAlias')}
+                        {personLabel(person, t)}
                       </option>
                     ))}
                   </select>

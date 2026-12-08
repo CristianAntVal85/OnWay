@@ -10,6 +10,7 @@ import { PrivacySection } from './privacy-section';
 import { SkillsSection } from './skills-section';
 
 type MyProfile = OperationOutput<'getMyProfile'>;
+type Address = NonNullable<OperationOutput<'getMySensitive'>['address']>;
 
 /**
  * Mi perfil tras el alta (boceto 15): contacto y datos sensibles en bloques separados a propósito, los sensibles ocultos hasta que la
@@ -66,6 +67,11 @@ function Masked({ shown, spoken }: { shown: string; spoken: string }) {
   );
 }
 
+/** La dirección en una línea, con el país en el idioma de la interfaz. */
+export function addressText(address: Address, locale: string): string {
+  return `${address.street} ${address.number}${address.floor ? `, ${address.floor}` : ''}, ${address.postalCode} ${address.locality}, ${address.province} (${countryName(address.country, locale)})`;
+}
+
 function SensitiveBlock({ profile }: { profile: MyProfile }) {
   const { t, i18n } = useTranslation();
   const locale = i18n.resolvedLanguage ?? 'es';
@@ -104,7 +110,7 @@ function SensitiveBlock({ profile }: { profile: MyProfile }) {
           <dt>{t('profile.view.address')}</dt>
           <dd className="sensitive-value">
             {address
-              ? `${address.street} ${address.number}${address.floor ? `, ${address.floor}` : ''}, ${address.postalCode} ${address.locality}, ${address.province} (${countryName(address.country, locale)})`
+              ? addressText(address, locale)
               : profile.addressSummary && <Masked shown={profile.addressSummary} spoken={t('profile.view.maskedAddress', { rest: profile.addressSummary.replace(/^•+,\s*/, '') })} />}
           </dd>
         </div>

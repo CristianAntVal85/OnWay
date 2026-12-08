@@ -102,7 +102,7 @@ Plan: `specs/H6-privacidad/plan.md`. Las tareas van en orden de dependencia, con
   - **Comprobación:** `pnpm check @onway/web @onway/i18n`, y una comprobación a 375 px en la pila de desarrollo (`docker compose up --build --wait`).
   - **Hecho cuando:** la comprobación pasa y las tres secciones se ven y se usan con teclado a 375 px.
 
-- [ ] **T8. Web: administración y la persona anonimizada en las listas.** Cubre RF-810, RF-813, el boceto 13 y D-P1.
+- [x] **T8. Web: administración y la persona anonimizada en las listas.** Cubre RF-810, RF-813, el boceto 13 y D-P1.
   - **Qué se hace:**
     - **Ficha de usuario:**
       - «Ver datos sensibles» abre un diálogo que avisa de que la consulta queda registrada y, al confirmar, enseña documento y dirección. Al cerrarse se descartan: no quedan en la caché de consultas.
