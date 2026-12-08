@@ -44,7 +44,7 @@ Plan: `specs/H6-privacidad/plan.md`. Las tareas van en orden de dependencia, con
   - **Comprobación:** `pnpm check @onway/api && pnpm --filter @onway/api test:api -- participations missions teams`.
   - **Hecho cuando:** no queda ningún `TODO(T3)` (`grep -rn "TODO(T3)" apps/api/src` vacío) y las pruebas pasan.
 
-- [ ] **T4. Historial y registro de accesos del rescatista.** Cubre RF-809, INV-21, INV-26 e INV-28 (registro): `listMyHistory` y `listMyAccessLog`.
+- [x] **T4. Historial y registro de accesos del rescatista.** Cubre RF-809, INV-21, INV-26 e INV-28 (registro): `listMyHistory` y `listMyAccessLog`.
   - **Qué se hace:**
     - `history-query.ts` con la consulta de INV-21: participaciones `participated = true` de misiones `closed`, con `targetLabel`, `activatedAt`, `closedAt` y el equipo de `via_team_id`, paginada y ordenada por `closed_at DESC, mission_id`.
     - `privacy.controller.ts` y `privacy.service.ts`, con las dos operaciones; el registro sale de `list_my_access_log`.

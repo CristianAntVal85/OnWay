@@ -118,7 +118,14 @@ const VOLUNTEERING_OPERATIONS = [
 ];
 const VOLUNTEERING_BUILT: string[] = [...VOLUNTEERING_OPERATIONS]; // T3, T4, T5: all of them
 
-const MOUNTED_IDS = [...BUILT, ...BUILT_IN_H5, ...VOLUNTEERING_BUILT];
+/**
+ * The 7 operations of H6-privacidad, the second part of H6. Each task appends the ids it mounts: T4 the rescuer's history and access
+ * log, T5 the export and the deletion, T6 the administrator's three.
+ */
+const PRIVACY_OPERATIONS = ['listMyHistory', 'listMyAccessLog', 'exportMyData', 'deleteMyData', 'readUserSensitive', 'listUserHistory', 'listAuditLog'];
+const PRIVACY_BUILT: string[] = ['listMyHistory', 'listMyAccessLog'];
+
+const MOUNTED_IDS = [...BUILT, ...BUILT_IN_H5, ...VOLUNTEERING_BUILT, ...PRIVACY_BUILT];
 const routeOf = (e: { method: string; path: string }) => `${e.method} /api/v1${nestPath(e.path)}`;
 
 let real: TestApp;
@@ -171,7 +178,10 @@ describe('routes come from the registry (AC-02, rule 7)', () => {
     const ofH6 = ENDPOINTS.filter((e) => e.milestone === 'H6').map((e) => e.id);
     expect(VOLUNTEERING_OPERATIONS.filter((id) => !ofH6.includes(id))).toEqual([]);
     expect(VOLUNTEERING_BUILT.filter((id) => !VOLUNTEERING_OPERATIONS.includes(id))).toEqual([]);
-    expect(MOUNTED_IDS).toHaveLength(53 + BUILT_IN_H5.length + VOLUNTEERING_BUILT.length);
+    expect(PRIVACY_OPERATIONS.filter((id) => !ofH6.includes(id))).toEqual([]);
+    expect(PRIVACY_BUILT.filter((id) => !PRIVACY_OPERATIONS.includes(id))).toEqual([]);
+    expect([...VOLUNTEERING_OPERATIONS, ...PRIVACY_OPERATIONS].sort()).toEqual([...ofH6].sort()); // H6 is exactly its two parts
+    expect(MOUNTED_IDS).toHaveLength(53 + BUILT_IN_H5.length + VOLUNTEERING_BUILT.length + PRIVACY_BUILT.length);
     expect(new Set(MOUNTED_IDS).size).toBe(MOUNTED_IDS.length);
   });
 
@@ -181,7 +191,7 @@ describe('routes come from the registry (AC-02, rule 7)', () => {
     expect(mountedRoutes(real.app)).toEqual(expected.sort());
   });
 
-  it('mounts nothing of H5 or H6 beyond their scopes (H6-privacidad included), nor of a later milestone, test controllers included', () => {
+  it('mounts nothing of H5 or H6 beyond what is built, nor of a later milestone, test controllers included', () => {
     const outside = ENDPOINTS.filter(
       (e) =>
         MILESTONES.indexOf(e.milestone) >= MILESTONES.indexOf('H5') &&
@@ -190,11 +200,12 @@ describe('routes come from the registry (AC-02, rule 7)', () => {
         !SKILLS_OPERATIONS.includes(e.id) &&
         !USERS_OPERATIONS.includes(e.id) &&
         !TEAMS_OPERATIONS.includes(e.id) &&
-        !VOLUNTEERING_OPERATIONS.includes(e.id),
+        !VOLUNTEERING_OPERATIONS.includes(e.id) &&
+        !PRIVACY_BUILT.includes(e.id),
     );
     expect(outside.filter((e) => e.milestone === 'H5')).toHaveLength(0);
-    expect(outside.filter((e) => e.milestone === 'H6')).toHaveLength(7); // H6-privacidad
-    expect(outside).toHaveLength(9);
+    expect(outside.filter((e) => e.milestone === 'H6')).toHaveLength(PRIVACY_OPERATIONS.length - PRIVACY_BUILT.length); // H6-privacidad still to build
+    expect(outside).toHaveLength(2 + PRIVACY_OPERATIONS.length - PRIVACY_BUILT.length);
     const mounted = new Set([...mountedRoutes(real.app), ...mountedRoutes(stubbed.app)]);
     expect(outside.map(routeOf).filter((route) => mounted.has(route))).toEqual([]);
   });
@@ -213,7 +224,7 @@ describe('routes come from the registry (AC-02, rule 7)', () => {
   });
 
   it('answers a registry route that is not mounted yet with 404 NOT_FOUND in the error format', async () => {
-    await expectError(await fetch(`${real.baseUrl}/my/history`), 'NOT_FOUND'); // listMyHistory, H6
+    await expectError(await fetch(`${real.baseUrl}/routes/00000000-0000-4000-8000-000000000000/adapt`, { method: 'POST' }), 'NOT_FOUND'); // adaptRoute, H9
     await expectError(await fetch(`${real.baseUrl}/nothing-here`), 'NOT_FOUND');
     await expectError(await fetch(`${real.baseUrl}/health`, { method: 'POST' }), 'NOT_FOUND');
   });
