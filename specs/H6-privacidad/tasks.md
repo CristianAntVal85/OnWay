@@ -159,3 +159,22 @@ Plan: `specs/H6-privacidad/plan.md`. Las tareas van en orden de dependencia, con
 - **`addressText`:** se comparte entre Mi perfil y el diálogo del administrador.
 - **Formato:** T9 incluye el formateo con Prettier de líneas de T7 y T8.
 - **E2E:** la persona borrada se busca por su identificador, porque su correo también se anonimiza. `createApprovedRescuer` acepta el idioma, y la demostración entra al proyecto `mobile`.
+
+## Validación (2026-12-08)
+
+`reviewer`, `reviewer-db`, `reviewer-security` y `reviewer-ui`: APROBADO en la primera vuelta, sin hallazgos altos. Verificación completa en la pila `onway-review`: todo en verde, E2E 221 de 221 y smoke con el bloque de privacidad.
+
+- **Corregido antes de la PR (medio-bajo, `reviewer-ui`):** el enlace «Ver su registro de accesos» abría `/admin?audit.user=…` arriba, con el registro unos 4200 px más abajo a 375 px. Ahora, llegando con `audit.user`, «Registro de accesos» se pinta la primera y recibe el foco tras el de `Shell`. El orden se fija al llegar, así que quitar el filtro no mueve la sección. Lo cubre `admin-audit.test.tsx`.
+
+**Bajos sin corregir (no bloquean):**
+- **Ofertas de misiones cerradas.** `0016_privacy.sql` retira solo las ofertas pendientes de misiones no cerradas, y D-P5 decía todas. No tiene efecto por INV-11, pero la nota de INV-22 en el doc 05 §9 no recoge «no cerradas».
+- **Varias organizaciones.** Al borrar, el alias y la membresía cambian en todas las organizaciones del usuario, pero las ofertas solo se retiran en la de la sesión. No es demostrable con una organización por usuario.
+- **Auditoría del retiro.** Las ofertas retiradas por el borrado no dejan su propia línea de auditoría.
+- **`actor.id` en el registro de accesos.** `listMyAccessLog` entrega al rescatista el identificador interno de quien accedió, aunque la web no lo usa.
+- **Página de la exportación.** El bucle de la exportación depende de que la página sea de 200, el tope de `PageQuery` y de `list_my_access_log`, y no hay prueba ni comentario que lo fije.
+- **Regla CSS duplicada.** `.audit-person` está dos veces en `styles.css`.
+- **Diálogo de datos sensibles.** El título sigue en pregunta cuando ya enseña los datos. Es posible que el foco se pierda con un error que no sea 404 (no se probó).
+- **Paginadores.** Dos `Pager` en Mi perfil llevarían el mismo `aria-label`.
+- **Accesibilidad menor.** Botones de 40 px y casilla de 24 px, el patrón de toda la app. La nota de descarga no tiene `aria-describedby`. Las fechas del filtro salen en el formato del navegador.
+- **Comentarios repetidos.** Hay un JSDoc duplicado en `session/session.ts` y dos comentarios seguidos en `profile/queries.ts`.
+
