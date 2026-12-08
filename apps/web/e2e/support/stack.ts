@@ -175,16 +175,17 @@ COMMIT;`);
  * `e2e-…@example.org` y nombre «E2E …»: `retireE2eAccounts` la desactiva al terminar. Nunca crea administradores: con dos activos, el
  * intento de `LAST_ADMIN` de `h5-usuarios-demo` cambiaría de verdad la cuenta de la semilla.
  */
-export async function createApprovedAccount(email: string, displayName: string, password: string, role: 'rescuer' | 'coordinator'): Promise<void> {
+export async function createApprovedAccount(email: string, displayName: string, password: string, role: 'rescuer' | 'coordinator', locale: 'es' | 'fr' = 'es'): Promise<void> {
   if (!/^e2e-[a-z0-9-]+@example\.org$/.test(email) || !/^E2E [A-Za-z0-9 ]+$/.test(displayName)) throw new Error('unsafe E2E account');
   if (role !== 'rescuer' && role !== 'coordinator') throw new Error('unsafe E2E role');
+  if (locale !== 'es' && locale !== 'fr') throw new Error('unsafe E2E locale');
   const hash = await hashPassword(password);
   const admin = demo.members.find((m) => m.role === 'admin')!.email;
   await psqlAsOwner(`
 BEGIN;
 WITH org AS (SELECT id FROM organizations WHERE name = '${ORG_A_NAME.replace(/'/g, "''")}'),
 usr AS (
-  INSERT INTO users (email, password_hash, display_name, locale, account_status) VALUES ('${email}', '${hash}', '${displayName}', 'es', 'active') RETURNING id
+  INSERT INTO users (email, password_hash, display_name, locale, account_status) VALUES ('${email}', '${hash}', '${displayName}', '${locale}', 'active') RETURNING id
 ), mem AS (
   INSERT INTO memberships (organization_id, user_id, role, status) SELECT org.id, usr.id, '${role}', 'active' FROM org, usr RETURNING organization_id, user_id
 ), req AS (
@@ -196,7 +197,7 @@ COMMIT;`);
 }
 
 /** Una cuenta de rescatista recién aprobada, con el perfil incompleto (H5-perfil). */
-export const createApprovedRescuer = (email: string, displayName: string, password: string) => createApprovedAccount(email, displayName, password, 'rescuer');
+export const createApprovedRescuer = (email: string, displayName: string, password: string, locale: 'es' | 'fr' = 'es') => createApprovedAccount(email, displayName, password, 'rescuer', locale);
 
 /**
  * Crea por la API una misión «E2E …» (en planificación, es decir, abierta) con la sesión de la página: quien la crea es su responsable
@@ -337,4 +338,59 @@ export async function restartApi(healthUrl: string): Promise<void> {
     await new Promise((resolve) => setTimeout(resolve, 500));
   }
   throw new Error(`the api did not come back at ${healthUrl}`);
+}
+
+/**
+ * Lo que queda de una persona que eliminó sus datos (H6-privacidad, INV-22), por su identificador (su correo también se anonimiza): si está anonimizada y sin alias, si conserva contacto,
+ * datos sensibles o cursos, la asistencia de sus participaciones por misión y cuántas filas `personal_data_deleted` hay de ella. Solo lee.
+ */
+export async function deletedPersonState(userId: string): Promise<{
+  anonymized: boolean;
+  aliasNull: boolean;
+  personalRows: number;
+  participated: Record<string, boolean | null>;
+  deletedRows: number;
+}> {
+  if (!/^[0-9a-f-]{36}$/.test(userId)) throw new Error('unsafe user id');
+  const user = `'${userId}'::uuid`;
+  const profiles = `SELECT id FROM rescuer_profiles WHERE user_id = ${user}`;
+  const [head = '', ...rest] = (
+    await psqlAsOwner(`SELECT (SELECT anonymized_at IS NOT NULL FROM users WHERE id = ${user}),
+       (SELECT bool_and(alias IS NULL) FROM memberships WHERE user_id = ${user}),
+       (SELECT count(*) FROM rescuer_contact WHERE profile_id IN (${profiles})) + (SELECT count(*) FROM rescuer_sensitive WHERE profile_id IN (${profiles}))
+         + (SELECT count(*) FROM skills WHERE profile_id IN (${profiles})),
+       (SELECT count(*) FROM audit_log WHERE action = 'personal_data_deleted' AND subject_user_id = ${user});
+SELECT m.name, coalesce(pa.participated::text, 'null') FROM participations pa JOIN missions m ON m.id = pa.mission_id WHERE pa.user_id = ${user} ORDER BY m.name;`)
+  )
+    .split('\n')
+    .filter(Boolean);
+  const [anonymized, aliasNull, personalRows, deletedRows] = head.split('|');
+  return {
+    anonymized: anonymized === 't',
+    aliasNull: aliasNull === 't',
+    personalRows: Number(personalRows),
+    deletedRows: Number(deletedRows),
+    participated: Object.fromEntries(
+      rest.map((line) => {
+        const [name, value] = line.split('|') as [string, string];
+        return [name, value === 'null' ? null : value === 'true'];
+      }),
+    ),
+  };
+}
+
+/** Las claves de almacenamiento de los certificados de una persona «E2E …» (también los ya marcados como borrados). Solo lee. */
+export async function certificateKeysOf(email: string): Promise<string[]> {
+  if (!/^e2e-[a-z0-9-]+@example\.org$/.test(email)) throw new Error('unsafe E2E account');
+  const out = await psqlAsOwner(`SELECT storage_key FROM files WHERE purpose = 'certificate' AND owner_user_id = (SELECT id FROM users WHERE email = '${email}') ORDER BY created_at;`);
+  return out.split('\n').filter(Boolean);
+}
+
+/** Si un archivo sigue en el almacenamiento del `api` (`FILES_DIR`, el volumen `files`). Solo mira. */
+export async function fileStored(storageKey: string): Promise<boolean> {
+  if (!/^[A-Za-z0-9/_.-]+$/.test(storageKey) || storageKey.includes('..')) throw new Error('unsafe storage key');
+  return compose(['exec', '-T', 'api', 'sh', '-c', `test -e "\${FILES_DIR:-/files}/${storageKey}"`]).then(
+    () => true,
+    () => false,
+  );
 }

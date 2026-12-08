@@ -147,4 +147,3 @@ export function useAuditLog(query: AuditQuery) {
     placeholderData: keepPreviousData,
   });
 }
-

@@ -17,7 +17,6 @@ const dateOnly = (value: string, locale: string) => formatDate(`${value}T12:00:0
 export const teamsText = (teams: readonly TeamRef[], t: (key: string, options?: Record<string, unknown>) => string) =>
   teams.length === 0 ? t('volunteers.list.noTeam') : teams.map((team) => t('volunteers.list.team', { name: team.name, locality: team.locality })).join(', ');
 
-
 interface Props {
   missionId: string;
   participationId: string;

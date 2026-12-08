@@ -301,7 +301,8 @@ export const fr: Messages = {
       downloadFailed: 'Le téléchargement a échoué. Réessayez.',
       delete: 'Supprimer mes données',
       deleteTitle: 'Supprimer vos données ?',
-      deleteBody: 'Votre nom, votre téléphone, votre document, votre adresse, votre alias, vos formations et vos certificats seront effacés. Votre compte sera fermé et vous ne pourrez plus vous connecter. C’est irréversible.',
+      deleteBody:
+        'Votre nom, votre téléphone, votre document, votre adresse, votre alias, vos formations et vos certificats seront effacés. Votre compte sera fermé et vous ne pourrez plus vous connecter. C’est irréversible.',
       deleteKeeps: 'Votre participation aux missions est conservée comme « Participant anonyme ».',
       password: 'Votre mot de passe',
       confirmLabel: 'Écrivez ELIMINAR pour confirmer',

@@ -116,7 +116,7 @@ Plan: `specs/H6-privacidad/plan.md`. Las tareas van en orden de dependencia, con
   - **Comprobación:** `pnpm check @onway/web @onway/i18n && grep -rn "volunteers.list.noAlias" apps/web/src packages/i18n/src` (vacío), y una comprobación a 375 px de la ficha y del registro.
   - **Hecho cuando:** la comprobación pasa y no queda ningún `alias ?? t('common.noAlias')` fuera de `person-label.ts`.
 
-- [ ] **T9. Semilla, smoke y demostración extremo a extremo.** Cubre la demostración del plan §1 (criterios 1 y 10 del doc 07 §4).
+- [x] **T9. Semilla, smoke y demostración extremo a extremo.** Cubre la demostración del plan §1 (criterios 1 y 10 del doc 07 §4).
   - **Qué se hace:**
     - **Semilla:** «Maladeta» con `rescatista1` confirmado y otro aceptado desmarcado (plan §3).
     - **`smoke.sh`:** el bloque del plan §3.

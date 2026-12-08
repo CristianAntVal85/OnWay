@@ -47,8 +47,7 @@ export function useMissionHistory(userId: string | undefined, page: number, page
   const api = useApi();
   return useQuery({
     queryKey: userId ? ['admin', 'users', 'history', userId, page, pageSize] : ['my-profile', 'history', page, pageSize],
-    queryFn: ({ signal }) =>
-      userId ? api.listUserHistory({ params: { userId }, query: { page, pageSize } }, { signal }) : api.listMyHistory({ query: { page, pageSize } }, { signal }),
+    queryFn: ({ signal }) => (userId ? api.listUserHistory({ params: { userId }, query: { page, pageSize } }, { signal }) : api.listMyHistory({ query: { page, pageSize } }, { signal })),
     placeholderData: keepPreviousData,
   });
 }

@@ -78,7 +78,7 @@ export async function seedDemo(owner: DbConnection, demo: Demo, options: SeedOpt
     const profiles = await seedProfiles(pool, organization.organizationId, demo, options);
     const skills = await seedSkills(pool, organization.organizationId, demo, options);
     const aliases = await seedAliases(pool, organization.organizationId, demo);
-    const participations = await seedParticipations(pool, organization.organizationId, demo);
+    const participations = (await seedParticipations(pool, organization.organizationId, demo)) + (await seedAttendance(pool, organization.organizationId, demo));
     return { ...organization, missions, routes, missionRoutes, profiles, skills, aliases, participations };
   } finally {
     await pool.end();
@@ -382,7 +382,8 @@ async function seedMissions(pool: pg.Pool, orgId: string, demo: Demo, options: S
         await client.query(`UPDATE missions SET status = 'active', activated_at = now() WHERE id = $1`, [missionId]);
         await audit('mission_activated', { withoutValidatedRoute: true });
       }
-      if (mission.status === 'closed') {
+      // A closed mission with an attendance stays active here: `seedAttendance` closes it once the profiles exist (INV-20, INV-11).
+      if (mission.status === 'closed' && !mission.attendance) {
         await client.query(`UPDATE missions SET status = 'closed', closed_at = now() WHERE id = $1`, [missionId]);
         await audit('mission_closed', { attended: 0, accepted: 0 });
       }
@@ -686,6 +687,79 @@ async function seedParticipations(pool: pg.Pool, orgId: string, demo: Demo): Pro
         created += 1;
       }
       await client.query('COMMIT');
+    } catch (error) {
+      await client.query('ROLLBACK').catch(() => undefined);
+      throw error;
+    } finally {
+      client.release();
+    }
+  }
+  return created;
+}
+
+/**
+ * The participants of a closed demo mission (H6-privacidad), as `addMissionParticipants` and `closeMission` would leave them: accepted by the
+ * coordinator, then closed with `participated` and `attendance_confirmed_*` set for each (INV-27), with the same lines of the history (INV-16).
+ * Only for a mission that `seedMissions` left active for it: a stack where the mission is already closed is left alone (INV-11), so only a new
+ * database brings this history. Returns the participations created.
+ */
+async function seedAttendance(pool: pg.Pool, orgId: string, demo: Demo): Promise<number> {
+  let created = 0;
+  for (const mission of demo.missions.filter((m) => m.status === 'closed' && m.attendance)) {
+    const attendance = mission.attendance!;
+    const client = await pool.connect();
+    try {
+      await client.query('BEGIN');
+      await client.query('SELECT pg_advisory_xact_lock($1)', [PARTICIPATIONS_LOCK]);
+      const found = await client.query<{ id: string }>(`SELECT id FROM missions WHERE organization_id = $1 AND lower(name) = lower($2) AND status = 'active'`, [orgId, mission.name]);
+      const missionId = found.rows[0]?.id;
+      if (!missionId) {
+        await client.query('ROLLBACK');
+        continue;
+      }
+      const userOf = async (key: string) => (await client.query<{ id: string }>(`SELECT id FROM users WHERE email = $1`, [demo.members.find((m) => m.key === key)!.email])).rows[0]!.id;
+      const coordinatorId = await userOf(mission.coordinator);
+      const audit = (action: string, detail: Record<string, unknown>) =>
+        client.query(`INSERT INTO audit_log (organization_id, entity_type, entity_id, action, actor_user_id, detail) VALUES ($1, 'mission', $2, $3, $4, $5)`, [
+          orgId,
+          missionId,
+          action,
+          coordinatorId,
+          JSON.stringify(detail),
+        ]);
+
+      const people = [...attendance.participated.map((key) => ({ key, participated: true })), ...attendance.notParticipated.map((key) => ({ key, participated: false }))];
+      let added = 0;
+      for (const person of people) {
+        const userId = await userOf(person.key);
+        const inserted = await client.query(
+          `INSERT INTO participations (organization_id, mission_id, user_id, status, origin, decided_by, decided_at)
+           SELECT $1, $2, $3, 'accepted', 'coordinator', $4, clock_timestamp()
+            WHERE EXISTS (SELECT 1 FROM rescuer_profiles WHERE user_id = $3 AND organization_id = $1 AND status = 'complete')
+           ON CONFLICT (mission_id, user_id) DO NOTHING`,
+          [orgId, missionId, userId, coordinatorId],
+        );
+        added += inserted.rowCount ?? 0;
+      }
+      if (added > 0) await audit('participation_added', { count: added });
+
+      for (const participated of [true, false]) {
+        const ids = await Promise.all(people.filter((p) => p.participated === participated).map((p) => userOf(p.key)));
+        if (ids.length === 0) continue;
+        await client.query(
+          `UPDATE participations SET participated = $4, attendance_confirmed_by = $3, attendance_confirmed_at = clock_timestamp()
+            WHERE organization_id = $1 AND mission_id = $2 AND status = 'accepted' AND user_id = ANY($5::uuid[])`,
+          [orgId, missionId, coordinatorId, participated, ids],
+        );
+      }
+      const accepted = await client.query<{ n: number; attended: number }>(
+        `SELECT count(*)::int AS n, count(*) FILTER (WHERE participated)::int AS attended FROM participations WHERE mission_id = $1 AND status = 'accepted'`,
+        [missionId],
+      );
+      await client.query(`UPDATE missions SET status = 'closed', closed_at = now() WHERE id = $1`, [missionId]);
+      await audit('mission_closed', { attended: accepted.rows[0]!.attended, accepted: accepted.rows[0]!.n });
+      await client.query('COMMIT');
+      created += added;
     } catch (error) {
       await client.query('ROLLBACK').catch(() => undefined);
       throw error;

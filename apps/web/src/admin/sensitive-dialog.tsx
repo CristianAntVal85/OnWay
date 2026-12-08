@@ -32,9 +32,7 @@ export function SensitiveDialog({ userId, name, onClose }: { userId: string; nam
         <dl className="facts">
           <div>
             <dt>{t('admin.sensitive.document')}</dt>
-            <dd className="sensitive-value">
-              {data.document ? `${t(`profile.documentTypes.${data.document.type}`)} · ${data.document.number}` : t('admin.sensitive.noData')}
-            </dd>
+            <dd className="sensitive-value">{data.document ? `${t(`profile.documentTypes.${data.document.type}`)} · ${data.document.number}` : t('admin.sensitive.noData')}</dd>
           </div>
           <div>
             <dt>{t('admin.sensitive.address')}</dt>

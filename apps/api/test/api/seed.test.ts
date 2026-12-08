@@ -67,7 +67,7 @@ describe('seed (T7: R-10, D-H0-17, D-H0-18)', () => {
   it('loads the agreed demo and a second run changes nothing', async () => {
     const { owner } = inject('database');
     const first = await seedDemo(owner, demo, options);
-    expect(first).toMatchObject({ seeded: true, missions: 3, routes: 6, missionRoutes: 4, profiles: 5, skills: 9, aliases: 8, participations: 3 });
+    expect(first).toMatchObject({ seeded: true, missions: 3, routes: 6, missionRoutes: 4, profiles: 5, skills: 9, aliases: 8, participations: 5 });
     orgId = first.organizationId;
     const before = await fingerprint();
 
@@ -280,8 +280,30 @@ describe('seed (T7: R-10, D-H0-17, D-H0-18)', () => {
         expect(row.activated_at !== null).toBe(wanted.status !== 'planning');
         expect(row.closed_at !== null).toBe(wanted.status === 'closed');
       }
-      // Participations (H6-voluntariado): only in the active one.
-      expect(await count(`SELECT count(*) n FROM participations pa JOIN missions m ON m.id = pa.mission_id WHERE pa.organization_id = $1 AND m.status <> 'active'`, [orgId])).toBe(0);
+      // Participations: in the active one (H6-voluntariado) and the attendance of the closed one (H6-privacidad); none in planning.
+      expect(await count(`SELECT count(*) n FROM participations pa JOIN missions m ON m.id = pa.mission_id WHERE pa.organization_id = $1 AND m.status = 'planning'`, [orgId])).toBe(0);
+    });
+
+    it('the closed one has rescatista4 confirmed and rescatista3 accepted but unmarked, closed as `closeMission` does (RN-19, INV-27, H6-privacidad)', async () => {
+      const closed = demo.missions.find((m) => m.status === 'closed' && m.attendance)!;
+      const rows = await fixtures.query<{ email: string; status: string; origin: string; participated: boolean; confirmed: boolean }>(
+        `SELECT u.email, pa.status::text, pa.origin::text, pa.participated, pa.attendance_confirmed_at IS NOT NULL AND pa.attendance_confirmed_by = m.coordinator_id AS confirmed
+           FROM participations pa JOIN missions m ON m.id = pa.mission_id JOIN users u ON u.id = pa.user_id
+          WHERE m.organization_id = $1 AND m.name = $2 AND m.status = 'closed' ORDER BY u.email`,
+        [orgId, closed.name],
+      );
+      expect(rows).toEqual([
+        { email: 'rescatista3@example.org', status: 'accepted', origin: 'coordinator', participated: false, confirmed: true },
+        { email: 'rescatista4@example.org', status: 'accepted', origin: 'coordinator', participated: true, confirmed: true },
+      ]);
+      const history = await fixtures.query<{ action: string; detail: Record<string, unknown> }>(
+        `SELECT a.action, a.detail FROM audit_log a JOIN missions m ON m.id = a.entity_id WHERE m.organization_id = $1 AND m.name = $2 AND a.action IN ('participation_added', 'mission_closed') ORDER BY a.id`,
+        [orgId, closed.name],
+      );
+      expect(history).toEqual([
+        { action: 'participation_added', detail: { count: 2 } },
+        { action: 'mission_closed', detail: { attended: 1, accepted: 2 } },
+      ]);
     });
 
     it('the active one has a team assigned, whose members are Accepted, and a Pendiente volunteer, each with its line of the history (H6-voluntariado)', async () => {
@@ -377,7 +399,7 @@ describe('seed (T7: R-10, D-H0-17, D-H0-18)', () => {
       expect(await count(`SELECT count(*) n FROM missions WHERE organization_id = $1`, [first.organizationId])).toBe(0);
 
       const second = await seedDemo(owner, other, options);
-      expect(second).toEqual({ seeded: false, organizationId: first.organizationId, missions: 3, routes: 6, missionRoutes: 4, profiles: 0, skills: 0, aliases: 0, participations: 3 });
+      expect(second).toEqual({ seeded: false, organizationId: first.organizationId, missions: 3, routes: 6, missionRoutes: 4, profiles: 0, skills: 0, aliases: 0, participations: 5 });
       expect(await count(`SELECT count(*) n FROM missions WHERE organization_id = $1`, [first.organizationId])).toBe(3);
       expect(await count(`SELECT count(*) n FROM routes WHERE organization_id = $1`, [first.organizationId])).toBe(6);
     });

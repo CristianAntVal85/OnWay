@@ -586,7 +586,20 @@ export interface Messages {
       empty: string;
       emptyFiltered: string;
       clearFilters: string;
-      actions: Record<'sensitive_data_read' | 'certificate_opened' | 'personal_data_deleted' | 'signup_requested' | 'signup_approved' | 'signup_rejected' | 'account_active' | 'account_disabled' | 'role_changed' | 'invite_code_rotated' | 'password_reset', string>;
+      actions: Record<
+        | 'sensitive_data_read'
+        | 'certificate_opened'
+        | 'personal_data_deleted'
+        | 'signup_requested'
+        | 'signup_approved'
+        | 'signup_rejected'
+        | 'account_active'
+        | 'account_disabled'
+        | 'role_changed'
+        | 'invite_code_rotated'
+        | 'password_reset',
+        string
+      >;
     };
     inviteCode: {
       title: string;

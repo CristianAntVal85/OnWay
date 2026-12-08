@@ -2,8 +2,9 @@
 # Comprobación de humo de la pila de `docker compose up`: salud, página de acceso y el ciclo
 # login -> getMe -> logout con cookie y CSRF, para un administrador, un coordinador y dos rescatistas (uno con el perfil incompleto). Comprueba también el acceso de H5:
 # el administrador lee el código de invitación y los demás reciben 403, lista a los usuarios (H5-usuarios; un coordinador recibe 403 y la ficha no trae documento ni dirección), `register` con un código inválido da REGISTRATION_FAILED,
-# `forgotPassword` responde 202, los equipos (H5-equipos: 4 con su código, selector de rescatistas sin contacto, 403 del rescatista y alias del responsable en Mis misiones) y la bandeja del administrador trae la solicitud de `pendiente@example.org`. No registra ninguna cuenta ni
-# envía ningún correo (el correo del `forgotPassword` no existe), así que no deja nada en la pila.
+# `forgotPassword` responde 202, los equipos (H5-equipos: 4 con su código, selector de rescatistas sin contacto, 403 del rescatista y alias del responsable en Mis misiones) y la bandeja del administrador trae la solicitud de `pendiente@example.org`.
+# Y la privacidad (H6): historial de rescatista4, registro de accesos de rescatista1 y la lectura auditada del administrador. No registra ninguna cuenta ni
+# envía ningún correo (el correo del `forgotPassword` no existe); solo deja en el registro de accesos la línea de esa lectura.
 # Uso (desde la raíz del repositorio): infra/scripts/smoke.sh [URL]   (por defecto http://localhost:8080)
 # La contraseña es la ficticia y pública de data/seed/demo.json (R-10); no hay ninguna otra.
 # También comprueba en la base real los roles (regla inviolable 1): necesita `docker compose` y el servicio `db`;
@@ -243,6 +244,41 @@ my_missions="$(curl -s -b "$jar" "$base/api/v1/my/missions?pageSize=50")"
 echo "$my_missions" | grep -Eq '"coordinatorAlias":"[a-z]' || fail "listMyMissions of rescatista1 carries no coordinatorAlias: $my_missions"
 echo "$my_missions" | grep -q '"coordinatorName":"' && fail "listMyMissions of rescatista1 carries the name of the coordinator: $my_missions"
 echo "ok  teams: the coordinator lists the active teams, the 4 demo ones with their code, the rescuer picker has 5 people and no contact, team members and mission responsibles by alias (B-07), rescatista1 gets 403 and sees the alias of the responsible, not the name"
+
+# Privacidad (H6-privacidad): el historial de rescatista4 (la semilla cierra «Maladeta» con él confirmado; solo en una base creada desde H6:
+# en una pila más antigua la misión ya estaba cerrada y no se toca, INV-11), el registro de accesos de rescatista1 y la lectura auditada del administrador,
+# que deja su línea en el registro (INV-19). El coordinador recibe 403 en ambas. No borra nada: eliminar los datos lo prueba el E2E.
+login_as coordinador@example.org
+closed="$(curl -s -b "$jar" "$base/api/v1/missions?status=closed&pageSize=50")"
+closed_id="$(echo "$closed" | sed -n 's/.*"id":"\([^"]*\)","name":"Simulacro ficticio · Maladeta".*/\1/p')"
+[ -n "$closed_id" ] || fail "the closed demo mission is not listed: $closed"
+attendees="$(curl -s -b "$jar" "$base/api/v1/missions/$closed_id/participations?status=accepted" | sed -n 's/.*"total":\([0-9]*\).*/\1/p')"
+login_as rescatista4@example.org
+history="$(curl -s -b "$jar" "$base/api/v1/my/history?pageSize=50")"
+echo "$history" | grep -Eq '"total":[0-9]+' || fail "listMyHistory of rescatista4 returned no page: $history"
+if [ "${attendees:-0}" -gt 0 ]; then
+  echo "$history" | grep -q 'Simulacro ficticio · Maladeta' || fail "listMyHistory of rescatista4 does not show «Maladeta»: $history"
+  history_note="with «Maladeta»"
+else
+  history_note="(this database predates H6: «Maladeta» has no participants)"
+fi
+login_as rescatista1@example.org
+[ "$(status -b "$jar" "$base/api/v1/my/access-log")" = 200 ] || fail "listMyAccessLog of rescatista1 is not 200"
+login_body="$(: >"$jar"; curl -s -c "$jar" -b "$jar" -H 'Content-Type: application/json' -d "{\"email\":\"admin@example.org\",\"password\":\"$password\"}" "$base/api/v1/auth/login")"
+csrf="$(echo "$login_body" | sed -n 's/.*"csrfToken":"\([^"]*\)".*/\1/p')"
+rescuer_id="$(curl -s -b "$jar" "$base/api/v1/admin/users?q=rescatista1@example.org" | sed -n 's/.*"userId":"\([^"]*\)".*/\1/p' | head -1)"
+[ -n "$rescuer_id" ] || fail "the administrator does not find rescatista1"
+before="$(curl -s -b "$jar" "$base/api/v1/admin/audit-log?onlyAccessToPersonalData=true&userId=$rescuer_id&pageSize=1" | sed -n 's/.*"total":\([0-9]*\).*/\1/p')"
+sensitive_out="$(curl -s -w ' %{http_code}' -b "$jar" -X POST -H "X-CSRF-Token: $csrf" "$base/api/v1/admin/users/$rescuer_id/sensitive")"
+[ "${sensitive_out##* }" = 200 ] || fail "readUserSensitive of rescatista1 is not 200: $sensitive_out"
+echo "$sensitive_out" | grep -q '"number":"00000001R"' || fail "readUserSensitive does not decrypt the document"
+after="$(curl -s -b "$jar" "$base/api/v1/admin/audit-log?onlyAccessToPersonalData=true&userId=$rescuer_id&pageSize=1")"
+echo "$after" | grep -q '"action":"sensitive_data_read"' || fail "the read left no line in listAuditLog: $after"
+[ "$(echo "$after" | sed -n 's/.*"total":\([0-9]*\).*/\1/p')" = "$((before + 1))" ] || fail "the read must add exactly one line to the register ($before before): $after"
+login_as coordinador@example.org
+[ "$(status -b "$jar" "$base/api/v1/admin/audit-log")" = 403 ] || fail "listAuditLog as coordinator must be 403"
+[ "$(status -b "$jar" -X POST "$base/api/v1/admin/users/$rescuer_id/sensitive")" = 403 ] || fail "readUserSensitive as coordinator must be 403"
+echo "ok  privacy: rescatista4's history $history_note, rescatista1's access log, the administrator's read is audited (one more line), coordinator 403 on both"
 
 register_body="{\"email\":\"smoke-register@example.org\",\"password\":\"$password\",\"passwordConfirm\":\"$password\",\"displayName\":\"Smoke ficticio\",\"inviteCode\":\"INVALID-CODE-0000\",\"locale\":\"es\"}"
 register_out="$(curl -s -w ' %{http_code}' -H 'Content-Type: application/json' -d "$register_body" "$base/api/v1/auth/register")"

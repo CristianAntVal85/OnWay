@@ -124,6 +124,19 @@ describe('data/seed/demo.json (D-H0-18, R-10)', () => {
     expect(Demo.safeParse({ ...raw(), missions: [{ ...active, volunteers: ['coordinator-es'] }] }).success).toBe(false);
   });
 
+  it('closes «Maladeta» with rescatista4 confirmed and rescatista3 unmarked (rescatista1 keeps no participation: the smoke checks INV-28 with it); an attendance only in a closed mission, with complete rescuers, once each (H6-privacidad)', () => {
+    const closed = demo.missions.find((m) => m.status === 'closed')!;
+    expect(closed.attendance).toEqual({ participated: ['rescuer-4'], notParticipated: ['rescuer-3'] });
+    const missions = raw().missions as Record<string, unknown>[];
+    const active = missions.find((m) => m.status === 'active')!;
+    const closedRaw = missions.find((m) => m.status === 'closed')!;
+    expect(Demo.safeParse({ ...raw(), missions: [{ ...active, attendance: { participated: ['rescuer-1'] } }] }).success).toBe(false);
+    expect(Demo.safeParse({ ...raw(), missions: [{ ...closedRaw, attendance: { participated: ['rescuer-6'] } }] }).success).toBe(false);
+    expect(Demo.safeParse({ ...raw(), missions: [{ ...closedRaw, attendance: { participated: ['coordinator-es'] } }] }).success).toBe(false);
+    expect(Demo.safeParse({ ...raw(), missions: [{ ...closedRaw, attendance: { participated: ['rescuer-1'], notParticipated: ['rescuer-1'] } }] }).success).toBe(false);
+    expect(Demo.safeParse({ ...raw(), missions: [{ ...closedRaw, attendance: { participated: [] } }] }).success).toBe(false);
+  });
+
   it('gives rescatista1 to rescatista5 one to three courses and skills, with a single invented certificate (H5-habilidades)', () => {
     const rescuers = demo.members.filter((m) => m.role === 'rescuer');
     expect(rescuers.map((m) => [m.key, m.skills.length])).toEqual([
