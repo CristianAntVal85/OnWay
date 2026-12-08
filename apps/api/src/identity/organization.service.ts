@@ -38,6 +38,7 @@ export class OrganizationService {
       .innerJoin(users, eq(users.id, memberships.userId))
       .where(and(eq(memberships.organizationId, principal.orgId), eq(memberships.role, 'coordinator'), eq(memberships.status, 'active'), isNull(users.anonymizedAt)))
       .orderBy(sql`lower(${memberships.alias}) NULLS LAST`, asc(users.id));
-    return { items: rows };
+    // The query leaves out anonymized accounts, so none of these is anonymized (D-P1).
+    return { items: rows.map((row) => ({ ...row, anonymized: false })) };
   }
 }

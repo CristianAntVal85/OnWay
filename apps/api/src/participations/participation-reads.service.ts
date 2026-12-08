@@ -32,6 +32,7 @@ const toItem = (row: ItemRow): ListItem => ({
   id: row.id,
   userId: row.user_id,
   alias: row.alias ?? '',
+  anonymized: false, // TODO(T3)
   teams: row.teams,
   status: row.status,
   origin: row.origin,
@@ -106,7 +107,14 @@ export class ParticipationReadsService {
       SELECT pa.id, ms.alias, ${TEAMS_OF_PERSON} AS teams FROM ${PARTICIPATIONS_FROM}
        WHERE pa.organization_id = ${orgId} AND pa.mission_id = ${missionId} AND pa.status = 'accepted'
        ORDER BY lower(ms.alias) NULLS LAST, pa.id`);
-    return { items: (rows as unknown as { id: string; alias: string | null; teams: ListItem['teams'] }[]).map((r) => ({ participationId: r.id, alias: r.alias ?? '', teams: r.teams })) };
+    return {
+      items: (rows as unknown as { id: string; alias: string | null; teams: ListItem['teams'] }[]).map((r) => ({
+        participationId: r.id,
+        alias: r.alias ?? '',
+        anonymized: false /* TODO(T3) */,
+        teams: r.teams,
+      })),
+    };
   }
 
   /** A mission of the caller's organization, in any state (the staff reads all of them), or `NOT_FOUND` (INV-01). */

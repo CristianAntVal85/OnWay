@@ -2,7 +2,7 @@
 
 Plan: `specs/H6-privacidad/plan.md`. Las tareas van en orden de dependencia, con un commit por tarea: `<tipo>(H6-privacidad): Tn <resumen>`. Rama: `hito/H6-privacidad`.
 
-- [ ] **T1. Contrato, decisiones y documentos de entrada.** Cubre D-P1 a D-P8, RF-809 y RF-810 (la aclaración) y las notas de las 7 operaciones.
+- [x] **T1. Contrato, decisiones y documentos de entrada.** Cubre D-P1 a D-P8, RF-809 y RF-810 (la aclaración) y las notas de las 7 operaciones.
   - **Qué se hace:**
     - **Contrato:**
       - `PersonRef` gana `anonymized: z.boolean()`, en `common.ts`;

@@ -1,6 +1,6 @@
 # OnWay — Documento 01: Visión, alcance y requisitos funcionales
 
-Versión: 1.13 (borrador) · Fecha: 2026-12-07 · Estado: pendiente de revisión por el propietario del producto
+Versión: 1.14 (borrador) · Fecha: 2026-12-08 · Estado: pendiente de revisión por el propietario del producto
 
 Los elementos marcados como *(propuesto)* los ha añadido el arquitecto como consecuencia de tus decisiones y están pendientes de confirmar. El resto sale directamente de lo que has definido. El nombre del producto es **OnWay** (antes OnCourse).
 
@@ -399,7 +399,7 @@ Formato: ID, descripción, criterios de aceptación. Prioridad MoSCoW entre par�
 
 **RF-810 (Should) Protección de datos sensibles.** Documento de identidad y dirección solo los ven el propio rescatista y el administrador de organización (D-24).
 - Cada consulta de estos datos por el administrador queda registrada.
-- Nunca aparecen en listas, exportaciones ni respuestas de API pensadas para listas (RN-21).
+- Nunca aparecen en listas, exportaciones ni respuestas de API pensadas para listas (RN-21). La excepción es la descarga de sus propios datos que pide el titular (RF-812): esa sí los lleva completos, porque es su derecho de acceso (D-P3, `H6-privacidad`). «Exportaciones» son las de terceros: GPX, KML y listas.
 
 **RF-811 (Could, segunda entrega) Filtrar voluntarios por habilidad** *(propuesto)*.
 
@@ -556,6 +556,9 @@ Las preguntas técnicas Q-26 a Q-30 están en el documento 04.
 Los bocetos de baja fidelidad de las 15 vistas están en un lienzo aparte y acompañan al documento 02.
 
 ## 12. Registro de cambios
+
+**1.14 (2026-12-08)**
+- RF-810 (decisión del usuario al planificar `H6-privacidad`, D-P3): la descarga de los propios datos (RF-812) lleva documento y dirección completos; la prohibición de «exportaciones» se refiere a las de terceros.
 
 **1.13 (2026-12-07)**
 - D-35 (decisiones del usuario al planificar la issue B-07, `specs/alias/`): las listas del administrador conservan el nombre (D-AL1); el selector «Coordinador responsable» también pasa a alias (D-AL2). La referencia a la issue pasa de B-02 a B-07.
