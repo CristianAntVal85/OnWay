@@ -131,7 +131,7 @@ Plan: `specs/H6-privacidad/plan.md`. Las tareas van en orden de dependencia, con
     4. `ONWAY_HTTP_PORT=18080 infra/scripts/smoke.sh`, para ver el bloque nuevo.
   - **Hecho cuando:** la demostración pasa en los dos formatos y el bloque nuevo del smoke pasa.
 
-- [ ] **T10. Documentos de cierre y verificación completa.** Cubre los criterios 2 y 11 del doc 07 §4.
+- [x] **T10. Documentos de cierre y verificación completa.** Cubre los criterios 2 y 11 del doc 07 §4.
   - **Qué se hace:**
     - **Documentos:** los de «En T10» del plan §7.
     - **Doc 07:** la fila «Tal como se construyó (`H6-privacidad`)», con las desviaciones y las 97 montadas.
@@ -141,3 +141,21 @@ Plan: `specs/H6-privacidad/plan.md`. Las tareas van en orden de dependencia, con
   - **Archivos:** `docs/02-flujo-coordinador-y-vistas.md`, `docs/07-plan-de-implementacion.md`, `docs/estado.md`, `docs/historial.md`, `CLAUDE.md` y `specs/H6-privacidad/tasks.md`.
   - **Comprobación:** `pnpm lint && pnpm format:check && pnpm typecheck && pnpm build && pnpm test && pnpm --filter @onway/api test:db && pnpm --filter @onway/api test:api && db/tests/run-postgis.sh`, y el E2E entero con `CI=1` en `onway-e2e` (plan §6).
   - **Hecho cuando:** todo está en verde y los documentos están al día.
+  - **Resultado (2026-12-08):** todo en verde a la primera. `lint`, `format:check`, `typecheck` y `build`; `test` (i18n 8, api 226, web 1157, más contracts y geo); `test:db` 112 (11 archivos); `test:api` 699 (40 archivos); `run-postgis.sh` 194 PASS; E2E entero con `CI=1` en `onway-e2e` reconstruida, **221 de 221**, sin intermitentes. `smoke.sh` sobre `onway-e2e` (base nueva) en verde con el bloque de privacidad.
+
+## Desviaciones y decisiones que el plan no cubría
+
+- **Confirmado de la semilla:** `rescatista4`, no `rescatista1`. Con `rescatista1` en «Maladeta», cualquier coordinador abre su certificado (INV-28) y el smoke perdía su comprobación del 404. `rescatista1` sigue sin participaciones.
+- **Foco en «Ver datos sensibles»:** el botón «Ver los datos» se desactivaba con el foco dentro y, en Chrome, el foco caía a `body` y Escape dejaba de cerrar el diálogo. Visto en la comprobación a 375 px; ahora el foco pasa a «Cerrar» y una prueba lo cubre con Escape.
+- **Filtro de persona del registro:** llega desde la ficha (`?audit.user=`, «Ver su registro de accesos»), no es un selector. Así la página no lista a toda la organización ni añade otra lectura de usuarios.
+- **«Solo accesos a datos personales»** es la vista por defecto y no cuenta como filtro para el mensaje de vacío.
+- **Rama:** sale de `docs/estado-tras-alias` (PR #39 abierta).
+- **Doc 06:** editado a mano en las filas de estas operaciones, porque el generador borraba las notas escritas a mano.
+- **`AuthService.confirmPassword`:** se extrae de `changePassword`.
+- **Prueba de ruta no montada:** usa ahora `adaptRoute` (H9), porque `/my/history` ya está montada.
+- **Pruebas de la web:** van en `apps/web/test/`, como las demás, y no junto al componente.
+- **`person-label.ts`:** nace en T7 y no en T8.
+- **`HistorySection`:** sirve también a la ficha del administrador (`useMissionHistory(userId?)`).
+- **`addressText`:** se comparte entre Mi perfil y el diálogo del administrador.
+- **Formato:** T9 incluye el formateo con Prettier de líneas de T7 y T8.
+- **E2E:** la persona borrada se busca por su identificador, porque su correo también se anonimiza. `createApprovedRescuer` acepta el idioma, y la demostración entra al proyecto `mobile`.
