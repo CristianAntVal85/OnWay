@@ -172,8 +172,12 @@ describe.each(LANGUAGES)('administración: registro de accesos (%s)', (language,
     const log = await region();
     expect(await within(log).findByText(A.personFilter.replace('{{name}}', 'Persona Ficticia 2'))).toBeTruthy();
     expect(calls('GET', '/admin/audit-log').at(-1)!.query.get('userId')).toBe(RESCUER);
+    // Llega desde la ficha: el registro queda a la vista y con el foco, aunque esté al final de la página.
+    await waitFor(() => expect(document.activeElement).toBe(within(log).getByRole('heading', { name: A.title })));
+    expect(screen.getAllByRole('heading', { level: 2 })[0]!.textContent).toBe(A.title); // va primero
     await user.click(within(log).getByRole('button', { name: A.allPeople }));
     await waitFor(() => expect(calls('GET', '/admin/audit-log').at(-1)!.query.get('userId')).toBeNull());
+    expect(screen.getAllByRole('heading', { level: 2 })[0]!.textContent).toBe(A.title); // no se mueve al quitar el filtro
   });
 
   it('el error se dice con reintento', async () => {

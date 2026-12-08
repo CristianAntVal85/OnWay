@@ -1,4 +1,4 @@
-import { useId } from 'react';
+import { useEffect, useId, useRef } from 'react';
 import { useTranslation } from 'react-i18next';
 import { useSearchParams } from 'react-router';
 import { AuditAction } from '@onway/contracts';
@@ -38,6 +38,18 @@ export function AuditLogSection() {
   // La persona del filtro llega desde su ficha («Ver su registro de accesos»): aquí solo se nombra y se puede quitar.
   const person = useUser(userId, Boolean(userId));
   const ids = { action: useId(), from: useId(), to: useId(), only: useId() };
+  const titleRef = useRef<HTMLHeadingElement>(null);
+
+  // Desde la ficha («Ver su registro de accesos») el registro se lleva a la vista y recibe el foco.
+  // Tras el foco que `Shell` da a `main` al navegar (su efecto corre después del de esta sección), por eso en la tarea siguiente.
+  useEffect(() => {
+    if (!userId) return;
+    const timer = setTimeout(() => {
+      titleRef.current?.scrollIntoView?.({ block: 'start' });
+      titleRef.current?.focus({ preventScroll: true });
+    }, 0);
+    return () => clearTimeout(timer);
+  }, [userId]);
 
   const update = (changes: Record<string, string | null>) =>
     setParams(
@@ -60,7 +72,9 @@ export function AuditLogSection() {
 
   return (
     <section className="admin-section" aria-labelledby="audit-title">
-      <h2 id="audit-title">{t('admin.audit.title')}</h2>
+      <h2 id="audit-title" ref={titleRef} tabIndex={-1}>
+        {t('admin.audit.title')}
+      </h2>
       <p className="form-note">{t('admin.audit.intro')}</p>
 
       <div className="audit-filters">
