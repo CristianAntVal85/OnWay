@@ -3,7 +3,8 @@ import { useTranslation } from 'react-i18next';
 import { Dialog } from '../components/dialog';
 import { ErrorState, LoadingState } from '../components/states';
 import { useAttendanceCandidates } from './queries';
-import { aliasText, teamsText } from './volunteer-card';
+import { teamsText } from './volunteer-card';
+import { personLabel } from '../components/person-label';
 
 export type Attendance = { participationId: string; participated: boolean }[];
 
@@ -72,7 +73,7 @@ export function AttendanceDialog({ missionId, busy, error, onConfirm, onCancel }
                 <label className="check-row">
                   <input type="checkbox" checked={!unmarked.has(item.participationId)} onChange={() => toggle(item.participationId)} />
                   <span>
-                    <span className="attendance-alias">{aliasText(item.alias, t)}</span>
+                    <span className="attendance-alias">{personLabel(item, t)}</span>
                     <span className="attendance-teams">{teamsText(item.teams, t)}</span>
                   </span>
                 </label>

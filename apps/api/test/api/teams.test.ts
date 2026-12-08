@@ -168,7 +168,7 @@ describe('listTeams and getTeam (RF-801, D-34, INV-01)', () => {
     const team = await detail(await get(org.coordinatorSession, `/teams/${alicante}`));
     expect(team.memberCount).toBe(2);
     for (const member of team.members) {
-      expect(Object.keys(member).sort()).toEqual(['alias', 'id']);
+      expect(Object.keys(member).sort()).toEqual(['alias', 'anonymized', 'id']);
       expect(member.alias).toBe(await aliasOfId(member.id));
     }
     expect(sortedByAlias(team.members)).toBe(true);

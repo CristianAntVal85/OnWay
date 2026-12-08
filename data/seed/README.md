@@ -33,13 +33,15 @@ Equipos, con su código de tres letras (H5-equipos): Valle de Tena (Biescas, `BS
 
 ## Misiones (H1)
 
-Tres misiones inventadas en el Pirineo central, una por estado, todas con «ficticio» en el nombre. Las crea el comando `seed` como las crearía la aplicación (misma altitud calculada por el servidor, mismas filas de historial: `mission_created`, `point_added`, `mission_activated`, `mission_closed`). No llevan participaciones (llegan con H6). Se crean si no existen por nombre, así que una pila sembrada antes de H1 las recibe en el siguiente `up`.
+Tres misiones inventadas en el Pirineo central, una por estado, todas con «ficticio» en el nombre. Las crea el comando `seed` como las crearía la aplicación (misma altitud calculada por el servidor, mismas filas de historial: `mission_created`, `point_added`, `mission_activated`, `mission_closed`). Se crean si no existen por nombre, así que una pila sembrada antes de H1 las recibe en el siguiente `up`.
 
 | Misión | Estado | Responsable | Puntos |
 |---|---|---|---|
 | Simulacro ficticio · Circo de Piedrafita | planificación | `coordinador@example.org` | solo objetivo |
 | Simulacro ficticio · Valle de Ordesa | activa | `coordinador@example.org` | origen, intermedio y reunión |
 | Simulacro ficticio · Maladeta | cerrada | `coordinatrice@example.org` | solo objetivo |
+
+**Asistencia de «Maladeta» (H6-privacidad).** La misión cerrada lleva dos participantes aceptados por la coordinadora: `rescatista4`, **marcado** como que participó, y `rescatista3`, **desmarcado** (RN-19, D-27). Así `rescatista4` tiene «Maladeta» en su «Historial de misiones» y `rescatista3` no. `seed` la deja activa, añade las participaciones cuando ya existen los perfiles y la cierra como `closeMission`: `participated` y `attendance_confirmed_*` en cada una (INV-27) y las filas `participation_added` y `mission_closed`. Es `rescatista4` y no `rescatista1` para que `rescatista1` siga **sin ninguna participación**: el smoke comprueba con él que un coordinador sin participación suya recibe 404 en su certificado (INV-28). Como una misión cerrada no admite participaciones (INV-11), **una pila donde «Maladeta» ya estaba cerrada antes de H6 se queda sin ellas**: solo una base nueva (`docker compose down -v` y `up`) trae este historial. El smoke lo detecta y lo dice.
 
 Las altitudes no están en `demo.json`: las da el `ElevationProvider` configurado (con el DEM de Copernicus de `geodata`, las reales; en el E2E, las del DEM sintético). Si ningún origen cubre un punto, la misión se omite con un aviso y se crea en una ejecución posterior.
 

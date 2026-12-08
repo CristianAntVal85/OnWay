@@ -6,6 +6,7 @@ import { formatDate, formatDateTime } from '../missions/format';
 import { writeFailureMessage } from '../missions/errors';
 import { PopupBlockedError, useOpenCertificate } from '../profile/skills';
 import { useBulkParticipations, useParticipationCard } from './queries';
+import { personLabel } from '../components/person-label';
 
 type Card = OperationOutput<'getParticipationCard'>;
 type Skill = Card['skills'][number];
@@ -15,9 +16,6 @@ const dateOnly = (value: string, locale: string) => formatDate(`${value}T12:00:0
 
 export const teamsText = (teams: readonly TeamRef[], t: (key: string, options?: Record<string, unknown>) => string) =>
   teams.length === 0 ? t('volunteers.list.noTeam') : teams.map((team) => t('volunteers.list.team', { name: team.name, locality: team.locality })).join(', ');
-
-/** El alias (D-35). El servidor lo garantiza (D-V7); si llegara vacío, un texto genérico y nunca otro dato de la persona. */
-export const aliasText = (alias: string, t: (key: string) => string) => (alias.trim() === '' ? t('volunteers.list.noAlias') : alias);
 
 interface Props {
   missionId: string;
@@ -115,7 +113,7 @@ export function VolunteerCard({ missionId, participationId, canManage, onClose, 
       <dl className="facts-grid">
         <div>
           <dt>{t('volunteers.card.alias')}</dt>
-          <dd>{aliasText(participation.alias, t)}</dd>
+          <dd>{personLabel(participation, t)}</dd>
         </div>
         <div>
           <dt>{t('volunteers.card.teams')}</dt>
@@ -200,10 +198,10 @@ export function VolunteerCard({ missionId, participationId, canManage, onClose, 
 
       {canManage && participation.status === 'pending' && (
         <div className="lifecycle-actions volunteer-card-actions">
-          <button type="button" className="button button-primary" disabled={bulk.isPending} onClick={() => decide('accept', aliasText(participation.alias, t))}>
+          <button type="button" className="button button-primary" disabled={bulk.isPending} onClick={() => decide('accept', personLabel(participation, t))}>
             {bulk.isPending ? t('volunteers.card.working') : t('volunteers.card.accept')}
           </button>
-          <button type="button" className="button button-secondary" disabled={bulk.isPending} onClick={() => decide('reject', aliasText(participation.alias, t))}>
+          <button type="button" className="button button-secondary" disabled={bulk.isPending} onClick={() => decide('reject', personLabel(participation, t))}>
             {t('volunteers.card.reject')}
           </button>
         </div>

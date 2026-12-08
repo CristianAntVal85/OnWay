@@ -5,13 +5,16 @@ import { SectionCard } from '../components/section-card';
 import { ErrorState, LoadingState } from '../components/states';
 import { countryName } from '../i18n/country-name';
 import { useMySensitive } from './queries';
+import { HistorySection } from './history-section';
+import { PrivacySection } from './privacy-section';
 import { SkillsSection } from './skills-section';
 
 type MyProfile = OperationOutput<'getMyProfile'>;
+type Address = NonNullable<OperationOutput<'getMySensitive'>['address']>;
 
 /**
  * Mi perfil tras el alta (boceto 15): contacto y datos sensibles en bloques separados a propósito, los sensibles ocultos hasta que la
- * persona pulsa «Mostrar» (doc 02 §3.9), y sus equipos en solo lectura.
+ * persona pulsa «Mostrar» (doc 02 §3.9), sus equipos en solo lectura, su historial y «Mis datos y privacidad» (H6-privacidad).
  */
 export function ProfileView({ profile }: { profile: MyProfile }) {
   const { t } = useTranslation();
@@ -46,6 +49,8 @@ export function ProfileView({ profile }: { profile: MyProfile }) {
         )}
       </SectionCard>
       <SkillsSection />
+      <HistorySection />
+      <PrivacySection />
     </>
   );
 }
@@ -60,6 +65,11 @@ function Masked({ shown, spoken }: { shown: string; spoken: string }) {
       <span className="visually-hidden">{spoken}</span>
     </>
   );
+}
+
+/** La dirección en una línea, con el país en el idioma de la interfaz. */
+export function addressText(address: Address, locale: string): string {
+  return `${address.street} ${address.number}${address.floor ? `, ${address.floor}` : ''}, ${address.postalCode} ${address.locality}, ${address.province} (${countryName(address.country, locale)})`;
 }
 
 function SensitiveBlock({ profile }: { profile: MyProfile }) {
@@ -100,7 +110,7 @@ function SensitiveBlock({ profile }: { profile: MyProfile }) {
           <dt>{t('profile.view.address')}</dt>
           <dd className="sensitive-value">
             {address
-              ? `${address.street} ${address.number}${address.floor ? `, ${address.floor}` : ''}, ${address.postalCode} ${address.locality}, ${address.province} (${countryName(address.country, locale)})`
+              ? addressText(address, locale)
               : profile.addressSummary && <Masked shown={profile.addressSummary} spoken={t('profile.view.maskedAddress', { rest: profile.addressSummary.replace(/^•+,\s*/, '') })} />}
           </dd>
         </div>

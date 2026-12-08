@@ -1777,6 +1777,7 @@ body.dialog-open {
 .history-meta {
   color: var(--text-muted);
   font-size: 0.95rem;
+  overflow-wrap: anywhere; /* un alias largo no desborda (bajo de la issue alias) */
 }
 
 @media (min-width: 40rem) {
@@ -4458,4 +4459,81 @@ label.signup-info {
   display: block;
   color: var(--text-muted);
   font-size: 0.95rem;
+}
+
+/* «Mis datos y privacidad» (H6-privacidad, boceto 15): un subtítulo dentro de la sección y las dos acciones, una bajo otra en móvil. */
+.section-subtitle {
+  margin: 1rem 0 0.25rem;
+  font-size: 1rem;
+}
+
+.privacy-actions {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 1rem 1.5rem;
+  align-items: flex-start;
+  margin-top: 1.25rem;
+  padding-top: 1rem;
+  border-top: 1px solid var(--border);
+}
+
+.privacy-actions > div {
+  flex: 1 1 16rem;
+}
+
+.privacy-actions .form-note {
+  margin-top: 0.5rem;
+}
+
+/* ---------- administración: registro de accesos (H6-privacidad T8) ---------- */
+
+.audit-filters {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(10rem, 1fr));
+  gap: 0.75rem;
+  margin: 0.75rem 0;
+}
+
+.audit-filters select,
+.audit-filters input[type='date'] {
+  inline-size: 100%;
+}
+
+.audit-person {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 0.5rem 1rem;
+  grid-column: 1 / -1;
+  margin: 0;
+}
+
+.audit-person {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 0.5rem 1rem;
+  grid-column: 1 / -1;
+  margin: 0;
+}
+
+.audit-only {
+  grid-column: 1 / -1;
+}
+
+.audit-facts {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(9rem, 1fr));
+  gap: 0.25rem 1rem;
+  margin: 0.25rem 0 0;
+}
+
+.audit-facts dt {
+  color: var(--text-muted);
+  font-size: 0.875rem;
+}
+
+.audit-facts dd {
+  margin: 0;
+  overflow-wrap: anywhere;
 }

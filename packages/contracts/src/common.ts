@@ -8,9 +8,10 @@ export const CountryCode = z.string().regex(/^[A-Z]{2}$/, 'ISO 3166-1 alfa-2 en 
 
 /**
  * Referencia a una persona tal como sale en cualquier lista (D-35, B-07): su alias, nunca el nombre ni el contacto.
- * `alias` es `null` solo si la persona aún no tiene (un rescatista con el perfil incompleto); la web enseña «Sin alias».
+ * `alias` es `null` si la persona aún no tiene (un rescatista con el perfil incompleto; la web enseña «Sin alias») o si
+ * eliminó sus datos: entonces `anonymized` es `true` y la web enseña «Participante anónimo» (INV-22, D-P1).
  */
-export const PersonRef = z.strictObject({ id: Id, alias: z.string().nullable() });
+export const PersonRef = z.strictObject({ id: Id, alias: z.string().nullable(), anonymized: z.boolean() });
 /** Referencia con el nombre visible: solo para el administrador, que conserva el nombre en sus listas (D-AL1). */
 export const NamedPersonRef = z.strictObject({ id: Id, displayName: z.string() });
 /** Referencia a un equipo tal como se enseña en listas (RN-21: nombre y localidad). */

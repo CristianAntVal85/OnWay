@@ -1,5 +1,6 @@
 // Consultas y acciones de la administración: altas (RF-106, `H5-acceso`) y usuarios (RF-813, `H5-usuarios`). Nada de reglas aquí: las decide el servidor.
 import { keepPreviousData, useMutation, useQuery, useQueryClient } from '@tanstack/react-query';
+import type { AuditAction } from '@onway/contracts';
 import type { OperationInput } from '@onway/contracts/client';
 import { useApi } from '../session/api-context';
 
@@ -95,4 +96,54 @@ export function useUpdateUser(userId: string) {
 export function useCoordinators() {
   const api = useApi();
   return useQuery({ queryKey: ['coordinators'], queryFn: ({ signal }) => api.listCoordinators({ signal }) });
+}
+
+/**
+ * Leer el documento y la dirección de un rescatista (RF-810, INV-19): es un `POST` porque cada lectura queda en el registro. No se
+ * guarda en la caché de consultas: lo que devuelve vive solo en el diálogo que lo pidió y desaparece al cerrarlo.
+ */
+export function useReadUserSensitive(userId: string) {
+  const api = useApi();
+  const queryClient = useQueryClient();
+  return useMutation({
+    mutationFn: () => api.readUserSensitive({ params: { userId } }),
+    // La lectura añade una línea al registro de accesos: si está abierto, se vuelve a leer.
+    onSettled: () => queryClient.invalidateQueries({ queryKey: AUDIT_KEY }),
+  });
+}
+
+const AUDIT_KEY = ['admin', 'audit-log'] as const;
+export const AUDIT_PAGE_SIZE = 20;
+
+export interface AuditQuery {
+  userId: string;
+  action: (typeof AuditAction.options)[number] | '';
+  from: string;
+  to: string;
+  onlyPersonal: boolean;
+  page: number;
+}
+
+/** Registro de accesos (RF-813, D-P7, D-AL1): solo lectura, del más reciente al más antiguo. */
+export function useAuditLog(query: AuditQuery) {
+  const api = useApi();
+  return useQuery({
+    queryKey: [...AUDIT_KEY, query],
+    queryFn: ({ signal }) =>
+      api.listAuditLog(
+        {
+          query: {
+            ...(query.userId ? { userId: query.userId } : {}),
+            ...(query.action ? { action: query.action } : {}),
+            ...(query.from ? { from: query.from } : {}),
+            ...(query.to ? { to: query.to } : {}),
+            onlyAccessToPersonalData: query.onlyPersonal ? 'true' : 'false',
+            page: query.page,
+            pageSize: AUDIT_PAGE_SIZE,
+          },
+        },
+        { signal },
+      ),
+    placeholderData: keepPreviousData,
+  });
 }

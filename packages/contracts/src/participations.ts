@@ -15,6 +15,7 @@ export const ParticipationListItem = z.strictObject({
   id: Id,
   userId: Id,
   alias: z.string(),
+  anonymized: z.boolean(), // eliminó sus datos (INV-22): la web enseña «Participante anónimo» (D-P1)
   teams: z.array(TeamRef), // [] = "Sin equipo"
   status: ParticipationListStatus,
   origin: ParticipationOrigin,
@@ -80,6 +81,7 @@ export const AddParticipantsResponse = z.strictObject({ added: z.number().int().
 export const AttendanceCandidate = z.strictObject({
   participationId: Id,
   alias: z.string(),
+  anonymized: z.boolean(), // D-P1
   teams: z.array(TeamRef),
 });
 export const AttendanceCandidates = z.strictObject({ items: z.array(AttendanceCandidate) });

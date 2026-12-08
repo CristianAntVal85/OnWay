@@ -1,6 +1,6 @@
 # OnWay — Documento 06: Contratos de API
 
-**Versión:** 1.19 · **Estado:** borrador para revisión · **Fecha:** 7 de diciembre de 2026
+**Versión:** 1.20 · **Estado:** borrador para revisión · **Fecha:** 8 de diciembre de 2026
 **Depende de:** 01 (requisitos), 02 (vistas y permisos), 03 (dominio), 04 (arquitectura), 05 (datos)
 **Código que lo acompaña:** `packages/contracts/` (esquemas Zod, registro de endpoints, pruebas y generadores)
 
@@ -325,6 +325,7 @@ Estas tablas son las que hacen cumplir RN-18 y RN-21. Lo que no aparece aquí **
 | `coordinator` | objeto \| null |  |
 | `coordinator.id` | uuid |  |
 | `coordinator.alias` | texto \| null |  |
+| `coordinator.anonymized` | booleano |  |
 | `target` | objeto |  |
 | `target.lat` | número | ≥-90, ≤90 |
 | `target.lon` | número | ≥-180, ≤180 |
@@ -356,6 +357,7 @@ Estas tablas son las que hacen cumplir RN-18 y RN-21. Lo que no aparece aquí **
 | `coordinator` | objeto \| null |  |
 | `coordinator.id` | uuid |  |
 | `coordinator.alias` | texto \| null |  |
+| `coordinator.anonymized` | booleano |  |
 | `target` | objeto |  |
 | `target.lat` | número | ≥-90, ≤90 |
 | `target.lon` | número | ≥-180, ≤180 |
@@ -414,6 +416,7 @@ Estas tablas son las que hacen cumplir RN-18 y RN-21. Lo que no aparece aquí **
 | `id` | uuid |  |
 | `userId` | uuid |  |
 | `alias` | texto |  |
+| `anonymized` | booleano |  |
 | `teams` | lista de objeto |  |
 | `teams[].id` | uuid |  |
 | `teams[].name` | texto |  |
@@ -433,6 +436,7 @@ Estas tablas son las que hacen cumplir RN-18 y RN-21. Lo que no aparece aquí **
 | `participation.id` | uuid |  |
 | `participation.userId` | uuid |  |
 | `participation.alias` | texto |  |
+| `participation.anonymized` | booleano |  |
 | `participation.teams` | lista de objeto |  |
 | `participation.status` | pending \| accepted \| not_selected |  |
 | `participation.origin` | volunteer \| team \| coordinator |  |
@@ -800,7 +804,8 @@ Una prueba **encontró un fallo real** mientras se escribía el contrato: las co
 | `decideSignupRequests` | `admin_decide_signup(user, aprobar, rol)` por cada usuario, en una transacción (y con un cerrojo consultivo por organización para que dos decisiones no se crucen) |
 | `updateUser` | `admin_set_account_status` y actualización de `memberships.role`; `LAST_ADMIN` y `COORDINATOR_HAS_MISSIONS` se comprueban en el servicio antes. Las misiones no cerradas del coordinador se reasignan con `admin_reassign_missions` (migración 0014, D-U1) en la misma transacción; con `reassignMissionsTo` no válido responde `VALIDATION_FAILED` (`path = reassignMissionsTo`) |
 | `readUserSensitive` | `read_rescuer_sensitive(perfil)`: audita en la misma transacción (INV-19) |
-| `deleteMyData` | `delete_own_rescuer_data()`; el worker borra después los archivos de las claves devueltas |
+| `deleteMyData` | `delete_own_rescuer_data()` (0008, redefinida en 0016: quita el alias y retira las ofertas pendientes, D-P1 y D-P5); la API borra los archivos de las claves devueltas al confirmar la transacción (`afterCommit`, D-P6) |
+| `listMyAccessLog` | `list_my_access_log(límite, desplazamiento)` (0016): alias y rol de quien accedió sin abrir las membresías del personal al rescatista (D-P8) |
 | `getCertificateLink` | El servicio comprueba rol y relación (INV-28), escribe en `audit_log` (INV-26) y firma el enlace |
 | `closeMission` | Una transacción: estado, `closed_at`, `participated` de todos los aceptados; la protegen el `CHECK` y el disparador de INV-27 |
 | `offerToMission` | Insertar en `participations`; el disparador `participations_guard` rechaza el perfil incompleto (INV-20) y la misión no activa |
@@ -868,6 +873,7 @@ Dependencias sin resolver: Resend exige **verificar un dominio** para enviar a c
 
 | Versión | Fecha | Cambio |
 |---|---|---|
+| 1.20 | 2026-12-08 | `H6-privacidad` (T1, `specs/H6-privacidad/`). `PersonRef`, `ParticipationListItem` y `AttendanceCandidate` ganan `anonymized` (D-P1: quien eliminó sus datos sale como «Participante anónimo»). `MyHistoryItem` gana `activatedAt` y `team` (D-P4) y `UserHistoryItem` pasa a ser el mismo esquema. `MyAccessLogItem` cambia `actorDisplayName` por `actor` (`PersonRef`) y `actorRole` (D-P2, D-35). Nuevo `DataExport`, el cuerpo de `exportMyData`, con documento y dirección completos del titular (D-P3). Notas de las 7 operaciones de `H6-privacidad` (D-P5 a D-P7). §10: `deleteMyData` borra los archivos al confirmar y no por el worker (D-P6); `listMyAccessLog` usa `list_my_access_log` (D-P8). 99 operaciones; sin códigos de error nuevos |
 | 1.19 | 2026-12-07 | Issue B-07 (`alias`, T1, `specs/alias/`). D-35 en las listas ya construidas: `PersonRef` pasa de `{id, displayName}` a `{id, alias}` (`alias` es `null` si la persona aún no tiene), así que el responsable de `listMissions` y `getMission`, el `actor` de `listMissionHistory`, los miembros de `getTeam`, `createdBy` y `validatedBy` de las versiones de `getRoute` y el selector `listCoordinators` (D-AL2) salen por alias. `RescuerPickerItem` pierde `displayName` y `q` de `listRescuers` busca solo en el alias (D-AL3). Nuevo `NamedPersonRef` (`{id, displayName}`) para `AuditLogItem`: el administrador conserva el nombre en sus listas (D-AL1). §7.1 separa alias y nombre real. 99 operaciones; sin códigos de error nuevos |
 | 1.18 | 2026-12-05 | `H6-voluntariado` (T1, `specs/H6-voluntariado/`). D-35: las listas enseñan el **alias** y no el nombre. `ParticipationListItem` y `AttendanceCandidate` cambian `displayName` por `alias`; `VolunteerCard` gana `fullName` (el nombre real solo sale en la ficha); `RescuerPickerItem` gana `alias` (`null` solo con `profileComplete=false`) y `q` de `listRescuers` busca también en el alias. Notas de `listParticipations`, `getParticipationCard`, `bulkParticipations` (estado de partida de cada acción, deshacer un quitar con `accept`, `skipped` con `state_changed` o `not_found`), `addParticipants`, `addMissionTeams` y `removeMissionTeam`. 99 operaciones; sin códigos de error nuevos |
 | 1.17 | 2026-11-22 | `H5-equipos` (T1, `specs/H5-equipos/`). `listRescuers` pasa de H6 a H5 (H5 pasa a 28 operaciones y H6 a 16): es el selector de miembros del equipo. `TeamItem` y `TeamDetail` ganan `code` (tres caracteres, único en la organización, Q-36); `CreateTeamRequest` lo exige y `UpdateTeamRequest` lo admite (no toca los alias ya fijados, D-E6). `DUPLICATE_NAME` en equipos lleva `details.field`: `name` o `code`. `addTeamMembers` declara `INVALID_STATE_TRANSITION` (equipo archivado, D-E5). `MyMissionListItem` y `MyMissionDetail` ganan `coordinatorAlias` (D-E3); `listMyMissionRoutes.team` sale también si la persona no es miembro (D-34). Notas de los equipos y de `listRescuers`. 99 operaciones; sin códigos de error nuevos |

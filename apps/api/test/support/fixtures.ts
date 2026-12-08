@@ -152,6 +152,23 @@ export class Fixtures {
     return row!.id;
   }
 
+  /** The rescuer deletes their own data (INV-22, RF-812) through the same function as `deleteMyData`, with their context. Returns the certificate keys. */
+  async anonymize(member: Member): Promise<string[]> {
+    const client = await this.pool.connect();
+    try {
+      await client.query('BEGIN');
+      await client.query(`SELECT set_config('app.org_id', $1, true), set_config('app.user_id', $2, true), set_config('app.role', 'rescuer', true)`, [member.orgId, member.userId]);
+      const { rows } = await client.query<{ key: string }>('SELECT delete_own_rescuer_data() AS key');
+      await client.query('COMMIT');
+      return rows.map((r) => r.key);
+    } catch (error) {
+      await client.query('ROLLBACK');
+      throw error;
+    } finally {
+      client.release();
+    }
+  }
+
   /** An organization with one admin, one coordinator, one rescuer and a team holding the rescuer. */
   async fullOrganization(name: string) {
     const orgId = await this.organization(name);

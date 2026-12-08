@@ -27,6 +27,7 @@ import { ParticipantsSection } from '../participations/participants-section';
 import { useApi } from '../session/api-context';
 import { useCurrentUser } from '../session/session';
 import { MyMissionDetailPage } from './my-mission-detail-page';
+import { personLabel } from '../components/person-label';
 
 type Mission = OperationOutput<'getMission'>;
 type Point = Mission['points'][number];
@@ -212,7 +213,7 @@ function MissionView({ mission, locale, organizationCountry, elevationLookup, re
               <dl className="facts-grid">
                 <div>
                   <dt>{t('missionDetail.fields.coordinator')}</dt>
-                  <dd>{mission.coordinator ? (mission.coordinator.alias ?? t('common.noAlias')) : t('missionDetail.fields.noCoordinator')}</dd>
+                  <dd>{mission.coordinator ? personLabel(mission.coordinator, t) : t('missionDetail.fields.noCoordinator')}</dd>
                 </div>
                 <div>
                   <dt>{t('missionDetail.fields.objective')}</dt>

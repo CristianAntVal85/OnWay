@@ -294,16 +294,18 @@ test('equipo: la localidad es obligatoria (INV-23)', () => {
 });
 
 test('alias en las listas ya construidas (D-35, B-07): PersonRef lleva el alias, nunca el nombre', () => {
-  ok(C.PersonRef, { id: U(1), alias: 'inibernat' });
-  ok(C.PersonRef, { id: U(1), alias: null }); // aún sin alias (perfil incompleto)
+  ok(C.PersonRef, { id: U(1), alias: 'inibernat', anonymized: false });
+  ok(C.PersonRef, { id: U(1), alias: null, anonymized: false }); // aún sin alias (perfil incompleto)
+  ok(C.PersonRef, { id: U(1), alias: null, anonymized: true }); // eliminó sus datos (D-P1)
   bad(C.PersonRef, { id: U(1) });
+  bad(C.PersonRef, { id: U(1), alias: 'inibernat' }); // la marca es obligatoria
   for (const extra of [{ phone: '600' }, { email: 'a@b.c' }, { displayName: 'Ana' }, { fullName: 'Ana García' }]) {
-    bad(C.PersonRef, { id: U(1), alias: 'anagarlop', ...extra });
+    bad(C.PersonRef, { id: U(1), alias: 'anagarlop', anonymized: false, ...extra });
     bad(C.RescuerPickerItem, { userId: U(1), alias: 'anagarlop ALC', teams: [], ...extra });
   }
   bad(C.PersonRef, { id: U(1), displayName: 'Ana' });
   ok(C.RescuerPickerItem, { userId: U(1), alias: 'anagarlop ALC', teams: [] });
-  ok(C.CoordinatorOption, { id: U(1), alias: 'inibernat' });
+  ok(C.CoordinatorOption, { id: U(1), alias: 'inibernat', anonymized: false });
   bad(C.CoordinatorOption, { id: U(1), displayName: 'Íñigo' });
   // D-AL1: el administrador conserva el nombre en su registro de auditoría
   ok(C.NamedPersonRef, { id: U(1), displayName: 'Marta Soler Vidal' });
@@ -321,14 +323,15 @@ test('error: forma única', () => {
 
 test('ejemplos de respuesta válidos para los listados clave', () => {
   const t = { id: U(5), name: 'Rescate Huesca', locality: 'Huesca' };
-  const item = { id: U(1), userId: U(2), alias: 'anagarlop ALC', teams: [t], status: 'pending', origin: 'volunteer', offeredAt: '2026-10-29T10:00:00Z', decidedAt: null };
+  const item = { id: U(1), userId: U(2), alias: 'anagarlop ALC', anonymized: false, teams: [t], status: 'pending', origin: 'volunteer', offeredAt: '2026-10-29T10:00:00Z', decidedAt: null };
   ok(C.ParticipationsPage, { items: [item], page: 1, pageSize: 25, total: 1, counts: { pending: 1, accepted: 0, notSelected: 0 } });
   // D-V2: en las listas, el alias y nunca el nombre ni el contacto
   for (const extra of [{ phone: '600' }, { email: 'a@b.c' }, { displayName: 'Ana' }, { fullName: 'Ana García' }]) {
     bad(C.ParticipationListItem, { ...item, ...extra });
-    bad(C.AttendanceCandidate, { participationId: U(1), alias: 'anagarlop ALC', teams: [], ...extra });
+    bad(C.AttendanceCandidate, { participationId: U(1), alias: 'anagarlop ALC', anonymized: false, teams: [], ...extra });
   }
-  ok(C.AttendanceCandidate, { participationId: U(1), alias: 'anagarlop ALC', teams: [t] });
+  ok(C.AttendanceCandidate, { participationId: U(1), alias: 'anagarlop ALC', anonymized: false, teams: [t] });
+  ok(C.AttendanceCandidate, { participationId: U(1), alias: '', anonymized: true, teams: [] });
   ok(C.VolunteerCard, { participation: item, fullName: 'Ana García López', skills: [], contact: { phone: '600111222', email: 'ana@x.org' } });
   ok(C.VolunteerCard, { participation: item, fullName: 'Ana García López', skills: [], contact: null });
   bad(C.VolunteerCard, { participation: item, skills: [], contact: null });
@@ -353,4 +356,44 @@ test('recuperar contraseña: correo normalizado, token de cualquier longitud (lo
   bad(C.ResetPasswordRequest, { token: 12345, newPassword: 'una-clave-larga-1' });
   bad(C.ResetPasswordRequest, { token: 'a'.repeat(43), newPassword: 'corta' });
   assert.equal(C.httpStatusOf('INVALID_RESET_TOKEN'), 422);
+});
+
+test('privacidad (H6-privacidad): historial, registro de accesos y exportación sin un campo de más', () => {
+  const t = { id: U(5), name: 'Rescate Huesca', locality: 'Huesca' };
+  const h = { missionId: U(1), missionName: 'Maladeta', targetLabel: null, activatedAt: '2026-10-01T08:00:00Z', closedAt: '2026-10-02T18:00:00Z', team: t };
+  ok(C.MyHistoryItem, h);
+  ok(C.MyHistoryItem, { ...h, team: null, activatedAt: null });
+  ok(C.UserHistoryPage, { items: [h], page: 1, pageSize: 25, total: 1 });
+  for (const extra of [{ phone: '600' }, { email: 'a@b.c' }, { document: '123' }, { address: 'x' }, { fullName: 'Ana' }]) {
+    bad(C.MyHistoryItem, { ...h, ...extra });
+    bad(C.AuditLogItem, { id: 1, occurredAt: '2026-12-07T10:00:00Z', action: 'sensitive_data_read', actor: null, subject: null, ...extra });
+  }
+  // D-P2: quien accedió sale por su alias y su rol, nunca por el nombre
+  const a = { occurredAt: '2026-12-07T10:00:00Z', action: 'sensitive_data_read', actor: { id: U(2), alias: 'marsolvid', anonymized: false }, actorRole: 'admin' };
+  ok(C.MyAccessLogItem, a);
+  ok(C.MyAccessLogItem, { ...a, action: 'certificate_opened', actorRole: 'coordinator' });
+  bad(C.MyAccessLogItem, { ...a, actorRole: 'rescuer' });
+  bad(C.MyAccessLogItem, { ...a, actorDisplayName: 'Marta Soler' });
+  bad(C.MyAccessLogItem, { ...a, action: 'role_changed' });
+  // D-P3: la exportación del titular lleva documento y dirección completos; nada más que lo declarado
+  const address = { street: 'Calle Mayor', number: '1', postalCode: '22600', locality: 'Sabiñánigo', province: 'Huesca', country: 'ES' };
+  const exp = {
+    exportedAt: '2026-12-08T10:00:00Z',
+    account: { email: 'ana@example.org', displayName: 'Ana', locale: 'es', role: 'rescuer', alias: 'anagar BSC' },
+    profile: { status: 'complete', fullName: 'Ana García', phone: '600111222', document: { type: 'dni', number: '12345678Z' }, address },
+    skills: [{ name: 'Primeros auxilios', kind: 'course', issuer: null, issuedOn: null, expiresOn: null, hasCertificate: true }],
+    teams: [t],
+    participations: [{ missionId: U(1), missionName: 'Maladeta', status: 'accepted', origin: 'team', offeredAt: null, decidedAt: '2026-10-01T09:00:00Z', participated: true }],
+    history: [h],
+    accessLog: [a],
+  };
+  ok(C.DataExport, exp);
+  ok(C.DataExport, { ...exp, profile: null });
+  bad(C.DataExport, { ...exp, passwordHash: 'x' });
+  bad(C.DataExport, { ...exp, account: { ...exp.account, passwordHash: 'x' } });
+  bad(C.DataExport, { ...exp, skills: [{ ...exp.skills[0], storageKey: 'k' }] });
+  // la baja exige la contraseña y escribir ELIMINAR
+  ok(C.DeleteMyDataRequest, { password: 'x', confirm: 'ELIMINAR' });
+  bad(C.DeleteMyDataRequest, { password: 'x', confirm: 'eliminar' });
+  bad(C.DeleteMyDataRequest, { password: '', confirm: 'ELIMINAR' });
 });

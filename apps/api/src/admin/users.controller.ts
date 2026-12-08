@@ -1,5 +1,5 @@
 import { Controller, Inject, Req, Res } from '@nestjs/common';
-import type { ListUsersQuery, OperationOutput, UpdateUserRequest } from '@onway/contracts';
+import type { ListUsersQuery, OperationOutput, PageQuery, UpdateUserRequest } from '@onway/contracts';
 import type { Response } from 'express';
 import type { z } from 'zod';
 import { Input, Operation, type OnwayRequest, type OperationInput } from '../common/operation.js';
@@ -31,5 +31,18 @@ export class UsersController {
   async updateUser(@Input() input: OperationInput, @Req() request: OnwayRequest, @Res({ passthrough: true }) response: Response): Promise<OperationOutput<'updateUser'>> {
     response.setHeader('Cache-Control', 'no-store');
     return this.users.update(request.principal!, userId(input), input.body as z.infer<typeof UpdateUserRequest>);
+  }
+
+  /** POST on purpose (AC-14): the read leaves its audit row (INV-19). Never cached. */
+  @Operation('readUserSensitive')
+  async readUserSensitive(@Input() input: OperationInput, @Req() request: OnwayRequest, @Res({ passthrough: true }) response: Response): Promise<OperationOutput<'readUserSensitive'>> {
+    response.setHeader('Cache-Control', 'no-store');
+    return this.users.sensitive(request.principal!, userId(input));
+  }
+
+  @Operation('listUserHistory')
+  async listUserHistory(@Input() input: OperationInput, @Req() request: OnwayRequest, @Res({ passthrough: true }) response: Response): Promise<OperationOutput<'listUserHistory'>> {
+    response.setHeader('Cache-Control', 'no-store');
+    return this.users.history(request.principal!, userId(input), input.query as PageQuery);
   }
 }

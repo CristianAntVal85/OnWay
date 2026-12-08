@@ -8,6 +8,7 @@ import { useApi } from '../session/api-context';
 import { writeFailureMessage } from './errors';
 import { toTarget, type PickedPoint } from './point';
 import { PointInput } from './point-input';
+import { personLabel } from '../components/person-label';
 
 type Mission = OperationOutput<'getMission'>;
 type Patch = OperationInput<'updateMission'>['body'];
@@ -135,7 +136,7 @@ export function MissionEditForm({ mission, draft, onDraft, picking, onPicking, o
             </option>
             {withCurrent.map((person) => (
               <option key={person.id} value={person.id}>
-                {person.alias ?? t('common.noAlias')}
+                {personLabel(person, t)}
               </option>
             ))}
           </select>

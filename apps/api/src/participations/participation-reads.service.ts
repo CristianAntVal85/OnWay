@@ -16,6 +16,7 @@ interface ItemRow {
   id: string;
   user_id: string;
   alias: string | null;
+  anonymized: boolean;
   teams: ListItem['teams'];
   status: ListItem['status'];
   origin: ListItem['origin'];
@@ -23,8 +24,11 @@ interface ItemRow {
   decided_at: string | null;
 }
 
+/** Whoever deleted their data keeps their rows with the alias erased (INV-22, D-P1); the staff reads `users`. */
+const ANONYMIZED = sql`EXISTS (SELECT 1 FROM users u WHERE u.id = pa.user_id AND u.anonymized_at IS NOT NULL)`;
+
 /** The columns of a row of the inbox: alias, never the name (D-35, RN-21); nothing personal beyond it. */
-const ITEM_COLUMNS = sql`pa.id, pa.user_id, ms.alias, ${TEAMS_OF_PERSON} AS teams, pa.status::text AS status, pa.origin::text AS origin,
+const ITEM_COLUMNS = sql`pa.id, pa.user_id, ms.alias, ${ANONYMIZED} AS anonymized, ${TEAMS_OF_PERSON} AS teams, pa.status::text AS status, pa.origin::text AS origin,
   ${sql.raw(isoUtc('pa.offered_at'))} AS offered_at, ${sql.raw(isoUtc('pa.decided_at'))} AS decided_at`;
 
 // Every person with a participation has a complete profile, so an alias (D-V7); an empty one is only a safety net for the contract.
@@ -32,6 +36,7 @@ const toItem = (row: ItemRow): ListItem => ({
   id: row.id,
   userId: row.user_id,
   alias: row.alias ?? '',
+  anonymized: row.anonymized,
   teams: row.teams,
   status: row.status,
   origin: row.origin,
@@ -103,10 +108,17 @@ export class ParticipationReadsService {
     const { orgId } = viewerOf(principal);
     await this.assertMission(orgId, missionId);
     const { rows } = await this.tx.execute(sql`
-      SELECT pa.id, ms.alias, ${TEAMS_OF_PERSON} AS teams FROM ${PARTICIPATIONS_FROM}
+      SELECT pa.id, ms.alias, ${ANONYMIZED} AS anonymized, ${TEAMS_OF_PERSON} AS teams FROM ${PARTICIPATIONS_FROM}
        WHERE pa.organization_id = ${orgId} AND pa.mission_id = ${missionId} AND pa.status = 'accepted'
        ORDER BY lower(ms.alias) NULLS LAST, pa.id`);
-    return { items: (rows as unknown as { id: string; alias: string | null; teams: ListItem['teams'] }[]).map((r) => ({ participationId: r.id, alias: r.alias ?? '', teams: r.teams })) };
+    return {
+      items: (rows as unknown as { id: string; alias: string | null; anonymized: boolean; teams: ListItem['teams'] }[]).map((r) => ({
+        participationId: r.id,
+        alias: r.alias ?? '',
+        anonymized: r.anonymized,
+        teams: r.teams,
+      })),
+    };
   }
 
   /** A mission of the caller's organization, in any state (the staff reads all of them), or `NOT_FOUND` (INV-01). */

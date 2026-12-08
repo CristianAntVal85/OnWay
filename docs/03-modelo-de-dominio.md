@@ -1,6 +1,6 @@
 # OnWay — Documento 03: Modelo de dominio y flujos clave
 
-Versión: 0.13 (borrador) · Fecha: 2026-12-05 · Depende de: documentos 01 (v1.3) y 02 (v0.9)
+Versión: 0.14 (borrador) · Fecha: 2026-12-08 · Depende de: documentos 01 (v1.3) y 02 (v0.9)
 
 Este documento traduce los requisitos y las vistas en un modelo conceptual: qué cosas existen en el sistema, cómo se relacionan, qué reglas deben cumplirse siempre y cómo fluyen los datos en los procesos clave. No fija tecnologías ni tablas: la arquitectura está en el documento 04 y el modelo de datos será el documento 05. Los IDs RF, RN, D y Q remiten al documento 01.
 
@@ -372,14 +372,15 @@ El historial es una **consulta**, no un dato guardado.
 - **Salida por misión:** nombre, fechas de activación y cierre, equipo con el que participó.
 - **Quién lo ve:** el propio rescatista y el administrador *(propuesto)*. **El coordinador no** (D-24).
 - **Una misión reabierta** deja de aparecer hasta que se vuelva a cerrar y a confirmar.
-- **Si se eliminan los datos del rescatista:** las filas siguen existiendo en las misiones, pero su nombre se sustituye por "Participante anónimo" (INV-22).
+- **Si se eliminan los datos del rescatista:** las filas siguen existiendo en las misiones, pero su nombre se sustituye por "Participante anónimo" (INV-22). También pierde el alias, porque sale de su nombre; las listas lo marcan como anonimizado y enseñan «Participante anónimo» (D-P1, `H6-privacidad`).
+- **Tal como se construye (`H6-privacidad`, D-P4):** cada fila lleva el nombre y el lugar objetivo de la misión, las fechas de activación y cierre y el equipo por el que entró (si entró con uno).
 
 ### 8.10 Eliminar los datos de un rescatista
 
 1. El rescatista lo solicita desde *Mi perfil* y confirma.
 2. Se borran su nombre completo, documento, huella, teléfono, dirección, habilidades y certificados (los archivos privados se eliminan del almacenamiento).
-3. Su usuario se desactiva y su correo se anonimiza.
-4. Las participaciones en misiones se conservan con la referencia anonimizada, incluido el campo "participó".
+3. Su usuario se desactiva y su correo se anonimiza. Se quita su alias (D-P1) y se cierran sus sesiones.
+4. Las participaciones en misiones se conservan con la referencia anonimizada, incluido el campo "participó". Sus ofertas aún **pendientes** pasan a *Retiradas*, para que nadie acepte a un participante anónimo; las aceptadas no cambian y el coordinador decide si las quita (D-P5, `H6-privacidad`).
 5. Se registra la eliminación en auditoría, sin guardar los datos eliminados.
 
 ### 8.11 Abrir un certificado de curso
@@ -580,6 +581,9 @@ La arquitectura y el stack están en el documento 04, el modelo de datos en el 0
 Consultadas el 29 de octubre de 2026. Las condiciones y precios de terceros pueden cambiar. Hay que confirmarlas directamente con cada proveedor antes de publicar la demo.
 
 ## 19. Registro de cambios
+
+**0.14 (2026-12-08)**
+- `H6-privacidad`: §8.9 con el alias que se pierde al eliminar los datos (D-P1) y las columnas del historial (D-P4); §8.10 con el alias, las sesiones y las ofertas pendientes que pasan a retiradas (D-P5).
 
 **0.13 (2026-12-05)**
 - `H6-voluntariado`: §8.6 con el alias en las filas (D-35), el estado de partida de cada acción en bloque, el deshacer de un quitar y qué pasa al añadir un equipo o a una persona que ya tenía participación.

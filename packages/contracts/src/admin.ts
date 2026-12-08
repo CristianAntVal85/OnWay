@@ -2,7 +2,7 @@
 // Aquí SÍ aparecen correo y teléfono (RN-23). Documento y dirección solo salen de /admin/users/{id}/sensitive, y cada lectura se audita (RF-810).
 import { z } from 'zod';
 import { Address } from './profile.js';
-import { Skill } from './profile.js';
+import { MyHistoryItem, Skill } from './profile.js';
 import { BulkResult, Id, NamedPersonRef, PageQuery, Paged, QueryBool, Selection, TeamRef, Timestamp } from './common.js';
 import { AccountStatus, DocumentType, MemberRole, ProfileStatus, RequestStatus } from './enums.js';
 
@@ -80,7 +80,7 @@ export const SensitiveRead = z.strictObject({
 });
 
 // ----- Historial de un rescatista (el administrador sí lo ve; el coordinador no) -----
-export const UserHistoryItem = z.strictObject({ missionId: Id, missionName: z.string(), closedAt: Timestamp });
+export const UserHistoryItem = MyHistoryItem; // la misma forma que la del propio rescatista (D-P4)
 export const UserHistoryPage = Paged(UserHistoryItem);
 
 // ----- Registro de accesos -----

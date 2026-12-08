@@ -8,7 +8,9 @@ import type { Principal } from '../common/operation.js';
 import { DatabaseService, type Tx } from '../db/database.service.js';
 import { pgErrorOf } from '../db/errors.js';
 import { isoUtc, viewerOf } from '../missions/mission-support.js';
+import { missionHistoryOf } from '../profile/history-query.js';
 import { listSkillsOf } from '../profile/skill-rows.js';
+import { SensitiveCipher } from '../sensitive/sensitive-cipher.js';
 import { assignMemberAlias } from '../teams/member-alias.js';
 
 type Item = OperationOutput<'listUsers'>['items'][number];
@@ -62,10 +64,43 @@ export class UsersService {
   constructor(
     @Inject(DatabaseService) private readonly database: DatabaseService,
     @Inject(AuditWriter) private readonly audit: AuditWriter,
+    @Inject(SensitiveCipher) private readonly cipher: SensitiveCipher,
   ) {}
 
   private get tx(): Tx {
     return this.database.current();
+  }
+
+  /**
+   * RF-810, INV-19: document and address of a rescuer of the organization, read ONLY through `read_rescuer_sensitive`, which writes the
+   * audit row in this same transaction; `sensitive_own` keeps the table closed to anyone else. A person without a rescuer profile, with
+   * their data deleted, anonymized or of another organization is `NOT_FOUND`, and then nothing is read nor recorded.
+   */
+  async sensitive(principal: Principal, userId: string): Promise<OperationOutput<'readUserSensitive'>> {
+    const { orgId } = viewerOf(principal);
+    const { rows } = await this.tx.execute(sql`
+      SELECT p.id FROM rescuer_profiles p JOIN users u ON u.id = p.user_id
+       WHERE p.organization_id = ${orgId}::uuid AND p.user_id = ${userId}::uuid AND p.status <> 'deleted' AND u.anonymized_at IS NULL`);
+    const profileId = (rows as unknown as { id: string }[])[0]?.id;
+    if (!profileId) throw new DomainError('NOT_FOUND');
+    const { rows: read } = await this.tx.execute(sql`SELECT document_type::text AS document_type, document_enc, address_enc, key_id FROM read_rescuer_sensitive(${profileId}::uuid)`);
+    const row = (read as unknown as { document_type: 'dni' | 'nie' | 'passport' | 'other'; document_enc: Buffer; address_enc: Buffer; key_id: number }[])[0];
+    if (!row) return { userId, document: null, address: null }; // the profile is not filled yet; the read is recorded all the same
+    return {
+      userId,
+      document: { type: row.document_type, number: this.cipher.decrypt(profileId, 'document', row.document_enc, row.key_id) },
+      address: JSON.parse(this.cipher.decrypt(profileId, 'address', row.address_enc, row.key_id)) as NonNullable<OperationOutput<'readUserSensitive'>['address']>,
+    };
+  }
+
+  /** RF-809: the administrator sees a rescuer's history, the coordinator never does (D-24). The same query as the rescuer's own (INV-21). */
+  async history(principal: Principal, userId: string, page: { page: number; pageSize: number }): Promise<OperationOutput<'listUserHistory'>> {
+    const { orgId } = viewerOf(principal);
+    const { rows } = await this.tx.execute(sql`
+      SELECT 1 FROM memberships m JOIN users u ON u.id = m.user_id
+       WHERE m.organization_id = ${orgId}::uuid AND m.user_id = ${userId}::uuid AND u.anonymized_at IS NULL`);
+    if (rows.length === 0) throw new DomainError('NOT_FOUND');
+    return missionHistoryOf(this.tx, orgId, userId, page);
   }
 
   async list(principal: Principal, query: Query): Promise<OperationOutput<'listUsers'>> {

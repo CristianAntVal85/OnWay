@@ -65,9 +65,9 @@ export function versionView(row: VersionRow): RouteVersionView {
     },
     roadMix: row.road_mix,
     note: row.note,
-    createdBy: { id: row.created_by, alias: row.created_by_alias },
+    createdBy: { id: row.created_by, alias: row.created_by_alias, anonymized: false /* staff: only a rescuer deletes their data (D-P1) */ },
     createdAt: row.created_at,
-    validatedBy: row.validated_by === null ? null : { id: row.validated_by, alias: row.validated_by_alias },
+    validatedBy: row.validated_by === null ? null : { id: row.validated_by, alias: row.validated_by_alias, anonymized: false /* staff: only a rescuer deletes their data (D-P1) */ },
     validatedAt: row.validated_at,
   };
 }

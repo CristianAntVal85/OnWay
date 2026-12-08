@@ -12,6 +12,7 @@ import { PATHS, missionPath } from '../nav/navigation';
 import { useApi } from '../session/api-context';
 import { useCurrentUser } from '../session/session';
 import { MyMissionsPage } from './my-missions-page';
+import { personLabel } from '../components/person-label';
 
 type Tab = 'planning' | 'active' | 'closed';
 type Item = OperationOutput<'listMissions'>['items'][number];
@@ -109,7 +110,7 @@ function MissionCard({ item, locale }: { item: Item; locale: string }) {
       <dl className="facts-grid">
         <div>
           <dt>{t('missions.fields.coordinator')}</dt>
-          <dd>{item.coordinator ? (item.coordinator.alias ?? t('common.noAlias')) : t('missions.fields.noCoordinator')}</dd>
+          <dd>{item.coordinator ? personLabel(item.coordinator, t) : t('missions.fields.noCoordinator')}</dd>
         </div>
         <div>
           <dt>{t('missions.fields.objective')}</dt>

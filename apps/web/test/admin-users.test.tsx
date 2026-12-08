@@ -58,6 +58,7 @@ function setup(options: Options = {}) {
       'GET /admin/signup-requests': () =>
         json(200, paged([person(50)].map((p) => ({ userId: p.userId, email: p.email, displayName: p.displayName, status: 'pending', requestedAt: '2026-11-02T09:30:00+01:00' })))),
       'GET /admin/invite-code': () => json(200, { code: 'K7QM-X2PD-9WTR-HC4N', rotatedAt: '2026-10-30T08:00:00+00:00' }),
+      'GET /admin/audit-log': () => json(200, { items: [], page: 1, pageSize: 20, total: 0 }),
       'GET /admin/users':
         options.list ??
         (({ query }) => {

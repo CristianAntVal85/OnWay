@@ -86,6 +86,8 @@ function setup(options: Options = {}) {
           total: 1,
         }),
       'GET /admin/invite-code': options.invite ?? (() => json(200, code)),
+      // El registro de accesos (H6-privacidad) lo prueba `admin-audit.test.tsx`.
+      'GET /admin/audit-log': () => json(200, { items: [], page: 1, pageSize: 20, total: 0 }),
       'POST /admin/invite-code/rotate':
         options.rotate ??
         (() => {
@@ -107,14 +109,15 @@ describe.each(LANGUAGES)('administración: solicitudes de alta (%s)', (language,
   const S = text.admin.signups;
   const opts = (extra: Options = {}) => ({ language, ...extra });
 
-  it('la ruta /admin es «Administración» con sus tres secciones y nada más (ni datos sensibles)', async () => {
+  it('la ruta /admin es «Administración» con sus cuatro secciones y nada más (ni datos sensibles)', async () => {
     setup(opts());
     expect(await screen.findByRole('heading', { level: 1, name: text.nav.administration })).toBeTruthy();
     expect(document.title).toBe(`${text.nav.administration} · OnWay`);
     expect(screen.getByRole('heading', { level: 2, name: S.title })).toBeTruthy();
     expect(screen.getByRole('heading', { level: 2, name: text.admin.inviteCode.title })).toBeTruthy();
     expect(screen.getByRole('heading', { level: 2, name: text.admin.users.title })).toBeTruthy();
-    expect(screen.getAllByRole('heading', { level: 2 })).toHaveLength(3);
+    expect(screen.getByRole('heading', { level: 2, name: text.admin.audit.title })).toBeTruthy();
+    expect(screen.getAllByRole('heading', { level: 2 })).toHaveLength(4);
   });
 
   it('pide las pendientes por defecto y enseña nombre, correo y fecha local de cada una, con una casilla', async () => {
@@ -141,7 +144,7 @@ describe.each(LANGUAGES)('administración: solicitudes de alta (%s)', (language,
     expect(within(screen.getByRole('region', { name: S.title })).getByText(text.state.loading)).toBeTruthy();
     release(json(200, paged([])));
     expect(await screen.findByText(S.empty.pending)).toBeTruthy();
-    expect(screen.queryByRole('checkbox')).toBeNull();
+    expect(within(screen.getByRole('region', { name: S.title })).queryByRole('checkbox')).toBeNull();
     first.unmount();
 
     let fail = true;
@@ -159,7 +162,7 @@ describe.each(LANGUAGES)('administración: solicitudes de alta (%s)', (language,
     await user.click(screen.getByRole('tab', { name: S.tabs.approved }));
     expect(await screen.findByText('Persona Ficticia 2')).toBeTruthy();
     expect(lists().at(-1)!.query.get('status')).toBe('approved');
-    expect(screen.queryByRole('checkbox')).toBeNull();
+    expect(within(screen.getByRole('region', { name: S.title })).queryByRole('checkbox')).toBeNull();
     expect(screen.queryByRole('button', { name: S.approve })).toBeNull();
     expect(screen.getByText(S.status.approved)).toBeTruthy();
     expect(screen.getByText(S.decidedNote)).toBeTruthy();

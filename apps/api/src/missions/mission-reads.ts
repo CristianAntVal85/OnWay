@@ -60,7 +60,7 @@ function listItem(row: MissionRow): MissionListItem {
     id: row.id,
     name: row.name,
     status: row.status,
-    coordinator: row.coordinator_id === null ? null : { id: row.coordinator_id, alias: row.coordinator_alias }, // the alias, never the name (D-35)
+    coordinator: row.coordinator_id === null ? null : { id: row.coordinator_id, alias: row.coordinator_alias, anonymized: false /* only a rescuer deletes their data (D-P1) */ }, // the alias, never the name (D-35)
     target: { lat: row.lat, lon: row.lon, elevationM: row.elevation_m, label: row.target_label, country: row.target_country, source: row.target_source },
     origins: row.origins,
     routes: { validated: row.routes_validated, total: row.routes_total },
@@ -156,15 +156,18 @@ export async function missionHistory(tx: Tx, orgId: string, missionId: string, q
     total: number;
   }[];
   const { rows } = await tx.execute(sql`
-    SELECT a.id::text AS id, ${sql.raw(iso('a.occurred_at'))} AS occurred_at, a.action, a.actor_user_id, am.alias AS actor_alias, a.detail
+    SELECT a.id::text AS id, ${sql.raw(iso('a.occurred_at'))} AS occurred_at, a.action, a.actor_user_id, am.alias AS actor_alias,
+           EXISTS (SELECT 1 FROM users u WHERE u.id = a.actor_user_id AND u.anonymized_at IS NOT NULL) AS actor_anonymized, a.detail
       FROM audit_log a LEFT JOIN memberships am ON am.organization_id = a.organization_id AND am.user_id = a.actor_user_id
      WHERE a.organization_id = ${orgId} AND a.entity_type = 'mission' AND a.entity_id = ${missionId}
      ORDER BY a.occurred_at DESC, a.id DESC LIMIT ${query.pageSize} OFFSET ${(query.page - 1) * query.pageSize}`);
-  const items = (rows as { id: string; occurred_at: string; action: string; actor_user_id: string | null; actor_alias: string | null; detail: Record<string, unknown> }[]).map((row) => ({
+  const items = (
+    rows as { id: string; occurred_at: string; action: string; actor_user_id: string | null; actor_alias: string | null; actor_anonymized: boolean; detail: Record<string, unknown> }[]
+  ).map((row) => ({
     id: Number(row.id),
     occurredAt: row.occurred_at,
     action: row.action as OperationOutput<'listMissionHistory'>['items'][number]['action'],
-    actor: row.actor_user_id === null ? null : { id: row.actor_user_id, alias: row.actor_alias }, // the alias, never the name (D-35)
+    actor: row.actor_user_id === null ? null : { id: row.actor_user_id, alias: row.actor_alias, anonymized: row.actor_anonymized }, // the alias, never the name (D-35)
     summary: summaryOf(row.detail),
   }));
   return { items, page: query.page, pageSize: query.pageSize, total: count?.total ?? 0 };

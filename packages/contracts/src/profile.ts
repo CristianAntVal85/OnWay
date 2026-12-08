@@ -1,7 +1,7 @@
 // Perfil del rescatista (documento 02, §3.9). Todo lo de este archivo es del propio rescatista; ningún listado lo reutiliza.
 import { z } from 'zod';
-import { DateOnly, CountryCode, Id, TeamRef, Timestamp } from './common.js';
-import { DocumentType, ProfileStatus, SkillKind } from './enums.js';
+import { DateOnly, CountryCode, Id, PersonRef, TeamRef, Timestamp } from './common.js';
+import { DocumentType, Locale, MemberRole, ParticipationOrigin, ParticipationStatus, ProfileStatus, SkillKind } from './enums.js';
 import { isValidDocument, PHONE_PATTERN } from './validators.js';
 
 export const Phone = z.string().trim().regex(PHONE_PATTERN, 'Teléfono no válido');
@@ -83,21 +83,61 @@ export const MySensitive = z.strictObject({
   address: Address.nullable(),
 });
 
+/**
+ * Una misión del historial (INV-21, doc 03 §8.9): solo las cerradas en las que la participación se confirmó al cerrar.
+ * `team` es el equipo por el que entró, si entró con uno (D-P4).
+ */
 export const MyHistoryItem = z.strictObject({
   missionId: Id,
   missionName: z.string(),
   targetLabel: z.string().nullable(),
+  activatedAt: Timestamp.nullable(),
   closedAt: Timestamp,
+  team: TeamRef.nullable(),
 });
 
-/** Quién ha accedido a mis datos sensibles o a mis certificados (propuesto, §3.9). */
+/** Quién ha accedido a mis datos sensibles o a mis certificados (§3.9): su alias y su rol, nunca el nombre (D-35, D-P2). */
 export const MyAccessLogItem = z.strictObject({
   occurredAt: Timestamp,
   action: z.enum(['sensitive_data_read', 'certificate_opened']),
-  actorDisplayName: z.string().nullable(),
+  actor: PersonRef.nullable(),
+  actorRole: z.enum(['admin', 'coordinator']).nullable(),
 });
 
 export const DeleteMyDataRequest = z.strictObject({
   password: z.string().min(1).max(200),
   confirm: z.literal('ELIMINAR'),
+});
+
+/**
+ * El JSON de `exportMyData` (RF-812, derecho de acceso). Es el del propio titular: lleva documento y dirección completos (D-P3).
+ * Los archivos de los certificados no van dentro: solo si la entrada tiene uno.
+ */
+export const DataExport = z.strictObject({
+  exportedAt: Timestamp,
+  account: z.strictObject({ email: z.string(), displayName: z.string(), locale: Locale, role: MemberRole, alias: z.string().nullable() }),
+  profile: z
+    .strictObject({
+      status: ProfileStatus,
+      fullName: z.string(),
+      phone: z.string().nullable(),
+      document: z.strictObject({ type: DocumentType, number: z.string() }).nullable(),
+      address: Address.nullable(),
+    })
+    .nullable(),
+  skills: z.array(Skill.omit({ id: true })),
+  teams: z.array(TeamRef),
+  participations: z.array(
+    z.strictObject({
+      missionId: Id,
+      missionName: z.string(),
+      status: ParticipationStatus,
+      origin: ParticipationOrigin,
+      offeredAt: Timestamp.nullable(),
+      decidedAt: Timestamp.nullable(),
+      participated: z.boolean().nullable(),
+    }),
+  ),
+  history: z.array(MyHistoryItem),
+  accessLog: z.array(MyAccessLogItem),
 });

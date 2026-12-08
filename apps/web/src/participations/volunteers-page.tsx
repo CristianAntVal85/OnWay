@@ -11,8 +11,9 @@ import { MissionTabs, Pager, useListState } from '../missions/list-controls';
 import { missionPath } from '../nav/navigation';
 import { useApi } from '../session/api-context';
 import { RemoveDialog } from './remove-dialog';
-import { aliasText, teamsText, VolunteerCard } from './volunteer-card';
+import { teamsText, VolunteerCard } from './volunteer-card';
 import { contractFilter, idsOfFilter, LIST_STATUSES, useActiveTeams, useBulkParticipations, useParticipations, useStaffMission, type ListStatus, type VolunteersFilter } from './queries';
+import { personLabel } from '../components/person-label';
 
 type Item = OperationOutput<'listParticipations'>['items'][number];
 type Action = OperationInput<'bulkParticipations'>['body']['action'];
@@ -384,7 +385,7 @@ interface RowProps {
 /** Una fila: casilla, alias (abre la ficha), equipos con su localidad, estado y fecha. Ningún otro dato personal (RN-21). */
 function VolunteerRow({ item, locale, selectable, checked, current, onToggle, onOpen }: RowProps) {
   const { t } = useTranslation();
-  const alias = aliasText(item.alias, t);
+  const alias = personLabel(item, t);
   // «Se ofreció el …» ya dice cómo entró; los demás llevan cómo entraron y, si la hay, la fecha de la decisión.
   const decided = item.decidedAt ? t('volunteers.list.decidedAt', { date: formatDateTime(item.decidedAt, locale) }) : '';
   const when =

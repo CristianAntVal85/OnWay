@@ -51,11 +51,12 @@
     },
     {
       "name": "Simulacro ficticio · Maladeta",
-      "description": "Ejercicio inventado ya terminado (misión cerrada, sin participantes hasta H6).",
+      "description": "Ejercicio inventado ya terminado: rescatista4 participó y rescatista3, aceptado, no llegó a ir.",
       "status": "closed",
       "coordinator": "coordinator-fr",
       "target": { "lat": 42.633, "lon": 0.642, "label": "Collado ficticio de la Maladeta" },
-      "points": []
+      "points": [],
+      "attendance": { "participated": ["rescuer-4"], "notParticipated": ["rescuer-3"] }
     }
   ],
   "routes": [

@@ -84,6 +84,11 @@ const DemoMission = z.strictObject({
   teams: z.array(z.string().regex(/^[A-Z0-9]{3}$/)).default([]),
   /** Keys of rescuers of `members` who offered themselves and wait for an answer (Pendiente, RF-605). Only in an active mission. */
   volunteers: z.array(Key).default([]),
+  /**
+   * Only for a closed mission (H6-privacidad): rescuers of `members` accepted by the coordinator, and which of them the close marks as
+   * having taken part (RF-208, RN-19). The confirmed ones see the mission in their history; the others do not (D-27).
+   */
+  attendance: z.strictObject({ participated: z.array(Key).min(1), notParticipated: z.array(Key).default([]) }).optional(),
 });
 
 /** A made-up route (P6): its versions come from invented GPX files in `data/seed/gpx/`; altitudes and metrics are measured at seeding, like the API does (RN-10). */
@@ -185,6 +190,16 @@ export const Demo = z
           ctx.addIssue({ code: 'custom', message: `volunteer ${key} is not a rescuer of the demo with a complete profile (INV-20)`, path: ['missions', index, 'volunteers', v] });
         else if (mission.teams.some((code) => demo.teams.find((team) => team.code === code)?.members.includes(key)))
           ctx.addIssue({ code: 'custom', message: `volunteer ${key} already enters with a team of the mission`, path: ['missions', index, 'volunteers', v] });
+      }
+      if (mission.attendance) {
+        if (mission.status !== 'closed') ctx.addIssue({ code: 'custom', message: 'only a closed mission takes an attendance (RF-208)', path: ['missions', index, 'attendance'] });
+        const keys = [...mission.attendance.participated, ...mission.attendance.notParticipated];
+        for (const [a, key] of keys.entries()) {
+          const member = demo.members.find((m) => m.key === key);
+          if (!member || member.role !== 'rescuer' || !member.profile)
+            ctx.addIssue({ code: 'custom', message: `participant ${key} is not a rescuer of the demo with a complete profile (INV-20)`, path: ['missions', index, 'attendance', a] });
+          if (keys.indexOf(key) !== a) ctx.addIssue({ code: 'custom', message: `participant ${key} appears twice (INV-12)`, path: ['missions', index, 'attendance', a] });
+        }
       }
       const used = new Set<string>();
       for (const [r, placed] of mission.routes.entries()) {

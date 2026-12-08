@@ -13,6 +13,7 @@ import { EnvironmentSection, revealEnvironment } from '../environment/environmen
 import { PATHS, ROLE_LABEL_KEYS, missionPath } from '../nav/navigation';
 import { useApi } from '../session/api-context';
 import { useCurrentUser } from '../session/session';
+import { personLabel } from '../components/person-label';
 
 type Item = OperationOutput<'listMissions'>['items'][number];
 
@@ -145,7 +146,7 @@ function ActiveMission({ item, picked, onTogglePick }: { item: Item; picked: boo
         <h3>
           <Link to={missionPath(item.id)}>{item.name}</Link>
         </h3>
-        <p className="mission-card-line">{t('home.coordinator', { name: item.coordinator ? (item.coordinator.alias ?? t('common.noAlias')) : t('missions.fields.noCoordinator') })}</p>
+        <p className="mission-card-line">{t('home.coordinator', { name: item.coordinator ? personLabel(item.coordinator, t) : t('missions.fields.noCoordinator') })}</p>
         <p className="mission-card-line">{t('missions.participantsValue', { accepted: item.participants.accepted, pending: item.participants.pending })}</p>
         <p className="mission-card-line">
           <span className="mission-card-todo">{t('home.todo.label')}</span>: {pending.length > 0 ? pending.join(' · ') : t('home.todo.none')}

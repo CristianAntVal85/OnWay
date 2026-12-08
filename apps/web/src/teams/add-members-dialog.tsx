@@ -5,6 +5,7 @@ import { EmptyState, ErrorState, LoadingState } from '../components/states';
 import { errorMessage } from '../i18n/error-message';
 import { Pager } from '../missions/list-controls';
 import { useAddMembers, useRescuers } from './queries';
+import { personLabel } from '../components/person-label';
 
 /** Lo máximo que admite `addTeamMembers` de una vez (doc 06). */
 const MAX_SELECTION = 200;
@@ -89,7 +90,7 @@ export function AddMembersDialog({ teamId, teamName, memberIds, onClose, onDone 
                     aria-describedby={`${id}-info`}
                   />
                   <label htmlFor={id} className="signup-info">
-                    <span className="signup-name">{item.alias ?? t('common.noAlias')}</span>
+                    <span className="signup-name">{personLabel(item, t)}</span>
                     <span id={`${id}-info`} className="signup-date">
                       {member ? t('teams.add.alreadyMember') : item.teams.length > 0 ? item.teams.map((team) => team.name).join(', ') : t('teams.add.noTeams')}
                     </span>

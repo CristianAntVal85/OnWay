@@ -254,7 +254,7 @@ describe('getRoute and getRouteVersion (RF-502, RF-504, RN-14)', () => {
       validatedAt: null,
     });
     expect(detail.versions[1]).toMatchObject({ provenance: 'drawn', validatedBy: { id: a.coordinator.userId, alias: a.coordinator.alias } });
-    for (const version of detail.versions) expect(Object.keys(version.createdBy).sort()).toEqual(['alias', 'id']);
+    for (const version of detail.versions) expect(Object.keys(version.createdBy).sort()).toEqual(['alias', 'anonymized', 'id']);
     expect(JSON.stringify(detail)).not.toMatch(/displayName|Fictitious/);
     expect(detail.versions[1]!.roadMix).toEqual([{ roadType: 'unknown', distanceM: detail.versions[1]!.metrics.distanceM }]);
     expect(detail.derivatives.map((d) => d.id)).toEqual([copy.routeId]);
