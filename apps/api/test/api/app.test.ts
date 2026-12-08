@@ -123,7 +123,7 @@ const VOLUNTEERING_BUILT: string[] = [...VOLUNTEERING_OPERATIONS]; // T3, T4, T5
  * log, T5 the export and the deletion, T6 the administrator's three.
  */
 const PRIVACY_OPERATIONS = ['listMyHistory', 'listMyAccessLog', 'exportMyData', 'deleteMyData', 'readUserSensitive', 'listUserHistory', 'listAuditLog'];
-const PRIVACY_BUILT: string[] = ['listMyHistory', 'listMyAccessLog', 'exportMyData', 'deleteMyData'];
+const PRIVACY_BUILT: string[] = [...PRIVACY_OPERATIONS]; // T4, T5, T6: all of them
 
 const MOUNTED_IDS = [...BUILT, ...BUILT_IN_H5, ...VOLUNTEERING_BUILT, ...PRIVACY_BUILT];
 const routeOf = (e: { method: string; path: string }) => `${e.method} /api/v1${nestPath(e.path)}`;

@@ -74,7 +74,7 @@ Plan: `specs/H6-privacidad/plan.md`. Las tareas van en orden de dependencia, con
   - **Comprobación:** `pnpm check @onway/api && pnpm --filter @onway/api test:api -- privacy app`.
   - **Hecho cuando:** las pruebas pasan y `app.test.ts` cuenta 94 montadas.
 
-- [ ] **T6. Datos sensibles, historial y registro del administrador.** Cubre RF-810, RF-813, INV-19, INV-26 y D-P7: `readUserSensitive`, `listUserHistory` y `listAuditLog`.
+- [x] **T6. Datos sensibles, historial y registro del administrador.** Cubre RF-810, RF-813, INV-19, INV-26 y D-P7: `readUserSensitive`, `listUserHistory` y `listAuditLog`.
   - **Qué se hace:**
     - **`readUserSensitive`:** busca el perfil del usuario en la organización (si no lo hay, o está `deleted`, 404), llama a `read_rescuer_sensitive` y descifra con `SensitiveCipher`. Lleva `no-store`.
     - **`listUserHistory`:** reutiliza `history-query.ts`; si la persona no es de la organización, 404.
