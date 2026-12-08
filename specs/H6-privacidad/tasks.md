@@ -19,7 +19,7 @@ Plan: `specs/H6-privacidad/plan.md`. Las tareas van en orden de dependencia, con
   - **Comprobación:** `pnpm --filter @onway/contracts gen:openapi && pnpm --filter @onway/contracts gen:doc gen/ && pnpm check @onway/contracts && pnpm typecheck`.
   - **Hecho cuando:** las pruebas del contrato pasan, `pnpm typecheck` está en verde en todo el monorepo y el doc 06 está regenerado con su registro.
 
-- [ ] **T2. Migración 0016 y las invariantes en la base.** Cubre INV-19, INV-22, D-P1, D-P5 y D-P8.
+- [x] **T2. Migración 0016 y las invariantes en la base.** Cubre INV-19, INV-22, D-P1, D-P5 y D-P8.
   - **Qué se hace:**
     - **`0016_privacy.sql`:** redefine `delete_own_rescuer_data()` (`alias = NULL` en sus membresías y sus `pending` a `withdrawn`) y crea `list_my_access_log(p_limit, p_offset)` (plan §3), con sus `GRANT`. Entra en `_journal.json` y en lo que cuente migraciones (como hizo 0015).
     - **Pruebas como `onway_app`, en `privacy-policy.test.ts`:**
