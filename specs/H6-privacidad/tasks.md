@@ -57,7 +57,7 @@ Plan: `specs/H6-privacidad/plan.md`. Las tareas van en orden de dependencia, con
   - **Comprobación:** `pnpm check @onway/api && pnpm --filter @onway/api test:api -- privacy app`.
   - **Hecho cuando:** las pruebas pasan y `app.test.ts` cuenta 92 montadas.
 
-- [ ] **T5. Descargar y eliminar mis datos.** Cubre RF-812, RN-22, INV-22, D-P3 y D-P6: `exportMyData` y `deleteMyData`.
+- [x] **T5. Descargar y eliminar mis datos.** Cubre RF-812, RN-22, INV-22, D-P3 y D-P6: `exportMyData` y `deleteMyData`.
   - **Qué se hace:**
     - **`exportMyData`:** arma `DataExport`, lo valida con el esquema y lo envía como `application/json` con `Content-Disposition: attachment; filename="onway-mis-datos.json"` y `Cache-Control: no-store`.
     - **`deleteMyData`:** comprueba la contraseña con `verifyPassword`, llama a `delete_own_rescuer_data()`, borra los archivos con `database.afterCommit(() => storage.delete(key))` y limpia la cookie de sesión.

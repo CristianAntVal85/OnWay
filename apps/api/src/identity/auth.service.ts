@@ -146,17 +146,7 @@ export class AuthService {
    * the hash changes, every other session of the person is closed and the current one stays, so nobody holding an old session goes on.
    */
   async changePassword(tx: Tx, principal: Principal, currentPassword: string, newPassword: string): Promise<void> {
-    const [user] = await tx.select({ email: users.email }).from(users).where(eq(users.id, principal.userId)).limit(1);
-    const account = user ? await findAccount(tx, user.email) : undefined;
-    if (!account) throw new DomainError('UNAUTHENTICATED');
-    const now = this.clock.now();
-    if (account.lockedUntil && account.lockedUntil.getTime() > now.getTime()) throw lockedError(account.lockedUntil, now);
-
-    if (!(await verifyPassword(currentPassword, account.passwordHash))) {
-      await this.recordFailure(account, user!.email);
-      throw new DomainError('INVALID_CREDENTIALS');
-    }
-
+    await this.confirmPassword(tx, principal, currentPassword);
     const hash = await hashPassword(newPassword);
     await tx.update(users).set({ passwordHash: hash }).where(eq(users.id, principal.userId));
     const closed = await tx
@@ -165,6 +155,22 @@ export class AuthService {
       .returning({ id: sessions.id });
     await tx.execute(sql`SELECT auth_record_attempt(${principal.userId}::uuid, true, ${MAX_FAILURES}, ${LOCK_MINUTES})`);
     await this.audit.recordPasswordChanged({ orgId: principal.orgId!, userId: principal.userId, closedSessions: closed.length });
+  }
+
+  /**
+   * The password of the person of the session, checked like a login (as in `changePassword`): a locked account answers 423, a wrong password
+   * counts as a failed attempt in its own transaction and answers `INVALID_CREDENTIALS`. Also asked before deleting one's data (RF-812).
+   */
+  async confirmPassword(tx: Tx, principal: Principal, password: string): Promise<void> {
+    const [user] = await tx.select({ email: users.email }).from(users).where(eq(users.id, principal.userId)).limit(1);
+    const account = user ? await findAccount(tx, user.email) : undefined;
+    if (!account) throw new DomainError('UNAUTHENTICATED');
+    const now = this.clock.now();
+    if (account.lockedUntil && account.lockedUntil.getTime() > now.getTime()) throw lockedError(account.lockedUntil, now);
+    if (!(await verifyPassword(password, account.passwordHash))) {
+      await this.recordFailure(account, user!.email);
+      throw new DomainError('INVALID_CREDENTIALS');
+    }
   }
 
   /** Counts the failure; the attempt that reaches the limit already answers 423, with the time left. Inside a request, in its own transaction. */

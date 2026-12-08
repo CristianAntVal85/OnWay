@@ -1,8 +1,9 @@
 // H6-privacidad on real PostGIS: the rescuer's own history (RF-809, INV-21), who accessed their data (INV-19, INV-26, INV-28, D-P2)
 // and, from T5, the download and the deletion of their data (RF-812, INV-22, D-P3, D-P6). Fictitious data only (rule 10).
 import { randomBytes } from 'node:crypto';
-import { ERROR_HTTP, ErrorResponse, FileRef, MissionDetail, MyAccessLogItem, MyHistoryItem, Skill, type ErrorCode } from '@onway/contracts';
+import { DataExport, ERROR_HTTP, ErrorResponse, FileRef, MissionDetail, MissionHistoryPage, MyAccessLogItem, MyHistoryItem, ParticipationsPage, Skill, type ErrorCode } from '@onway/contracts';
 import { z } from 'zod';
+import { Logger } from '@nestjs/common';
 import { afterAll, beforeAll, describe, expect, inject, it } from 'vitest';
 import { InMemoryFileStorage } from '../../src/files/file-storage.js';
 import { mustLogin, startApp, withSession, type Session, type TestApp } from '../support/app.js';
@@ -197,5 +198,140 @@ describe('listMyAccessLog (INV-19, INV-26, INV-28, D-P2)', () => {
   it("is only the rescuer's: the staff get 403", async () => {
     await expectError(await call(coordinator, 'GET', '/my/access-log'), 'FORBIDDEN');
     await expectError(await call(admin, 'GET', '/my/access-log'), 'FORBIDDEN');
+  });
+});
+
+/** A valid fictitious DNI, different each time (INV-24 compares documents within the organization). */
+const dni = () => {
+  const n = 10000000 + Math.floor(Math.random() * 89999999);
+  return `${n}${'TRWAGMYFPDXBNJZSQVHLCKE'[n % 23]}`;
+};
+const address = { street: 'Calle Inventada', number: '7', postalCode: '22600', locality: 'Sabiñánigo', province: 'Huesca', country: 'ES' };
+
+/** A rescuer who fills their profile through the API, so document and address are encrypted with the application's key. */
+async function filledRescuer() {
+  const member = await fixtures.member(orgId, 'rescuer', 'active', withPassword);
+  const document = dni();
+  const response = await call(member, 'PATCH', '/my/profile', { fullName: 'Persona Ficticia Borrable', phone: '600123456', document: { type: 'dni', number: document }, address });
+  expect(response.status).toBe(200);
+  return { member, document };
+}
+
+/** A course with a certificate, through the API. */
+async function certificateOf(member: Member) {
+  const session = await mustLogin(app, member.email, TEST_PASSWORD);
+  const form = new FormData();
+  form.set('purpose', 'certificate');
+  form.set('file', new Blob([new Uint8Array(PDF)]), 'x.pdf');
+  const file = FileRef.parse(await (await fetch(`${app.baseUrl}/files`, { method: 'POST', headers: withSession(session), body: form })).json());
+  const response = await fetch(`${app.baseUrl}/my/skills`, {
+    method: 'POST',
+    headers: { ...withSession(session), 'content-type': 'application/json' },
+    body: JSON.stringify({ name: 'Curso ficticio', kind: 'course', certificateFileId: file.id }),
+  });
+  return { file, skill: Skill.parse(await response.json()) };
+}
+
+describe('exportMyData (RF-812, D-P3)', () => {
+  it('downloads everything kept about me, with document and address complete, as a JSON attachment never stored by a cache', async () => {
+    const { member, document } = await filledRescuer();
+    await certificateOf(member);
+    const m = await mission();
+    const p = await fixtures.participation(m.id, member, 'accepted', coordinator.userId);
+    await close(m, { [p]: true });
+
+    const response = await call(member, 'GET', '/my/data-export');
+    expect(response.status).toBe(200);
+    expect(response.headers.get('content-type')).toMatch(/^application\/json/);
+    expect(response.headers.get('content-disposition')).toBe('attachment; filename="onway-mis-datos.json"');
+    expect(response.headers.get('cache-control')).toBe('no-store');
+    const data = DataExport.parse(JSON.parse(await response.text()));
+    expect(data.account).toMatchObject({ email: member.email, role: 'rescuer' });
+    expect(data.profile).toMatchObject({ status: 'complete', fullName: 'Persona Ficticia Borrable', phone: '600123456', document: { type: 'dni', number: document }, address });
+    expect(data.account.alias).not.toBeNull();
+    expect(data.skills).toEqual([expect.objectContaining({ name: 'Curso ficticio', hasCertificate: true })]);
+    expect(data.participations).toEqual([expect.objectContaining({ missionId: m.id, status: 'accepted', participated: true })]);
+    expect(data.history.map((h) => h.missionId)).toEqual([m.id]);
+    expect(JSON.stringify(data)).not.toMatch(/password|storage|\$argon2/i);
+  });
+
+  it('the logs of the API never contain the document or the address it exported', async () => {
+    const { member, document } = await filledRescuer();
+    const logged: string[] = [];
+    const collect = (...args: unknown[]) => void logged.push(args.map((a) => (typeof a === 'string' ? a : JSON.stringify(a))).join(' '));
+    Logger.overrideLogger({ log: collect, warn: collect, error: collect, debug: collect, verbose: collect, fatal: collect });
+    try {
+      const response = await call(member, 'GET', '/my/data-export');
+      expect(response.status).toBe(200);
+      expect(await response.text()).toContain(document);
+      const text = logged.join('\n');
+      expect(text).toMatch(/GET \/api\/v1\/my\/data-export 200/); // the capture works
+      for (const needle of [document, address.street, 'Persona Ficticia Borrable', '600123456']) expect(text, needle).not.toContain(needle);
+    } finally {
+      Logger.overrideLogger(false);
+    }
+  });
+
+  it("is only the rescuer's: the staff get 403", async () => {
+    await expectError(await call(coordinator, 'GET', '/my/data-export'), 'FORBIDDEN');
+    await expectError(await call(admin, 'GET', '/my/data-export'), 'FORBIDDEN');
+  });
+});
+
+describe('deleteMyData (RF-812, INV-22, D-P1, D-P5, D-P6)', () => {
+  it('with a wrong password nothing changes', async () => {
+    const { member } = await filledRescuer();
+    await expectError(await call(member, 'DELETE', '/my/profile', { password: 'not-the-password', confirm: 'ELIMINAR' }), 'INVALID_CREDENTIALS');
+    expect((await call(member, 'GET', '/my/profile')).status).toBe(200);
+    const [row] = await fixtures.query<{ anonymized_at: Date | null }>(`SELECT anonymized_at FROM users WHERE id = $1`, [member.userId]);
+    expect(row!.anonymized_at).toBeNull();
+    await expectError(await call(member, 'DELETE', '/my/profile', { password: TEST_PASSWORD, confirm: 'eliminar' }), 'VALIDATION_FAILED');
+  });
+
+  it('erases my data, closes my session and the certificate file; participations stay with the person anonymized', async () => {
+    const { member } = await filledRescuer();
+    const { file } = await certificateOf(member);
+    const [stored] = await fixtures.query<{ storage_key: string }>(`SELECT storage_key FROM files WHERE id = $1`, [file.id]);
+    expect(await storage.get(stored!.storage_key)).toBeTruthy();
+    const closed = await mission();
+    const p = await fixtures.participation(closed.id, member, 'accepted', coordinator.userId);
+    await close(closed, { [p]: true });
+    const open = await mission();
+    expect((await call(member, 'POST', `/my/missions/${open.id}/offer`, {})).status).toBe(201);
+
+    const response = await call(member, 'DELETE', '/my/profile', { password: TEST_PASSWORD, confirm: 'ELIMINAR' });
+    expect(response.status).toBe(204);
+    expect(response.headers.get('set-cookie')).toMatch(/^onway_session=;.*Max-Age=0/);
+
+    // the session is gone, and so is the account: the same cookie is refused and the password no longer opens it
+    await expectError(await call(member, 'GET', '/my/profile'), 'UNAUTHENTICATED');
+    const login = await fetch(`${app.baseUrl}/auth/login`, { method: 'POST', headers: { 'content-type': 'application/json' }, body: JSON.stringify({ email: member.email, password: TEST_PASSWORD }) });
+    expect(login.ok).toBe(false);
+
+    // D-P6: the file left the storage once the deletion was committed
+    await expect(storage.get(stored!.storage_key)).rejects.toThrow();
+
+    // INV-22: the participations stay, the confirmed attendance too; the open offer was withdrawn (D-P5)
+    const parts = await fixtures.query<{ mission_id: string; status: string; participated: boolean | null }>(
+      `SELECT mission_id, status, participated FROM participations WHERE user_id = $1 ORDER BY status`,
+      [member.userId],
+    );
+    expect(parts).toEqual([
+      { mission_id: closed.id, status: 'accepted', participated: true },
+      { mission_id: open.id, status: 'withdrawn', participated: null },
+    ]);
+    // the staff see the person as anonymized, without alias (D-P1)
+    const inbox = ParticipationsPage.parse(await (await call(coordinator, 'GET', `/missions/${closed.id}/participations?status=accepted`)).json());
+    expect(inbox.items).toEqual([expect.objectContaining({ userId: member.userId, alias: '', anonymized: true })]);
+    const history = MissionHistoryPage.parse(await (await call(coordinator, 'GET', `/missions/${open.id}/history`)).json());
+    expect(history.items.find((i) => i.action === 'participation_offered')?.actor).toEqual({ id: member.userId, alias: null, anonymized: true });
+    // the administrator no longer finds the person, and the deletion is recorded without data
+    await expectError(await call(admin, 'GET', `/admin/users/${member.userId}`), 'NOT_FOUND');
+    const [audit] = await fixtures.query<{ detail: unknown }>(`SELECT detail FROM audit_log WHERE action = 'personal_data_deleted' AND subject_user_id = $1`, [member.userId]);
+    expect(audit).toEqual({ detail: {} });
+  });
+
+  it("is only the rescuer's: the staff get 403", async () => {
+    await expectError(await call(coordinator, 'DELETE', '/my/profile', { password: TEST_PASSWORD, confirm: 'ELIMINAR' }), 'FORBIDDEN');
   });
 });

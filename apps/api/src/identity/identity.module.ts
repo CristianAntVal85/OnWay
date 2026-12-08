@@ -24,7 +24,7 @@ export class IdentityModule {
         OrganizationService,
         { provide: AUTHENTICATOR, useExisting: SessionService },
       ],
-      exports: [AUTHENTICATOR, PUBLIC_RATE_LIMITER],
+      exports: [AUTHENTICATOR, PUBLIC_RATE_LIMITER, AuthService],
     };
   }
 }
