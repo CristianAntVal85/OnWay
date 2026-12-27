@@ -16,6 +16,7 @@ export const ERROR_HTTP = {
   ACCOUNT_REJECTED: 403,
   ACCOUNT_DISABLED: 403,
   PROFILE_INCOMPLETE: 403,
+  DEMO_RESTRICTED: 403, // modo demostración (D-36)
   // 404 (también cuando el recurso es de otra organización: nunca se revela que existe)
   NOT_FOUND: 404,
   // 409

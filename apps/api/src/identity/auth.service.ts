@@ -6,6 +6,7 @@ import { AuditWriter } from '../audit/audit.writer.js';
 import { CLOCK, type Clock } from '../clock/clock.js';
 import { DomainError } from '../common/domain-error.js';
 import type { Principal } from '../common/operation.js';
+import { DEMO_MODE } from '../demo/config.js';
 import { DatabaseService, type Tx } from '../db/database.service.js';
 import { pgErrorOf } from '../db/errors.js';
 import { passwordResetLink } from '../mail/links.js';
@@ -41,23 +42,25 @@ export class AuthService {
     @Inject(MAILER) private readonly mailer: Mailer,
     @Inject(MAIL_PUBLIC_BASE_URL) private readonly publicBaseUrl: string,
     @Inject(AuditWriter) private readonly audit: AuditWriter,
+    @Inject(DEMO_MODE) private readonly demoMode: boolean,
   ) {}
 
   /**
    * RF-101, D-H0-09. A wrong password and an unknown email answer the same `INVALID_CREDENTIALS`, and both pay
    * for one Argon2id verification (a throwaway hash when the email does not exist). The state of the account
-   * (`ACCOUNT_REJECTED`, `ACCOUNT_DISABLED`) is only revealed after a correct password.
+   * (`ACCOUNT_REJECTED`, `ACCOUNT_DISABLED`) is only revealed after a correct password. In the demonstration (D-36) an account never locks:
+   * everybody shares it and anyone could shut the others out; the limit per IP is what slows guessing down.
    */
   async login(email: string, password: string, userAgent: string | undefined): Promise<{ body: OperationOutput<'login'>; cookie: string }> {
     const account = await this.database.withAnonymous((tx) => findAccount(tx, email));
 
-    if (account?.lockedUntil && account.lockedUntil.getTime() > this.clock.now().getTime()) {
+    if (!this.demoMode && account?.lockedUntil && account.lockedUntil.getTime() > this.clock.now().getTime()) {
       throw lockedError(account.lockedUntil, this.clock.now());
     }
 
     const correct = await verifyPassword(password, account?.passwordHash ?? (await dummyHash()));
     if (!account || !correct) {
-      if (account) await this.recordFailure(account, email);
+      if (account && !this.demoMode) await this.recordFailure(account, email);
       throw new DomainError('INVALID_CREDENTIALS');
     }
 

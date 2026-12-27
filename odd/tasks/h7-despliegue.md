@@ -2,7 +2,7 @@
 
 Objetivo: publicar OnWay como demo de portfolio, con HTTPS y cuentas compartidas que nadie pueda estropear ni usar para meter datos reales.
 Rama: `hito/H7-despliegue`. Entrega: `ask-on-risk`. Pruebas: Vitest (`pnpm check`, `test:api`) y Playwright (`onway-e2e`, puerto 18080).
-Alcance de origen: doc 07 §3 (H7) y §4 (12 criterios). **Estado: plan listo, nada implementado.**
+Alcance de origen: doc 07 §3 (H7) y §4 (12 criterios). **Estado: en curso.**
 
 ## Specs
 
@@ -41,7 +41,7 @@ Alcance de origen: doc 07 §3 (H7) y §4 (12 criterios). **Estado: plan listo, n
 
 Todas pendientes, inline salvo que surja un motivo para delegar.
 
-- [ ] **T1** (S1) `DEMO_MODE` en el servidor: contrato, regla única por operación, bloqueo por fallos y `MAILER=disabled`; regenerar OpenAPI y doc 06. Hecho cuando: `test:api` prueba cada operación restringida con el modo activo y su comportamiento anterior sin él. Riesgo: 2 y 3.
+- [x] **T1** (S1) `DEMO_MODE` en el servidor: contrato, regla única por operación, bloqueo por fallos y `MAILER=disabled`; regenerar OpenAPI y doc 06. Hecho cuando: `test:api` prueba cada operación restringida con el modo activo y su comportamiento anterior sin él. Riesgo: 2 y 3.
 - [ ] **T2** (S3) Límite por IP en `login`. Hecho cuando: la petición 21 responde 429 sin comprobar la contraseña y los límites actuales siguen igual. Riesgo: 2.
 - [ ] **T3** (S7, S8) Web en modo demo: acceso por rol, aviso visible y acciones restringidas ocultas o explicadas. Hecho cuando: un E2E entra con cada botón y la web normal no los muestra. Riesgo: ninguno.
 - [ ] **T4** (S11) Accesibilidad pendiente, B-04 y B-05. Hecho cuando: cada punto tiene prueba o medida anotada en el Log. Riesgo: 3 (límite nuevo en el contrato).
@@ -62,4 +62,5 @@ Orden: T1 y T2 antes que nada público; T5 a T8 se ensayan en local; el servidor
 - **L2 (2026-12-27), tras la propuesta (modo demo, HTTPS, límite de login, despliegue repetible, escaparate y los dos recortes):** «ahora que uso gentle-ai creo que es innecesario tener .claude y toda esta infraestructura de skills y demás. es así? que te parece si me eliminas lo innecesario y me haces un plan o editas/sustituyes lo necesario en el supuesto plan.md que haya, que la verda que no lo encuentro, para implementar esas mejoras»
 - Evidencia de partida: `infra/Caddyfile` solo escucha en `:8080` con `auto_https off`; `infra/docker/web.Dockerfile` pone `XDG_DATA_HOME` en `/tmp`; `PublicOperation` cubre `register`, `forgotPassword` y `resetPassword`, no `login`; no hay `LICENSE`, manifest ni `logging:` en compose.
 - Recortes respecto al H7 original: sin Resend (las cuentas son `@example.org`) y sin copia externa diaria (los datos se reinician cada noche). Anotados en los docs 01 (D-36), 04 y 07.
-- Siguiente paso: T1.
+- **L3 (2026-12-27):** «haz el commit y empieza con el modo demo. además intenta implementar en automatico todo lo que puedas sin mi interacción. confio en que lo harás muy bien. tienes permiso para hacer los commits y lo que haga falta para que hagas las tareas»
+- **T1.** RED: 19 de 25 pruebas de `demo-mode.test.ts` en rojo antes de implementar. GREEN: suite `test:api` completa, unitarias y contrato. La lista vive en `packages/contracts/src/demo.ts` y la aplica el interceptor, después de sesión, CSRF y rol.

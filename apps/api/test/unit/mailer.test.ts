@@ -1,5 +1,6 @@
 import { describe, expect, it } from 'vitest';
 import { ConsoleMailer } from '../../src/mail/console-mailer.js';
+import { DisabledMailer } from '../../src/mail/disabled-mailer.js';
 import { DEFAULT_PUBLIC_BASE_URL, mailOptionsFromEnv } from '../../src/mail/config.js';
 import { passwordResetLink } from '../../src/mail/links.js';
 import { RecordingMailer } from '../support/mailer.js';
@@ -111,6 +112,16 @@ describe('mailOptionsFromEnv', () => {
     const options = mailOptionsFromEnv({ NODE_ENV: 'production', MAILER: 'console', MAILER_ALLOW_CONSOLE: 'true', PUBLIC_BASE_URL: 'https://onway.example.org' });
     expect(options.mailer).toBeInstanceOf(ConsoleMailer);
     expect(options.publicBaseUrl).toBe('https://onway.example.org');
+  });
+
+  it('MAILER=disabled starts in production without the console switch, but only with DEMO_MODE=true', async () => {
+    const env = { NODE_ENV: 'production', MAILER: 'disabled', PUBLIC_BASE_URL: 'https://onway.example.org' };
+    const { mailer } = mailOptionsFromEnv({ ...env, DEMO_MODE: 'true' });
+    expect(mailer).toBeInstanceOf(DisabledMailer);
+    await expect(mailer.send({ to: 'a@example.org', kind: 'password-reset', locale: 'es', link: 'http://x/y#token=t' })).rejects.toThrow(/mail is disabled/);
+    expect(() => mailOptionsFromEnv(env)).toThrow(/MAILER=disabled .*DEMO_MODE=true/);
+    expect(() => mailOptionsFromEnv({ ...env, DEMO_MODE: 'false' })).toThrow(/DEMO_MODE=true/);
+    expect(() => mailOptionsFromEnv({ ...env, DEMO_MODE: 'true', PUBLIC_BASE_URL: '' })).toThrow(/PUBLIC_BASE_URL is not set/);
   });
 
   it('accepts http and https origins and drops a trailing slash', () => {

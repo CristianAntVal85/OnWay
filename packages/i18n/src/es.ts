@@ -1716,6 +1716,7 @@ export const es: Messages = {
     ACCOUNT_PENDING: 'Tu cuenta está pendiente de aprobación.',
     ACCOUNT_REJECTED: 'Tu solicitud de alta ha sido rechazada.',
     ACCOUNT_DISABLED: 'Tu cuenta está desactivada. Contacta con un administrador.',
+    DEMO_RESTRICTED: 'Esto está desactivado en la demostración: las cuentas son compartidas.',
     PROFILE_INCOMPLETE: 'Completa tu perfil para continuar.',
     NOT_FOUND: 'No se ha encontrado lo que buscas.',
     MISSION_CLOSED: 'La misión está cerrada y no admite cambios.',

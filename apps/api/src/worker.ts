@@ -6,6 +6,7 @@ import { AppModule } from './app.module.js';
 import { SystemClock } from './clock/clock.js';
 import { appConnectionFromEnv } from './db/config.js';
 import { DatabaseService } from './db/database.service.js';
+import { demoModeFromEnv } from './demo/config.js';
 import { createFileStorage } from './files/config.js';
 import { createElevationProvider, createGeocodingProvider } from './geo/config.js';
 import { identityOptionsFromEnv } from './identity/config.js';
@@ -26,6 +27,7 @@ const app = await NestFactory.createApplicationContext(
     database,
     identity: identityOptionsFromEnv(),
     clock,
+    demoMode: demoModeFromEnv(),
     mail: mailOptionsFromEnv(),
     geo: { elevation: createElevationProvider(process.env), geocoding: createGeocodingProvider(clock, process.env) },
     files: { storage: createFileStorage() },

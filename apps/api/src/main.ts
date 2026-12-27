@@ -3,6 +3,7 @@ import { createApp } from './app.js';
 import { SystemClock } from './clock/clock.js';
 import { trustedProxiesFromEnv } from './common/client-ip.js';
 import { appConnectionFromEnv } from './db/config.js';
+import { demoModeFromEnv } from './demo/config.js';
 import { createFileStorage } from './files/config.js';
 import { createElevationProvider, createGeocodingProvider } from './geo/config.js';
 import { identityOptionsFromEnv } from './identity/config.js';
@@ -23,6 +24,7 @@ const app = await createApp({
   identity: identityOptionsFromEnv(),
   sensitive: sensitiveKeysFromEnv(),
   clock,
+  demoMode: demoModeFromEnv(),
   mail: mailOptionsFromEnv(),
   geo: { elevation: createElevationProvider(process.env), geocoding: createGeocodingProvider(clock, process.env) },
   files: { storage: createFileStorage() },

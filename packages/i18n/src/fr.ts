@@ -1717,6 +1717,7 @@ export const fr: Messages = {
     ACCOUNT_PENDING: 'Votre compte est en attente d’approbation.',
     ACCOUNT_REJECTED: 'Votre demande d’inscription a été refusée.',
     ACCOUNT_DISABLED: 'Votre compte est désactivé. Contactez un administrateur.',
+    DEMO_RESTRICTED: 'Ceci est désactivé dans la démonstration : les comptes sont partagés.',
     PROFILE_INCOMPLETE: 'Complétez votre profil pour continuer.',
     NOT_FOUND: 'Ce que vous cherchez est introuvable.',
     MISSION_CLOSED: 'La mission est clôturée et n’accepte plus de modifications.',
