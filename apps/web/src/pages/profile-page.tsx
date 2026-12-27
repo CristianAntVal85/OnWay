@@ -4,6 +4,8 @@ import { useNavigate } from 'react-router';
 import { PageHeader } from '../components/page-header';
 import { ErrorState, LoadingState } from '../components/states';
 import { usePageTitle } from '../components/use-page-title';
+import { useDemoMode } from '../demo/demo-mode';
+import { DemoRestrictedNote } from '../demo/demo-restricted';
 import { PATHS } from '../nav/navigation';
 import { valuesFrom } from '../profile/form';
 import { ProfileForm } from '../profile/profile-form';
@@ -19,6 +21,7 @@ export function ProfilePage() {
   const { t } = useTranslation();
   const navigate = useNavigate();
   const profile = useMyProfile();
+  const demo = useDemoMode();
   const [editing, setEditing] = useState(false);
   const [saved, setSaved] = useState(false);
   // Al cerrar «Corregir mis datos» el formulario desaparece: el foco vuelve al botón que lo abrió, no al principio de la página.
@@ -52,12 +55,16 @@ export function ProfilePage() {
     return (
       <>
         <PageHeader icon="user" title={t('profile.completeTitle')} subtitle={t('profile.completeBody')} />
-        <ProfileForm
-          initial={valuesFrom(data, null)}
-          email={data.email}
-          // Al completarse, la vista lleva a Mis misiones por sí misma (arriba).
-          onSaved={() => undefined}
-        />
+        {demo ? (
+          <DemoRestrictedNote />
+        ) : (
+          <ProfileForm
+            initial={valuesFrom(data, null)}
+            email={data.email}
+            // Al completarse, la vista lleva a Mis misiones por sí misma (arriba).
+            onSaved={() => undefined}
+          />
+        )}
         {/* «Se puede completar después» (doc 02 §3.9), pero se puede ya: cursos y habilidades no son obligatorios en el alta. */}
         <SkillsSection />
       </>
@@ -69,7 +76,8 @@ export function ProfilePage() {
         icon="user"
         title={editing ? t('profile.editTitle') : t('profile.title')}
         actions={
-          !editing && (
+          !editing &&
+          !demo && (
             <button ref={editButton} type="button" className="button button-secondary" onClick={() => setEditing(true)}>
               {t('profile.edit')}
             </button>
@@ -79,7 +87,8 @@ export function ProfilePage() {
       <div role="status" className="notice-slot">
         {saved && !editing && <p className="notice">{t('profile.saved')}</p>}
       </div>
-      {editing ? (
+      {demo && <DemoRestrictedNote />}
+      {editing && !demo ? (
         <EditProfile
           profile={data}
           onDone={(didSave) => {

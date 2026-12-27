@@ -5,6 +5,7 @@ import { Blaze } from './blaze';
 import { LanguageSwitch } from './language-switch';
 import { LoadingState } from './states';
 import { MAIN_ID } from './skip-link';
+import { UseNotice } from './use-notice';
 import { postLoginPath } from '../nav/navigation';
 import { useSession } from '../session/session';
 
@@ -34,6 +35,7 @@ export function AuthFrame({ from = null, children }: { from?: string | null; chi
       <main id={MAIN_ID} tabIndex={-1} className="login-main">
         {children}
         <LanguageSwitch />
+        <UseNotice />
       </main>
     </div>
   );

@@ -4,9 +4,9 @@ import { useTranslation } from 'react-i18next';
 import { ApiError } from '@onway/contracts/client';
 import { fieldErrorText } from '../access/field-error';
 import { newPasswordProblems, serverProblems, type Problems } from '../access/validation';
-import { AuthFrame } from '../components/auth-frame';
 import { TextField } from '../components/text-field';
 import { usePageTitle } from '../components/use-page-title';
+import { DemoGatedAuthPage } from '../demo/demo-restricted';
 import { errorMessage } from '../i18n/error-message';
 import { PATHS } from '../nav/navigation';
 import { useResetPassword } from '../session/session';
@@ -20,10 +20,11 @@ function tokenFromHash(hash: string): string {
 
 /** Nueva contraseña con el enlace recibido por correo (Q-33). */
 export function ResetPasswordPage() {
+  const { t } = useTranslation();
   return (
-    <AuthFrame>
+    <DemoGatedAuthPage title={t('recovery.resetTitle')}>
       <ResetPasswordForm />
-    </AuthFrame>
+    </DemoGatedAuthPage>
   );
 }
 

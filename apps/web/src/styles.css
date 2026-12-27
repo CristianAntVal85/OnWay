@@ -253,10 +253,41 @@ a {
   font-weight: 700;
 }
 
-.demo-notice {
+/* aviso permanente (R-03, R-10): franja bajo la cabecera y, en las vistas públicas, al final del contenido */
+.use-notice {
+  max-width: none;
+  margin: 0;
+  padding: 0.25rem var(--gutter);
+  border-bottom: 1px solid var(--border);
+  background: var(--warn-soft);
+  color: var(--text);
+  font-size: 0.875rem;
+  line-height: 1.4;
+}
+
+.login-main .use-notice,
+.single-main .use-notice {
   margin-top: 1.5rem;
-  color: var(--text-muted);
-  font-size: 0.95rem;
+  padding: 0.5rem 0.75rem;
+  border: 1px solid var(--border);
+}
+
+/* acceso de un clic de la demostración (D-36) */
+.demo-login {
+  margin-bottom: 1.5rem;
+  padding: 1rem;
+  border: 1px solid var(--border);
+  background: var(--surface);
+}
+
+.demo-login h2 {
+  margin-top: 0;
+  font-size: 1.125rem;
+}
+
+.demo-login-buttons {
+  display: grid;
+  gap: 0.5rem;
 }
 
 /* ---------- selector de idioma ---------- */

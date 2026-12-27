@@ -3,6 +3,8 @@ import { useTranslation } from 'react-i18next';
 import { personLabel } from '../components/person-label';
 import { SectionCard } from '../components/section-card';
 import { ErrorState, LoadingState } from '../components/states';
+import { useDemoMode } from '../demo/demo-mode';
+import { DemoRestrictedNote } from '../demo/demo-restricted';
 import { saveBlob } from '../library/download';
 import { formatDateTime } from '../missions/format';
 import { DeleteDataDialog } from './delete-data-dialog';
@@ -21,6 +23,7 @@ export function PrivacySection() {
   const [deleting, setDeleting] = useState(false);
   const log = useMyAccessLog(page, PAGE_SIZE);
   const download = useExportMyData();
+  const demo = useDemoMode();
   const data = log.data;
 
   const onDownload = () => {
@@ -67,9 +70,13 @@ export function PrivacySection() {
           </div>
         </div>
         <div>
-          <button type="button" className="button button-secondary" onClick={() => setDeleting(true)}>
-            {t('profile.privacy.delete')}
-          </button>
+          {demo ? (
+            <DemoRestrictedNote />
+          ) : (
+            <button type="button" className="button button-secondary" onClick={() => setDeleting(true)}>
+              {t('profile.privacy.delete')}
+            </button>
+          )}
         </div>
       </div>
       {deleting && <DeleteDataDialog onClose={() => setDeleting(false)} />}

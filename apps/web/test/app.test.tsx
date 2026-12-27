@@ -23,7 +23,7 @@ describe('acceso (RF-101)', () => {
     renderApp({ route: '/missions', fetch: api.fetch });
     expect(await screen.findByRole('heading', { level: 1, name: es.login.title })).toBeTruthy();
     expect(path()).toBe('/login');
-    expect(screen.getByText(es.login.demoNotice)).toBeTruthy();
+    expect(screen.getByText(es.app.useNotice)).toBeTruthy();
   });
 
   it('credenciales erróneas dan siempre el mismo mensaje genérico, exista o no la cuenta', async () => {

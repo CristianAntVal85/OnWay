@@ -23,7 +23,7 @@ export default defineConfig({
     screenshot: 'only-on-failure',
   },
   projects: [
-    { name: 'desktop', testIgnore: /(mobile|h3-engine-down)\.spec\.ts/, use: { ...devices['Desktop Chrome'] } },
+    { name: 'desktop', testIgnore: /(mobile|h3-engine-down|h7-demo-mode)\.spec\.ts/, use: { ...devices['Desktop Chrome'] } },
     // Móvil de 375 px de ancho (iPhone SE/mini); Chromium con pantalla táctil.
     {
       name: 'mobile',
@@ -36,5 +36,7 @@ export default defineConfig({
     { name: 'mobile-access', testMatch: /h5-acceso-demo\.spec\.ts/, dependencies: ['desktop'], use: { ...devices['Pixel 5'], viewport: { width: 375, height: 812 } } },
     // Para el motor de rutas: corre cuando los otros dos proyectos han terminado, para no romper sus demostraciones.
     { name: 'engine-down', testMatch: /h3-engine-down\.spec\.ts/, dependencies: ['desktop', 'mobile'], use: { ...devices['Desktop Chrome'] } },
+    // Enciende el modo demostración en la `api` (H7, D-36): la última de todas, porque bloquea lo que las demás necesitan.
+    { name: 'demo-mode', testMatch: /h7-demo-mode\.spec\.ts/, dependencies: ['mobile-access', 'engine-down'], use: { ...devices['Desktop Chrome'] } },
   ],
 });

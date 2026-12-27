@@ -269,9 +269,9 @@ export async function auditRowsAbout(subjectEmail: string, action: string): Prom
     });
 }
 
-function compose(args: string[]): Promise<string> {
+function compose(args: string[], env: Record<string, string> = {}): Promise<string> {
   return new Promise((resolve, reject) => {
-    const child = spawn('docker', ['compose', ...args], { cwd: ROOT, stdio: ['ignore', 'pipe', 'pipe'] });
+    const child = spawn('docker', ['compose', ...args], { cwd: ROOT, stdio: ['ignore', 'pipe', 'pipe'], env: { ...process.env, ...env } });
     let out = '';
     let err = '';
     child.stdout.on('data', (chunk: Buffer) => (out += chunk));
@@ -280,6 +280,9 @@ function compose(args: string[]): Promise<string> {
     child.on('close', (code) => (code === 0 ? resolve(out) : reject(new Error(`docker compose ${args.join(' ')} failed (${code}): ${err}`))));
   });
 }
+
+/** Recrea la `api` con el modo demostración encendido o apagado (D-36) y espera a que esté sana. Afecta a toda la pila: solo al final de la suite. */
+export const setDemoMode = (on: boolean) => compose(['up', '-d', '--no-deps', '--wait', 'api'], { DEMO_MODE: String(on) });
 
 /** Para el motor de rutas (la prueba de «con el motor parado el resto de la aplicación sigue», H3). */
 export const stopRoutingEngine = () => compose(['stop', 'routing']);

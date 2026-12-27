@@ -2,6 +2,8 @@ import { useState } from 'react';
 import { useTranslation } from 'react-i18next';
 import { Dialog } from '../components/dialog';
 import { ErrorState, LoadingState } from '../components/states';
+import { useDemoMode } from '../demo/demo-mode';
+import { DemoRestrictedNote } from '../demo/demo-restricted';
 import { errorMessage } from '../i18n/error-message';
 import { formatDateTime } from '../missions/format';
 import { useInviteCode, useRotateInviteCode } from './queries';
@@ -12,6 +14,17 @@ import { useInviteCode, useRotateInviteCode } from './queries';
  * (no lo hace fuera de HTTPS o `localhost`): si no, el código sigue a la vista para copiarlo a mano.
  */
 export function InviteCodeSection() {
+  const { t } = useTranslation();
+  if (!useDemoMode()) return <InviteCode />;
+  return (
+    <section className="admin-section" aria-labelledby="invite-title">
+      <h2 id="invite-title">{t('admin.inviteCode.title')}</h2>
+      <DemoRestrictedNote />
+    </section>
+  );
+}
+
+function InviteCode() {
   const { t, i18n } = useTranslation();
   const locale = i18n.resolvedLanguage ?? 'es';
   const invite = useInviteCode();

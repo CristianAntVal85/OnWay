@@ -6,6 +6,8 @@ import { PageHeader } from '../components/page-header';
 import { SectionCard } from '../components/section-card';
 import { ErrorState, LoadingState } from '../components/states';
 import { usePageTitle } from '../components/use-page-title';
+import { useDemoMode } from '../demo/demo-mode';
+import { DemoRestrictedNote } from '../demo/demo-restricted';
 import { formatDate, formatDateTime } from '../missions/format';
 import { landingPath, PATHS } from '../nav/navigation';
 import { HistorySection } from '../profile/history-section';
@@ -37,6 +39,7 @@ export function UserPage() {
   const back = { to: `${PATHS.admin}${from}`, label: t('admin.user.back') };
   const validId = UUID.test(userId);
   const me = useCurrentUser();
+  const demo = useDemoMode();
   const navigate = useNavigate();
   const refreshSelf = useRefreshSelf();
   const selfDisabled = useSelfDisabled();
@@ -144,20 +147,24 @@ export function UserPage() {
               </p>
             )}
           </div>
-          <div className="point-row-actions">
-            <button type="button" className="button button-secondary" onClick={() => openDialog('role')}>
-              {t('admin.user.changeRole')}
-            </button>
-            {data.accountStatus === 'active' ? (
-              <button type="button" className="button button-secondary" onClick={() => openDialog('disable')}>
-                {t('admin.user.disable')}
+          {demo ? (
+            <DemoRestrictedNote />
+          ) : (
+            <div className="point-row-actions">
+              <button type="button" className="button button-secondary" onClick={() => openDialog('role')}>
+                {t('admin.user.changeRole')}
               </button>
-            ) : (
-              <button type="button" className="button button-secondary" onClick={() => openDialog('reactivate')}>
-                {t('admin.user.reactivate')}
-              </button>
-            )}
-          </div>
+              {data.accountStatus === 'active' ? (
+                <button type="button" className="button button-secondary" onClick={() => openDialog('disable')}>
+                  {t('admin.user.disable')}
+                </button>
+              ) : (
+                <button type="button" className="button button-secondary" onClick={() => openDialog('reactivate')}>
+                  {t('admin.user.reactivate')}
+                </button>
+              )}
+            </div>
+          )}
         </SectionCard>
 
         <SectionCard title={t('admin.user.skills')} icon="document">

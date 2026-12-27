@@ -4,6 +4,7 @@ import { useTranslation } from 'react-i18next';
 import { Blaze } from '../components/blaze';
 import { ErrorState } from '../components/states';
 import { MAIN_ID } from '../components/skip-link';
+import { UseNotice } from '../components/use-notice';
 import { usePageTitle } from '../components/use-page-title';
 import { landingPath } from '../nav/navigation';
 import { useCurrentUser, useLogout } from '../session/session';
@@ -34,6 +35,7 @@ export function WaitingPage() {
         <button type="button" className="button button-primary" aria-disabled={logout.isPending} onClick={() => !logout.isPending && logout.mutate()}>
           {t('waiting.logout')}
         </button>
+        <UseNotice />
       </main>
     </div>
   );

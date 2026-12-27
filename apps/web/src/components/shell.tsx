@@ -7,6 +7,7 @@ import { useCurrentUser } from '../session/session';
 import { Blaze } from './blaze';
 import { Icon } from './icon';
 import { ThemeToggle } from './theme-switch';
+import { UseNotice } from './use-notice';
 import { MAIN_ID } from './skip-link';
 
 const NAV_ID = 'primary-nav';
@@ -68,6 +69,7 @@ export function Shell() {
         </nav>
         <ThemeToggle />
       </header>
+      <UseNotice />
       <main id={MAIN_ID} tabIndex={-1} ref={main} className="content">
         <div role="status" className="notice-slot">
           {flashRole && ROLE_LABEL[flashRole] && <p className="notice">{t('admin.user.done.roleChangedSelf', { role: t(ROLE_LABEL[flashRole]) })}</p>}

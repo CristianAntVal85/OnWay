@@ -1,14 +1,22 @@
 import type { Messages } from './types.js';
 
 export const es: Messages = {
-  app: { name: 'OnWay', tagline: 'Rutas para equipos de rescate en montaña' },
+  app: {
+    name: 'OnWay',
+    tagline: 'Rutas para equipos de rescate en montaña',
+    useNotice: 'Demostración con datos ficticios: no sirve para rescates reales. No escribas datos reales.',
+  },
+  demo: {
+    enterTitle: 'Prueba la demostración',
+    enterIntro: 'Cuentas compartidas, sin registro. Los datos se reinician cada noche.',
+    enterAs: { coordinator: 'Entrar como coordinador', rescuer: 'Entrar como rescatista', admin: 'Entrar como administrador' },
+  },
   login: {
     title: 'Iniciar sesión',
     email: 'Correo electrónico',
     password: 'Contraseña',
     submit: 'Entrar',
     submitting: 'Entrando…',
-    demoNotice: 'Entorno de demostración: todos los datos son ficticios.',
     emailRequired: 'Escribe tu correo electrónico.',
     passwordRequired: 'Escribe tu contraseña.',
     forgotPassword: 'He olvidado mi contraseña',
