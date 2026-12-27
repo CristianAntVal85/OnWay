@@ -1244,11 +1244,16 @@ a.button-link {
   pointer-events: none;
 }
 
-/* Controles de MapLibre (zoom y brújula) teñidos con los tokens del tema, sin tocar su tamaño (los 29 px son de H7). El CSS de MapLibre se
+/* Controles de MapLibre (zoom y brújula) teñidos con los tokens del tema y con el blanco táctil del proyecto (de serie miden 29 px). El CSS de MapLibre se
    carga después, con el trozo del mapa: de ahí `.map-view` delante y `:not(:empty)` / `:focus` en los selectores, que igualan o superan los
    suyos sin `!important`. Los iconos son SVG oscuros sobre blanco: en oscuro se invierten (`--map-ctrl-icon-filter`). */
 .map-view .maplibregl-ctrl-group {
   background: var(--surface-raised);
+}
+
+.map-view .maplibregl-ctrl-group button {
+  width: var(--tap);
+  height: var(--tap);
 }
 
 .map-view .maplibregl-ctrl-group:not(:empty) {

@@ -85,9 +85,10 @@ export class GraphHopperRouting implements RoutingProvider {
     return (await this.route(points, avoid))[0]!;
   }
 
+  /** A healthy engine answers in milliseconds: a short limit, so that whoever asks for routes learns soon that it is down (B-05). */
   async isAvailable(): Promise<boolean> {
     try {
-      const response = await this.fetchFn(`${this.baseUrl}/health`, { signal: AbortSignal.timeout(Math.min(this.timeoutMs, 5000)) });
+      const response = await this.fetchFn(`${this.baseUrl}/health`, { signal: AbortSignal.timeout(Math.min(this.timeoutMs, 1500)) });
       return response.ok;
     } catch {
       return false;

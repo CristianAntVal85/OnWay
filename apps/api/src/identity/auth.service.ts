@@ -21,6 +21,8 @@ import { SessionService } from './session.service.js';
 /** Failed attempts before the account is locked, and for how long (doc 05 `auth_record_attempt`, RF-101). */
 const MAX_FAILURES = 5;
 const LOCK_MINUTES = 15;
+/** A real token has 43 characters. Past this nobody hashes it: it is the same `INVALID_RESET_TOKEN` as any other that does not work (B-04). */
+const MAX_RESET_TOKEN_LENGTH = 1024;
 
 type SessionUser = OperationOutput<'getMe'>['user'];
 
@@ -132,6 +134,7 @@ export class AuthService {
    * The password was already validated by the schema (a weak one never gets here, so it cannot burn a token).
    */
   async resetPassword(token: string, newPassword: string): Promise<void> {
+    if (token.length > MAX_RESET_TOKEN_LENGTH) throw new DomainError('INVALID_RESET_TOKEN');
     const hash = await hashPassword(newPassword);
     const { rows } = await this.database.withAnonymous((tx) => tx.execute<{ consumed: boolean }>(sql`SELECT auth_consume_password_reset(decode(${sha256Hex(token)}, 'hex'), ${hash}) AS consumed`));
     if (rows[0]?.consumed !== true) throw new DomainError('INVALID_RESET_TOKEN');

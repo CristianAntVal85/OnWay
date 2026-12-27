@@ -13,9 +13,9 @@ Cada entrada dice qué es, por qué se aplaza, cuándo conviene retomarla y dón
 | B-01 | El rescatista ve nombre y localidad de todos los equipos | **Construido** en `H5-equipos` (migración 0015) |
 | B-02 | Alias de coordinadores y rescatistas (`criantval ALC`) | **Construido** en `H5-equipos`: generado y fijo (ver B-02). D-35: sustituye al nombre en cualquier lista; las de voluntarios nacen con él en `H6-voluntariado` y el resto va en B-07 |
 | B-03 | `forgotPassword` permite agotar los enlaces de recuperación de otra cuenta | Cuando haya correo real; en la demo la recuperación está desactivada (D-36) |
-| B-04 | `ResetPasswordRequest.token` sin longitud máxima propia | Antes del despliegue (H7) |
-| B-05 | El aviso de «motor de rutas no disponible» tarda de 4,5 a 5,5 s con el motor parado | Con el despliegue (H7) |
-| B-06 | `smoke.sh` falla en una pila de pruebas con muchas rutas archivadas | Cuando moleste |
+| B-04 | `ResetPasswordRequest.token` sin longitud máxima propia | **Construido** en H7 (T4): más de 1024 caracteres da `INVALID_RESET_TOKEN` sin calcular la huella |
+| B-05 | El aviso de «motor de rutas no disponible» tarda de 4,5 a 5,5 s con el motor parado | **Construido** en H7 (T4): `isAvailable()` espera como mucho 1,5 s |
+| B-06 | `smoke.sh` falla en una pila de pruebas con muchas rutas archivadas | **Construido** en H7 (T6): busca la ruta por su nombre |
 | B-07 | Alias en las listas ya construidas (D-35): miembros de un equipo y su selector, responsable en la lista y el detalle de misiones del personal, autor en el historial de la misión, «validado por» y autor en las rutas | **Construido** en la issue `alias` (`specs/alias/`): `PersonRef` lleva el alias; también el selector «Coordinador responsable» (D-AL2); el administrador conserva el nombre (D-AL1) |
 | B-08 | `coordinatorName` sobra en `MyMissionListItem` y `MyMissionDetail`: siempre es `null` para el rescatista, que ve `coordinatorAlias` | Cuando se toque el contrato de Mis misiones (limpieza sin efecto en la privacidad) |
 

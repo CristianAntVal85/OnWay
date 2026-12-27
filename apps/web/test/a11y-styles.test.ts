@@ -359,3 +359,11 @@ describe('bandeja y misión de H6-voluntariado (validación, vuelta 1)', () => {
     expect(valuesOf('.volunteer-card', 'overflow-y', true)).toContain('auto');
   });
 });
+
+describe('controles del mapa (H7)', () => {
+  // MapLibre los pinta de 29 px: pequeños para un dedo, y más con guantes.
+  it.each(['width', 'height'])('los botones de zoom y brújula miden el blanco táctil de %s (var(--tap))', (property) => {
+    const rule = BASE.find((candidate) => candidate.selectors.includes('.map-view .maplibregl-ctrl-group button') && candidate.declarations.some((d) => d.property === property));
+    expect(rule?.declarations.find((d) => d.property === property)?.value).toBe('var(--tap)');
+  });
+});

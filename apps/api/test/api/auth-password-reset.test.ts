@@ -415,6 +415,16 @@ describe('resetPassword: a token that does not work always says the same thing (
     expect((await login(app, expired.email, TEST_PASSWORD)).response.status).toBe(200);
   });
 
+  it('a token over 1024 characters is refused by its length alone, even if its hash were stored (B-04)', async () => {
+    const member = await active();
+    const store = (token: string) =>
+      fixtures.query(`INSERT INTO password_resets (user_id, token_hash, expires_at) VALUES ($1, sha256(convert_to($2, 'UTF8')), now() + interval '1 hour')`, [member.userId, token]);
+    await store('b'.repeat(1025));
+    await store('c'.repeat(1024));
+    await expectError(await reset('b'.repeat(1025)), 'INVALID_RESET_TOKEN');
+    expect((await reset('c'.repeat(1024))).status).toBe(204);
+  });
+
   it('a token of the wrong type is a malformed request, not a token problem', async () => {
     await expectError(await post(app, '/auth/password/reset', { token: 12345, newPassword: NEW_PASSWORD }), 'VALIDATION_FAILED');
     await expectError(await post(app, '/auth/password/reset', { newPassword: NEW_PASSWORD }), 'VALIDATION_FAILED');
