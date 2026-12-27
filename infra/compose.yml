@@ -19,6 +19,12 @@ x-hardened: &hardened
     - no-new-privileges:true
   cap_drop:
     - ALL
+  # Los registros no pueden llenar el disco: como mucho 30 MB por servicio.
+  logging:
+    driver: json-file
+    options:
+      max-size: 10m
+      max-file: '3'
 
 # Correo (H5-acceso, D-A7): el adaptador de consola escribe en el registro de `api` el enlace de recuperación de contraseña (no sale ningún
 # correo). Lo usan `api` y `worker`, que arrancan `MailModule` y con `NODE_ENV=production` exigen las tres variables.

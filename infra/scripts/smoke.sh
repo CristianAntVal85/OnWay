@@ -5,6 +5,7 @@
 # `forgotPassword` responde 202, los equipos (H5-equipos: 4 con su código, selector de rescatistas sin contacto, 403 del rescatista y alias del responsable en Mis misiones) y la bandeja del administrador trae la solicitud de `pendiente@example.org`.
 # Y la privacidad (H6): historial de rescatista4, registro de accesos de rescatista1 y la lectura auditada del administrador. No registra ninguna cuenta ni
 # envía ningún correo (el correo del `forgotPassword` no existe); solo deja en el registro de accesos la línea de esa lectura.
+# En modo demostración (D-36) comprueba que el código de invitación, `register` y `forgotPassword` respondan DEMO_RESTRICTED.
 # Uso (desde la raíz del repositorio): infra/scripts/smoke.sh [URL]   (por defecto http://localhost:8080)
 # La contraseña es la ficticia y pública de data/seed/demo.json (R-10); no hay ninguna otra.
 # También comprueba en la base real los roles (regla inviolable 1): necesita `docker compose` y el servicio `db`;
@@ -15,13 +16,28 @@ base="${1:-http://localhost:8080}"
 seed="$(dirname "$0")/../../data/seed/demo.json"
 password="$(sed -n 's/.*"demoPassword": *"\([^"]*\)".*/\1/p' "$seed")"
 [ -n "$password" ] || { echo "demoPassword not found in $seed" >&2; exit 1; }
-jar="$(mktemp)"
-trap 'rm -f "$jar"' EXIT
+jars="$(mktemp -d)"
+jar="$jars/anonymous"
+trap 'rm -rf "$jars"' EXIT
 
 fail() { echo "FAIL: $*" >&2; exit 1; }
 status() { curl -s -o /dev/null -w '%{http_code}' "$@"; }
 
+# Una sola sesión por cuenta para todo el script (la demo pública admite 20 inicios de sesión por IP cada 10 minutos; aquí se gastan 10).
+# Deja en `jar` la cookie y en `csrf` el testigo de esa cuenta.
+login_as() {
+  jar="$jars/$1"
+  if [ ! -s "$jar.body" ]; then
+    curl -s -c "$jar" -H 'Content-Type: application/json' -d "{\"email\":\"$1\",\"password\":\"$password\"}" "$base/api/v1/auth/login" >"$jar.body"
+  fi
+  csrf="$(sed -n 's/.*"csrfToken":"\([^"]*\)".*/\1/p' "$jar.body")"
+  [ -n "$csrf" ] || fail "login $1: no csrfToken: $(cat "$jar.body")"
+}
+
 [ "$(status "$base/api/v1/health")" = 200 ] || fail "GET /api/v1/health is not 200"
+# Con el modo demostración (D-36) algunas operaciones están cerradas: se comprueba que lo estén en vez de su resultado normal.
+demo=0
+if curl -s "$base/api/v1/health" | grep -q '"demoMode":true'; then demo=1; fi
 curl -fs "$base/" | grep -q '<div id="root">' || fail "the web shell is not served at /"
 [ "$(status "$base/missions")" = 200 ] || fail "deep links do not fall back to index.html"
 echo "ok  health and web shell"
@@ -29,6 +45,7 @@ echo "ok  health and web shell"
 # curl guarda la cookie Secure y la devuelve a http://localhost (contexto seguro), como hacen los navegadores.
 check_account() {
   email="$1" role="$2" step="$3"
+  jar="$jars/check"
   : >"$jar"
   body="$(curl -s -c "$jar" -b "$jar" -H 'Content-Type: application/json' \
     -d "{\"email\":\"$email\",\"password\":\"$password\"}" "$base/api/v1/auth/login")"
@@ -51,8 +68,7 @@ check_account pendiente@example.org "" awaiting-approval
 
 # Altitud del servidor (H1-T4): un punto de los Pirineos lo resuelve el DEM local (Copernicus o el sintético del E2E); es solo para el personal.
 check_elevation() {
-  : >"$jar"
-  curl -s -c "$jar" -b "$jar" -H 'Content-Type: application/json' -d "{\"email\":\"$1\",\"password\":\"$password\"}" "$base/api/v1/auth/login" >/dev/null
+  login_as "$1"
   code="$(status -b "$jar" "$base/api/v1/geo/elevation?lat=42.63&lon=-0.1")"
   [ "$code" = "$2" ] || fail "getElevation as $1 must be $2, got $code"
 }
@@ -65,8 +81,7 @@ echo "ok  getElevation: coordinator 200 with an altitude, rescuer 403"
 # Entorno (H1-T5): el tiempo puede venir del proveedor real, de la caché o no estar disponible, pero la respuesta es siempre 200 y trae
 # luz y luna calculadas en local. Lo piden también el rescatista y la posición se redondea (la respuesta devuelve la celda de ~1 km).
 check_environment() {
-  : >"$jar"
-  curl -s -c "$jar" -b "$jar" -H 'Content-Type: application/json' -d "{\"email\":\"$1\",\"password\":\"$password\"}" "$base/api/v1/auth/login" >/dev/null
+  login_as "$1"
   code="$(status -b "$jar" "$base/api/v1/environment?lat=42.634567&lon=-0.104321")"
   [ "$code" = 200 ] || fail "getEnvironment as $1 must be 200, got $code"
   body="$(curl -s -b "$jar" "$base/api/v1/environment?lat=42.634567&lon=-0.104321")"
@@ -83,11 +98,7 @@ echo "ok  getEnvironment: coordinator and rescuer 200 with weather, sun and moon
 
 # Perfil (H5-perfil): el de rescatista1 viene completo de la semilla, con el documento y la dirección enmascarados (sus datos en claro no
 # salen en la lectura del perfil) y en claro solo a petición suya; el coordinador no tiene vía a los datos sensibles (INV-18).
-sign_in() {
-  : >"$jar"
-  curl -s -c "$jar" -b "$jar" -H 'Content-Type: application/json' -d "{\"email\":\"$1\",\"password\":\"$password\"}" "$base/api/v1/auth/login" >/dev/null
-}
-sign_in rescatista1@example.org
+login_as rescatista1@example.org
 body="$(curl -s -b "$jar" "$base/api/v1/my/profile")"
 echo "$body" | grep -q '"status":"complete"' || fail "rescatista1's profile is not complete: $body"
 echo "$body" | grep -q '"masked":"•••••••1R"' || fail "getMyProfile does not mask the document: $body"
@@ -95,15 +106,13 @@ echo "$body" | grep -q '00000001R' && fail "getMyProfile showed the document in 
 echo "$body" | grep -q 'Inventado' && fail "getMyProfile showed the street"
 [ "$(curl -s -b "$jar" -o /dev/null -w '%{http_code}' "$base/api/v1/my/profile/sensitive")" = 200 ] || fail "getMySensitive for the rescuer is not 200"
 curl -s -b "$jar" "$base/api/v1/my/profile/sensitive" | grep -q '"number":"00000001R"' || fail "getMySensitive does not decrypt the document"
-sign_in coordinador@example.org
+login_as coordinador@example.org
 [ "$(status -b "$jar" "$base/api/v1/my/profile/sensitive")" = 403 ] || fail "a coordinator must get 403 on /my/profile/sensitive"
 echo "ok  profile: rescatista1 complete and masked, sensitive data in clear only for them, coordinator 403"
 
 # Cursos y habilidades (H5-habilidades): rescatista1 trae de la semilla 3 entradas y el certificado PDF inventado del primer curso. Lo abre con el
 # enlace firmado (200 `application/pdf`, `inline`, con la CSP propia de esa ruta); el coordinador, sin participación suya, recibe 404 (INV-28).
-: >"$jar"
-login_body="$(curl -s -c "$jar" -b "$jar" -H 'Content-Type: application/json' -d "{\"email\":\"rescatista1@example.org\",\"password\":\"$password\"}" "$base/api/v1/auth/login")"
-csrf="$(echo "$login_body" | sed -n 's/.*"csrfToken":"\([^"]*\)".*/\1/p')"
+login_as rescatista1@example.org
 skills="$(curl -s -b "$jar" "$base/api/v1/my/skills")"
 [ "$(echo "$skills" | grep -o '"hasCertificate"' | wc -l)" = 3 ] || fail "rescatista1 must list 3 courses and skills: $skills"
 echo "$skills" | grep -q '"name":"Primeros auxilios en montaña"' || fail "the first course of rescatista1 is missing: $skills"
@@ -118,17 +127,14 @@ echo "$headers" | grep -qi '^content-type: application/pdf' || fail "the certifi
 echo "$headers" | grep -qi '^content-disposition: inline' || fail "the certificate is not inline: $headers"
 echo "$headers" | grep -qi "^content-security-policy:.*object-src 'self'" || fail "the certificate route lacks its own CSP: $headers"
 curl -s -b "$jar" "$base$url" | head -c 5 | grep -q '%PDF-' || fail "the certificate is not a PDF"
-: >"$jar"
-login_body="$(curl -s -c "$jar" -b "$jar" -H 'Content-Type: application/json' -d "{\"email\":\"coordinador@example.org\",\"password\":\"$password\"}" "$base/api/v1/auth/login")"
-csrf="$(echo "$login_body" | sed -n 's/.*"csrfToken":"\([^"]*\)".*/\1/p')"
+login_as coordinador@example.org
 [ "$(status -b "$jar" -X POST -H "X-CSRF-Token: $csrf" "$base/api/v1/skills/$skill_id/certificate-link")" = 404 ] || fail "a coordinator without a participation of rescatista1 must get 404 on the certificate link"
 echo "ok  skills: rescatista1 lists 3, opens the demo PDF with a signed link (inline, own CSP), a coordinator without participation gets 404"
 
 # Biblioteca de rutas (H2-T6): la semilla deja 6 rutas ficticias (5 activas y 1 archivada); el coordinador las lista, el administrador las lee y el rescatista no.
 # Se exporta una a GPX y se comprueba que no lleva autor.
 check_routes() {
-  : >"$jar"
-  curl -s -c "$jar" -b "$jar" -H 'Content-Type: application/json' -d "{\"email\":\"$1\",\"password\":\"$password\"}" "$base/api/v1/auth/login" >/dev/null
+  login_as "$1"
   code="$(status -b "$jar" "$base/api/v1/routes?pageSize=50")"
   [ "$code" = "$2" ] || fail "listRoutes as $1 must be $2, got $code"
 }
@@ -136,7 +142,7 @@ check_routes coordinador@example.org 200
 routes="$(curl -s -b "$jar" "$base/api/v1/routes?pageSize=50")"
 echo "$routes" | grep -Eq '"total":[0-9]+' || fail "listRoutes returned no total: $routes"
 [ "$(echo "$routes" | grep -o '"previewGeometry"' | wc -l)" -ge 5 ] || fail "listRoutes must list the 5 active demo routes: $routes"
-curl -s -b "$jar" "$base/api/v1/routes?status=archived" | grep -q 'Camino antiguo' || fail "the archived demo route is not in the archived list"
+curl -s -b "$jar" "$base/api/v1/routes?status=archived&q=Camino%20antiguo" | grep -q 'Camino antiguo' || fail "the archived demo route is not in the archived list"
 first="$(echo "$routes" | sed -n 's/.*"items":\[{"id":"\([^"]*\)".*/\1/p')"
 [ -n "$first" ] || fail "listRoutes returned no id: $routes"
 export_file="$(curl -s -b "$jar" "$base/api/v1/routes/$first/export")"
@@ -148,10 +154,6 @@ echo "ok  routes: coordinator lists the 5 active demo routes plus the archived o
 
 # Rutas en la misión (H4-T7): la semilla pone 4 rutas en la misión activa «Valle de Ordesa». El coordinador las ve todas (incluida la de versión
 # fijada en borrador); el rescatista solo las de versión validada fijada: 3 de las 4, y una de ellas marcada como no disponible (INV-05, RF-508).
-login_as() {
-  : >"$jar"
-  curl -s -c "$jar" -b "$jar" -H 'Content-Type: application/json' -d "{\"email\":\"$1\",\"password\":\"$password\"}" "$base/api/v1/auth/login" >/dev/null
-}
 login_as coordinador@example.org
 missions="$(curl -s -b "$jar" "$base/api/v1/missions?status=active&pageSize=50")"
 mission="$(echo "$missions" | sed -n 's/.*"id":"\([^"]*\)","name":"Simulacro ficticio · Valle de Ordesa".*/\1/p')"
@@ -187,17 +189,25 @@ echo "ok  volunteers: coordinator lists the participants of the demo mission by 
 # una hora, desde la misma pila arrancada, da 429 RATE_LIMITED; `docker compose restart api` vacía la cuenta.
 login_as admin@example.org
 invite="$(curl -s -b "$jar" "$base/api/v1/admin/invite-code")"
-invite_code="$(echo "$invite" | sed -n 's/.*"code":"\([^"]*\)".*/\1/p')"
-[ "${#invite_code}" -ge 10 ] || fail "getInviteCode as the administrator returned no code of 10 or more characters (the code is not printed)"
-echo "$invite" | grep -q '"rotatedAt"' || fail "getInviteCode returned no rotatedAt"
+if [ "$demo" = 1 ]; then
+  invite_code="no code in demo mode"
+  invite_note="getInviteCode closed by the demo mode"
+  echo "$invite" | grep -q '"code":"DEMO_RESTRICTED"' || fail "getInviteCode must answer DEMO_RESTRICTED in demo mode (the answer is not printed)"
+else
+  invite_code="$(echo "$invite" | sed -n 's/.*"code":"\([^"]*\)".*/\1/p')"
+  invite_note="getInviteCode 200 with a code"
+  [ "${#invite_code}" -ge 10 ] || fail "getInviteCode as the administrator returned no code of 10 or more characters (the code is not printed)"
+  echo "$invite" | grep -q '"rotatedAt"' || fail "getInviteCode returned no rotatedAt"
+fi
 for who in coordinador@example.org rescatista1@example.org; do
   login_as "$who"
   [ "$(status -b "$jar" "$base/api/v1/admin/invite-code")" = 403 ] || fail "getInviteCode as $who must be 403"
 done
-signups="$(login_as admin@example.org; curl -s -b "$jar" "$base/api/v1/admin/signup-requests?status=pending&pageSize=50")"
+login_as admin@example.org
+signups="$(curl -s -b "$jar" "$base/api/v1/admin/signup-requests?status=pending&pageSize=50")"
 echo "$signups" | grep -q '"email":"pendiente@example.org"' || fail "listSignupRequests does not list the pending request of pendiente@example.org: $signups"
 echo "$signups" | grep -q "$invite_code" && fail "listSignupRequests carries the invite code"
-echo "ok  admin: getInviteCode 200 with a code (coordinator and rescuer 403); the inbox lists the pending request of pendiente@example.org"
+echo "ok  admin: $invite_note (coordinator and rescuer 403); the inbox lists the pending request of pendiente@example.org"
 
 # Usuarios (H5-usuarios): el administrador lista a los miembros (la semilla trae 9: 1 administrador, 2 coordinadores y 6 rescatistas, y la
 # solicitud pendiente no cuenta), un coordinador recibe 403, y la ficha de rescatista1 trae sus habilidades y ni documento ni dirección.
@@ -264,8 +274,7 @@ else
 fi
 login_as rescatista1@example.org
 [ "$(status -b "$jar" "$base/api/v1/my/access-log")" = 200 ] || fail "listMyAccessLog of rescatista1 is not 200"
-login_body="$(: >"$jar"; curl -s -c "$jar" -b "$jar" -H 'Content-Type: application/json' -d "{\"email\":\"admin@example.org\",\"password\":\"$password\"}" "$base/api/v1/auth/login")"
-csrf="$(echo "$login_body" | sed -n 's/.*"csrfToken":"\([^"]*\)".*/\1/p')"
+login_as admin@example.org
 rescuer_id="$(curl -s -b "$jar" "$base/api/v1/admin/users?q=rescatista1@example.org" | sed -n 's/.*"userId":"\([^"]*\)".*/\1/p' | head -1)"
 [ -n "$rescuer_id" ] || fail "the administrator does not find rescatista1"
 before="$(curl -s -b "$jar" "$base/api/v1/admin/audit-log?onlyAccessToPersonalData=true&userId=$rescuer_id&pageSize=1" | sed -n 's/.*"total":\([0-9]*\).*/\1/p')"
@@ -282,16 +291,23 @@ echo "ok  privacy: rescatista4's history $history_note, rescatista1's access log
 
 register_body="{\"email\":\"smoke-register@example.org\",\"password\":\"$password\",\"passwordConfirm\":\"$password\",\"displayName\":\"Smoke ficticio\",\"inviteCode\":\"INVALID-CODE-0000\",\"locale\":\"es\"}"
 register_out="$(curl -s -w ' %{http_code}' -H 'Content-Type: application/json' -d "$register_body" "$base/api/v1/auth/register")"
-echo "$register_out" | grep -q '"code":"REGISTRATION_FAILED"' || fail "register with an invalid code must answer REGISTRATION_FAILED: $register_out"
-[ "${register_out##* }" = 422 ] || fail "register with an invalid code must be 422: $register_out"
+register_code=REGISTRATION_FAILED register_status=422
+if [ "$demo" = 1 ]; then register_code=DEMO_RESTRICTED register_status=403; fi
+echo "$register_out" | grep -q "\"code\":\"$register_code\"" || fail "register with an invalid code must answer $register_code: $register_out"
+[ "${register_out##* }" = "$register_status" ] || fail "register with an invalid code must be $register_status: $register_out"
 login_as admin@example.org
 curl -s -b "$jar" "$base/api/v1/admin/signup-requests?status=pending&pageSize=50" | grep -q 'smoke-register@example.org' && fail "register with an invalid code left a request behind"
-echo "ok  register with an invalid code -> 422 REGISTRATION_FAILED, nothing registered"
+echo "ok  register with an invalid code -> $register_status $register_code, nothing registered"
 
 forgot_out="$(curl -s -w ' %{http_code}' -H 'Content-Type: application/json' -d '{"email":"nadie-smoke@example.org"}' "$base/api/v1/auth/password/forgot")"
-[ "${forgot_out##* }" = 202 ] || fail "forgotPassword for an unknown address must be 202 (429 means more than 5 calls in the last hour): $forgot_out"
-echo "$forgot_out" | grep -q '"ok":true' || fail "forgotPassword must answer {ok:true}: $forgot_out"
-echo "ok  forgotPassword for an unknown address -> 202 {ok:true}"
+if [ "$demo" = 1 ]; then
+  [ "${forgot_out##* }" = 403 ] && echo "$forgot_out" | grep -q '"code":"DEMO_RESTRICTED"' || fail "forgotPassword must be 403 DEMO_RESTRICTED in demo mode: $forgot_out"
+  echo "ok  forgotPassword -> 403 DEMO_RESTRICTED"
+else
+  [ "${forgot_out##* }" = 202 ] || fail "forgotPassword for an unknown address must be 202 (429 means more than 5 calls in the last hour): $forgot_out"
+  echo "$forgot_out" | grep -q '"ok":true' || fail "forgotPassword must answer {ok:true}: $forgot_out"
+  echo "ok  forgotPassword for an unknown address -> 202 {ok:true}"
+fi
 
 wrong="$(status -H 'Content-Type: application/json' -d '{"email":"admin@example.org","password":"incorrecta-incorrecta"}' "$base/api/v1/auth/login")"
 [ "$wrong" = 401 ] || fail "wrong credentials must be 401, got $wrong"

@@ -10,11 +10,13 @@ permissions:
 
 concurrency:
   group: ci-${{ github.workflow }}-${{ github.ref }}
-  cancel-in-progress: true
+  # En `main` no se cancela: cada commit fusionado publica sus imágenes.
+  cancel-in-progress: ${{ github.event_name == 'pull_request' }}
 
 # Actions oficiales fijadas por commit (el comentario indica la versión).
 # Sin secretos: ningún paso usa `secrets.*`; las contraseñas de las pruebas
-# las genera cada ejecución dentro del contenedor de Testcontainers.
+# las genera cada ejecución dentro del contenedor de Testcontainers. `publish` usa el
+# `github.token` de la propia ejecución, con permiso de escritura solo en ese trabajo.
 jobs:
   verify:
     name: format, types, tests, generators and schema tests
@@ -228,3 +230,36 @@ jobs:
       - name: Clean up
         if: always()
         run: docker compose down -v
+
+  # Imágenes de la demo pública (H7, S5): solo desde `main` y con todo en verde. La etiqueta es el commit completo, que es lo que
+  # recibe `infra/scripts/deploy.sh`; no hay `latest`, para que cada despliegue diga qué versión es.
+  publish:
+    name: publish the images to GHCR
+    if: github.event_name == 'push' && github.ref == 'refs/heads/main'
+    needs: [verify, api, audit, stack, routing, e2e]
+    runs-on: ubuntu-latest
+    timeout-minutes: 25
+    permissions:
+      contents: read
+      packages: write
+    env:
+      OWNER: ${{ github.repository_owner }}
+      VERSION: ${{ github.sha }}
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+
+      - name: Build the images
+        run: docker compose build
+
+      - name: Log in to GHCR
+        env:
+          TOKEN: ${{ github.token }}
+        run: echo "$TOKEN" | docker login ghcr.io --username "$OWNER" --password-stdin
+
+      - name: Tag and push
+        run: |
+          registry="ghcr.io/${OWNER,,}"
+          for image in api web geodata routing-data routing; do
+            docker tag "onway/$image:local" "$registry/onway-$image:$VERSION"
+            docker push --quiet "$registry/onway-$image:$VERSION"
+          done
