@@ -1,0 +1,65 @@
+# H7 · Despliegue y endurecimiento
+
+Objetivo: publicar OnWay como demo de portfolio, con HTTPS y cuentas compartidas que nadie pueda estropear ni usar para meter datos reales.
+Rama: `hito/H7-despliegue`. Entrega: `ask-on-risk`. Pruebas: Vitest (`pnpm check`, `test:api`) y Playwright (`onway-e2e`, puerto 18080).
+Alcance de origen: doc 07 §3 (H7) y §4 (12 criterios). **Estado: plan listo, nada implementado.**
+
+## Specs
+
+**S1 · Modo demostración.** Con `DEMO_MODE=true`, el servidor rechaza `register`, `forgotPassword`, `resetPassword`, `changePassword`, `updateMyProfile`, `deleteMyData`, `getInviteCode`, `rotateInviteCode`, `decideSignupRequests` y `updateUser`, y `uploadFile` con `purpose=certificate` (importar GPX/KML sigue disponible).
+- Código nuevo `DEMO_RESTRICTED` (403) en `packages/contracts`, traducido en es y fr. Con la variable ausente o en `false`, nada cambia.
+- `getHealth` expone `demoMode` para que la web oculte o explique lo restringido; quien decide es el servidor.
+- En modo demo una cuenta no se bloquea por fallos de login (si no, cualquiera deja fuera a los demás); lo compensa S3.
+- `MAILER=disabled` permite arrancar en producción sin correo y solo se admite con `DEMO_MODE=true`.
+- *Supuesto:* el administrador de la demo ve la gestión de usuarios, pero no la cambia.
+
+**S2 · Reinicio nocturno.** Un script recrea los volúmenes `db-data` y `files` y vuelve a migrar y sembrar, conservando `secrets`, `geodata` y los datos del motor.
+- Se niega a ejecutarse sin `DEMO_MODE=true`. Se siembra de nuevo, sin restaurar una foto fija, porque las fechas de la semilla son relativas (`daysAgo`) y envejecerían.
+- Temporizador en el servidor; un fallo deja rastro y código de salida distinto de 0.
+
+**S3 · Login con límite por IP.** `login` entra en `PublicRateLimiter` antes de calcular Argon2 y responde `RATE_LIMITED` con `retryAfterSeconds`. Valor inicial: 20 intentos cada 10 minutos por IP.
+
+**S4 · HTTPS.** Caddy sirve el dominio en 80 y 443 con certificado automático y HSTS. El almacén de certificados va en un volumen persistente. La pila local sigue en `http://localhost:8080` y ambas comparten cabeceras y rutas, sin duplicarlas.
+
+**S5 · Despliegue repetible.** `infra/compose.prod.yml` usa imágenes de GHCR etiquetadas por commit, sin construir en el servidor. Solo Caddy publica puertos. Rotación de logs en todos los servicios. Un comando despliega una versión y el mismo comando vuelve a la anterior. El CI publica imágenes solo desde `main` y con los trabajos en verde.
+
+**S6 · Copia y restauración ensayada.** Un script hace un volcado cifrado de la base y los archivos, y otro lo restaura en una base vacía. Se ensaya una vez y se documenta con su resultado. Las claves de `secrets` se guardan aparte: sin ellas no se leen documento ni dirección. No hay copia externa diaria (recorte aceptado).
+
+**S7 · Acceso de un clic.** Solo con `demoMode`, el login ofrece «Entrar como coordinador», «Entrar como rescatista» y «Entrar como administrador», en es y fr.
+
+**S8 · Aviso de uso.** La aplicación indica de forma visible, también con la sesión iniciada, que no sirve para rescates reales y que no se escriban datos reales (R-03, R-10).
+
+**S9 · PWA instalable.** Manifest e iconos (192, 512 y *maskable*); Chrome ofrece instalarla en Android y escritorio. Sin modo sin conexión (v2.1).
+
+**S10 · Escaparate.** README con capturas, enlace a la demo, diagrama, 3 o 4 decisiones técnicas y aviso de datos ficticios. Archivo `LICENSE`. En GitHub, enlace a la demo y *topics*.
+
+**S11 · Resto de H7.** Lector de pantalla, botones de zoom de 29 px, `forced-colors` y francés completo (doc 07); B-04 (tope de `ResetPasswordRequest.token`) y B-05 (aviso de motor caído lento). B-03 sigue en el backlog: con la recuperación desactivada no aplica.
+
+**S12 · Publicación.** Servidor y dominio contratados por el usuario, coste total de 20 €/mes como máximo, comprobador externo sobre `/api/v1/health` y la demo recorrida en la dirección pública.
+
+## Tasks
+
+Todas pendientes, inline salvo que surja un motivo para delegar.
+
+- [ ] **T1** (S1) `DEMO_MODE` en el servidor: contrato, regla única por operación, bloqueo por fallos y `MAILER=disabled`; regenerar OpenAPI y doc 06. Hecho cuando: `test:api` prueba cada operación restringida con el modo activo y su comportamiento anterior sin él. Riesgo: 2 y 3.
+- [ ] **T2** (S3) Límite por IP en `login`. Hecho cuando: la petición 21 responde 429 sin comprobar la contraseña y los límites actuales siguen igual. Riesgo: 2.
+- [ ] **T3** (S7, S8) Web en modo demo: acceso por rol, aviso visible y acciones restringidas ocultas o explicadas. Hecho cuando: un E2E entra con cada botón y la web normal no los muestra. Riesgo: ninguno.
+- [ ] **T4** (S11) Accesibilidad pendiente, B-04 y B-05. Hecho cuando: cada punto tiene prueba o medida anotada en el Log. Riesgo: 3 (límite nuevo en el contrato).
+- [ ] **T5** (S4) Caddy de producción con HTTPS y certificados persistentes. Hecho cuando: con la CA interna de Caddy responde por HTTPS y recrear el contenedor conserva el certificado. Riesgo: 5.
+- [ ] **T6** (S5) `compose.prod.yml`, publicación en GHCR, despliegue y vuelta atrás. Hecho cuando: se ensayan en local una subida de versión y su vuelta atrás con `smoke.sh` en verde. Riesgo: 5.
+- [ ] **T7** (S2) Reinicio nocturno. Hecho cuando: tras modificar datos, el script deja la semilla original y las sesiones viejas no valen; sin `DEMO_MODE` no borra nada. Riesgo: 1.
+- [ ] **T8** (S6) Copia y restauración. Hecho cuando: se restaura en una pila vacía, `smoke.sh` pasa y se descifra un dato sensible de la semilla. Riesgo: 1 y 2.
+- [ ] **T9** (S9, S10) PWA, README, capturas y licencia. Hecho cuando: Chrome la da por instalable y el README se entiende sin abrir `docs/`. Riesgo: ninguno.
+- [ ] **T10** (S12) Publicar. Hecho cuando: la demostración de H7 se recorre en la dirección pública y pasan los 12 criterios del doc 07. Riesgo: 5.
+
+Orden: T1 y T2 antes que nada público; T5 a T8 se ensayan en local; el servidor se contrata al llegar a T10.
+
+**Decisiones del usuario, solo cuando toque:** licencia (T9; propuesta: MIT) y contratación de servidor y dominio (T10).
+
+## Log
+
+- **L1 (2026-12-27), petición original:** «que gentl-ai eche un ojo a esta app, y me proponga mejoras para que quede lista paar despliegue. teniendo en cuenta que es un app de aprendizage para el portfolio»
+- **L2 (2026-12-27), tras la propuesta (modo demo, HTTPS, límite de login, despliegue repetible, escaparate y los dos recortes):** «ahora que uso gentle-ai creo que es innecesario tener .claude y toda esta infraestructura de skills y demás. es así? que te parece si me eliminas lo innecesario y me haces un plan o editas/sustituyes lo necesario en el supuesto plan.md que haya, que la verda que no lo encuentro, para implementar esas mejoras»
+- Evidencia de partida: `infra/Caddyfile` solo escucha en `:8080` con `auto_https off`; `infra/docker/web.Dockerfile` pone `XDG_DATA_HOME` en `/tmp`; `PublicOperation` cubre `register`, `forgotPassword` y `resetPassword`, no `login`; no hay `LICENSE`, manifest ni `logging:` en compose.
+- Recortes respecto al H7 original: sin Resend (las cuentas son `@example.org`) y sin copia externa diaria (los datos se reinician cada noche). Anotados en los docs 01 (D-36), 04 y 07.
+- Siguiente paso: T1.

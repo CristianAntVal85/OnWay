@@ -66,6 +66,7 @@ OnWay es una aplicación para equipos de rescate en montaña. Un coordinador def
 | D-33 | **Construcción por hitos pequeños (H0–H9), con el MVP en H0–H4.** Cada hito termina en algo que se puede demostrar | Documento 07. La biblioteca de rutas (H2) va antes del motor (H3) para aislar el mayor riesgo. El despliegue va al final de la primera entrega | Propuesta |
 | D-35 | **El alias sustituye al nombre en cualquier lista, para todo el mundo** (Q-36). El nombre real solo lo ven la propia persona, el administrador y el coordinador en la ficha individual de un voluntario, que ya le da su teléfono y su correo (INV-28) | Minimización de datos personales (regla 3, RGPD). El alias es único en la organización y fijo. Nace con las listas de `H6-voluntariado` (bandeja de voluntarios, «¿Quién participó?», selector de rescatistas de la misión); las listas construidas antes (miembros de equipo, responsable en la lista de misiones, historial de la misión, «validado por») pasan a alias en la issue B-07, que añade el selector «Coordinador responsable» (D-AL2). **Excepción (D-AL1, 2026-12-07):** las listas del administrador (solicitudes de alta, usuarios y registro de auditoría) conservan el nombre, porque gestiona identidades y un pendiente aún no tiene alias | Confirmada (2026-12-05; excepción del administrador, 2026-12-07) |
 | D-34 | **Un rescatista ve el nombre y la localidad de su equipo y de los demás equipos de su organización** (por ejemplo, el equipo asignado a cada ruta de una misión). Sigue sin ver quién es miembro de cada uno | Para saber qué equipo sigue cada ruta aunque no sea el suyo. La lectura de `teams` hoy solo deja ver los propios; se amplía en H5 (backlog B-01) | Confirmada (2026-11-02), construcción en H5 |
+| D-36 | **La versión publicada es una demo con cuentas compartidas.** El servidor bloquea lo que estropearía una cuenta o metería datos reales (registro, contraseñas, perfil, certificados, gestión de usuarios) y los datos se reinician cada noche | La contraseña de demostración es pública. Sin correo real ni copia externa diaria en v1; se conserva una restauración ensayada. Detalle en `odd/tasks/h7-despliegue.md` | Confirmada |
 
 ## 3. Usuarios y roles
 
@@ -556,6 +557,9 @@ Las preguntas técnicas Q-26 a Q-30 están en el documento 04.
 Los bocetos de baja fidelidad de las 15 vistas están en un lienzo aparte y acompañan al documento 02.
 
 ## 12. Registro de cambios
+
+**1.15 (2026-12-27)**
+- D-36 nueva: demo pública con cuentas compartidas, modo demostración y reinicio nocturno. Q-33 sigue construida, pero la recuperación por correo queda desactivada en la demo.
 
 **1.14 (2026-12-08)**
 - RF-810 (decisión del usuario al planificar `H6-privacidad`, D-P3): la descarga de los propios datos (RF-812) lleva documento y dirección completos; la prohibición de «exportaciones» se refiere a las de terceros.

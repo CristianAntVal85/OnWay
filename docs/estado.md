@@ -2,16 +2,16 @@
 
 Memoria entre sesiones. **Máximo 30 líneas, una idea por línea.** Lo que ya no sirva para decidir el siguiente paso se mueve a `docs/historial.md`. Sin recuentos de pruebas: se obtienen ejecutándolas. Repositorio: https://github.com/CristianAntVal85/OnWay.git
 
-Última actualización: 2026-12-08
+Última actualización: 2026-12-27
 
 ## Dónde estamos
-- En `main`: MVP (H0 a H4), `H5-acceso`, `UI-rediseno`, issues #17 y #18, `UI-simplificacion`, nombre de las rutas y desvincular, pintar ruta y continuar a mano, tres ajustes de interfaz (PR #31), `H5-perfil` y `H5-habilidades` (PR #32 y #33), `H5-usuarios` (migración 0014), `H5-equipos` (PR #35, migración 0015; H5 completo), `H6-voluntariado` (PR #36), `fast-xml-parser` 5.12.1 (PR #37) y la issue B-07 `alias` (PR #38, cac0174).
-- `H6-privacidad` construido y **validado** (2026-12-08) en `hito/H6-privacidad` (`specs/H6-privacidad/`): 7 operaciones, **97 montadas, H6 completo**, migración 0016. Los cuatro revisores aprueban sin altos; el medio-bajo (enlace al registro) está corregido.
-- La rama sale de `docs/estado-tras-alias` (PR #39 abierta): fusionar esa antes que la de H6.
+- En `main`: MVP (H0 a H4), `H5-acceso`, `UI-rediseno`, issues #17 y #18, `UI-simplificacion`, nombre de las rutas y desvincular, pintar ruta y continuar a mano, tres ajustes de interfaz (PR #31), `H5-perfil` y `H5-habilidades` (PR #32 y #33), `H5-usuarios` (migración 0014), `H5-equipos` (PR #35, migración 0015; H5 completo), `H6-voluntariado` (PR #36), `fast-xml-parser` 5.12.1 (PR #37) la issue B-07 `alias` (PR #38) y `H6-privacidad` (PR #40, migración 0016): 97 operaciones montadas, H6 completo.
+- En curso: **H7**, en `hito/H7-despliegue`. Plan listo en `odd/tasks/h7-despliegue.md`; nada implementado.
+- El flujo propio de `.claude/` se retiró: ahora lo pone gentle-ai. Las listas de revisión están en `docs/listas-de-revision.md`.
 
 ## Siguiente paso
-- Fusionar la PR #39 y después la PR de `hito/H6-privacidad`; tras fusionar, `docker compose up --build` (y `down -v` para tener el historial de la semilla).
-- Luego `/sdd-plan H7` (doc 07 §3).
+- H7, tarea T1 (modo demostración en el servidor).
+- En la pila `onway`: `docker compose up --build` (y `down -v` para tener el historial de la semilla).
 
 ## Pendiente del usuario
 - Ver el pintado real del mapa de carreteras en oscuro y en claro con la pila `onway` reconstruida.

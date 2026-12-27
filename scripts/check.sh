@@ -1,5 +1,5 @@
 #!/usr/bin/env bash
-# Quick check (skill sdd, section 3): lint, then typecheck and unit tests of the touched packages.
+# Quick check (CLAUDE.md, "Verificación"): lint, then typecheck and unit tests of the touched packages.
 # Usage: pnpm check [package-name-or-dir ...]   e.g. pnpm check @onway/web ./packages/geo
 # Without arguments it takes the packages with uncommitted changes.
 set -euo pipefail

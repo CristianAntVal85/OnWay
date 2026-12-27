@@ -4,18 +4,15 @@ Aplicación web para equipos de rescate en montaña. Un **coordinador** prepara 
 
 Lee la fuente de verdad antes de decidir nada: este archivo es un índice, no copia los documentos.
 
-## Elegir la vía
+## Cómo se trabaja
 
-| Cambio | Comando |
-|---|---|
-| Trivial: texto, estilo, botón, bug obvio, renombrado | `/quick` |
-| Pequeño: un ajuste con su prueba, dentro de un módulo | `/feature` |
-| Experimento o prueba de concepto | `/spike` |
-| Hito o issue con alcance: operaciones, contrato, base de datos, permisos | `/sdd-plan` |
+El flujo lo pone gentle-ai (ODD), en la configuración global de cada agente. Este archivo solo añade lo propio de OnWay:
 
-En caso de duda, elige la vía más ligera y sube si el cambio crece. Sube siempre a `/sdd-plan` si toca `packages/contracts`, `db/`, permisos, sesión, datos personales o un invariante (INV-xx).
+- **Trabajo grande** (hitos e issues con varias entregas): plan en `odd/tasks/<nombre>.md`. `specs/` es el archivo de los planes ya cerrados; no se añaden más.
+- **Con cuidado especial**, sea cual sea el tamaño: `packages/contracts`, `db/`, permisos, sesión, datos personales o un invariante (INV-xx). Su prueba va contra base real.
+- **Revisión:** las listas de `docs/listas-de-revision.md` del ángulo que toque el cambio.
 
-Las reglas inviolables de este archivo se aplican en todas las vías.
+Las reglas inviolables de este archivo se aplican siempre.
 
 ## Dónde está cada cosa
 
@@ -33,7 +30,10 @@ Las reglas inviolables de este archivo se aplican en todas las vías.
 | Lo aplazado para después del MVP (se pasa a *issues*) | `docs/backlog-post-mvp.md` |
 | Qué crea y deja cada demostración del E2E | `apps/web/e2e/README.md` |
 | Detalle de correo, datos geográficos y motor de rutas en local | `infra/README.md` |
-| Principios innegociables y flujo de trabajo (SDD ligero) | `docs/constitution.md`, `AGENTS.md`, `.claude/` |
+| Plan del trabajo en curso | `odd/tasks/` |
+| Planes de los hitos cerrados | `specs/` |
+| Principios innegociables | `docs/constitution.md` |
+| Qué mirar al revisar base de datos, seguridad o interfaz | `docs/listas-de-revision.md` |
 
 Si dos documentos se contradicen, manda el de número más bajo para el *qué* (01–03) y el más alto para el *cómo* (04–06). Ante la duda real, para y pregunta.
 
@@ -97,7 +97,7 @@ db/tests/run-postgis.sh                     # las pruebas del esquema con un Pos
 
 ## Verificación
 
-- **Rápida (cada tarea y vías `/quick` y `/feature`):** `pnpm check` (`lint`, `typecheck` y pruebas unitarias de los paquetes tocados; `scripts/check.sh`). Si la tarea toca un INV, también su prueba contra base real (`test:db` o `test:api`).
+- **Rápida (cada tarea o cambio pequeño):** `pnpm check` (`lint`, `typecheck` y pruebas unitarias de los paquetes tocados; `scripts/check.sh`). Si la tarea toca un INV, también su prueba contra base real (`test:db` o `test:api`).
 - **Completa (al cerrar un hito):** `pnpm lint`, `pnpm format:check`, `pnpm typecheck`, `pnpm build`, `pnpm test`, `pnpm --filter @onway/api test:db`, `pnpm --filter @onway/api test:api`, `db/tests/run-postgis.sh` y el E2E con `CI=1` en la pila `onway-e2e` (puerto 18080; órdenes en «Comandos»).
 
 ## Reglas inviolables
@@ -123,8 +123,14 @@ db/tests/run-postgis.sh                     # las pruebas del esquema con un Pos
 - Cada vista: estados de carga, vacío y error; usable en móvil; manejable con teclado.
 - Cambiar una decisión de los documentos implica editar el documento y anotarlo en su registro de cambios.
 
-## Cómo trabajar
+## Estado, commits y hitos
 
-Lee `docs/estado.md` al empezar y elige la vía (arriba; detalle en la skill `sdd`). Commits y ramas: skill `sdd`, sección 4. `docs/estado.md` tiene un máximo de 30 líneas. El historial va a `docs/historial.md`.
+Lee `docs/estado.md` al empezar.
+
+- **Ramas:** `hito/Hn-nombre` para un hito, `fix/…` o `feat/…` para lo demás, desde `main`. Nunca push directo a `main`.
+- **Commits:** uno por tarea, con la comprobación rápida en verde, en inglés: `<tipo>(<ámbito>): <resumen>`, con tipo `feat|fix|test|docs|chore|refactor` y sin atribución a la IA. Archivos añadidos por nombre, nunca `git add -A`.
+- **Push:** lo decide el usuario. Sin `--force`.
+
+`docs/estado.md` tiene un máximo de 30 líneas. El historial va a `docs/historial.md`.
 
 Se construye **por hitos pequeños** (H0–H9 de v1; el MVP es H0–H4). Cada hito acaba en algo demostrable. Antes de empezar uno, lee su sección en `docs/07-plan-de-implementacion.md`: alcance (identificadores), demostración, criterio de salida y la definición de terminado de la sección 4. Las operaciones de cada hito son las que llevan `x-milestone` con su valor en el OpenAPI. No se adelanta trabajo de hitos posteriores.

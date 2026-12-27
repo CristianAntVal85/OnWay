@@ -10,10 +10,10 @@
 
 Es la **hoja de ruta**: en qué orden se construye OnWay, qué incluye cada bloque, qué verás funcionando al terminarlo y cuándo se da por terminado.
 
-No es una lista de tareas. Descomponer cada hito en tareas, asignarlas y revisarlas lo hacen tus agentes (coordinador, planner, implementer, reviewer). Aquí solo está lo que ellos necesitan como entrada y que no pueden deducir solos: el **orden**, el **límite** de cada hito, la **demostración** que lo valida y la **definición de terminado** común.
+No es una lista de tareas. Descomponer cada hito en tareas, asignarlas y revisarlas lo hacen tus agentes. Aquí solo está lo que ellos necesitan como entrada y que no pueden deducir solos: el **orden**, el **límite** de cada hito, la **demostración** que lo valida y la **definición de terminado** común.
 
 Dos reglas para no duplicar trabajo:
-- El alcance de un hito se define por **identificadores** (RF, INV, operaciones del contrato, migraciones, bocetos), no por redacción. El planner los abre en los documentos 01 a 06.
+- El alcance de un hito se define por **identificadores** (RF, INV, operaciones del contrato, migraciones, bocetos), no por redacción. Quien planifica los abre en los documentos 01 a 06.
 - Si un hito exige cambiar una decisión de los documentos, se cambia el documento en la misma entrega y se anota en su registro de cambios.
 
 ---
@@ -278,8 +278,8 @@ Las operaciones de cada hito son las que llevan `x-milestone` con ese valor en e
 | | |
 |---|---|
 | **Demostración** | Una dirección pública con HTTPS donde entrar con las cuentas de demostración. Se instala en el móvil como aplicación web. Se restaura una copia de seguridad en una base vacía y la app arranca |
-| **Alcance** | Contratar el servidor (Q-27, Hetzner 8 GB) y el dominio (Q-28). Caddy, copias cifradas externas y restauración ensayada, observabilidad mínima, correo real con dominio verificado, cabeceras y límites de seguridad, revisión con la lista de comprobación de seguridad, accesibilidad básica (el contraste y los temas ya los hizo `UI-rediseno`; quedan lector de pantalla, botones de zoom de 29 px y `forced-colors` en Windows real), textos en francés completos, aviso de que no sirve para rescates reales (R-03), README con aviso de datos ficticios (R-10) |
-| **Operaciones (0)** | Ninguna nueva |
+| **Alcance** | **Plan: `odd/tasks/h7-despliegue.md`.** Modo demostración con cuentas compartidas y reinicio nocturno (D-36). Contratar el servidor (Q-27, Hetzner 8 GB) y el dominio (Q-28). Caddy con HTTPS, despliegue repetible con vuelta atrás, copia cifrada y restauración ensayada (sin copia externa diaria), observabilidad mínima, sin correo real (D-36), cabeceras y límites de seguridad, revisión con la lista de comprobación de seguridad, accesibilidad básica (el contraste y los temas ya los hizo `UI-rediseno`; quedan lector de pantalla, botones de zoom de 29 px y `forced-colors` en Windows real), textos en francés completos, aviso de que no sirve para rescates reales (R-03), README con aviso de datos ficticios (R-10) |
+| **Operaciones (0)** | Ninguna nueva; cambian `getHealth` (`demoMode`) y los errores (`DEMO_RESTRICTED`) |
 | **Salida** | Todas las pruebas de invariantes y la de extremo a extremo en la integración continua. Copia restaurada con éxito. Coste real dentro de 20 €/mes. Aplicación web instalable (documento 04, §13) |
 
 ### H8 · Buscar rutas por punto · S — *segunda entrega*
@@ -294,7 +294,7 @@ Las operaciones de cada hito son las que llevan `x-milestone` con ese valor en e
 
 ## 4. Definición de terminado (común a todos los hitos)
 
-Es la lista que usa el *reviewer*. Un hito no se cierra si falla un punto.
+Es la lista de la revisión de cierre. Un hito no se cierra si falla un punto.
 
 | # | Criterio |
 |---|---|
@@ -347,13 +347,13 @@ Cada bloque tendrá su propio documento de diseño cuando llegue su turno. Aquí
 
 ## 7. Cómo usar este documento con tus agentes
 
-Una entrada tipo para el coordinador:
+Una entrada tipo:
 
 > Implementa el hito **H2** del documento 07. Su alcance son los identificadores de la sección 3 y las operaciones con `x-milestone: H2` en el OpenAPI. Cumple la definición de terminado de la sección 4. No montes operaciones de otros hitos. Si algo contradice los documentos 01 a 06, para y pregunta.
 
-- El **planner** descompone el hito en tareas leyendo los documentos que cita.
-- El **implementer** trabaja contra el contrato y las pruebas ya escritas.
-- El **reviewer** usa la sección 4 como lista y comprueba la demostración.
+- El plan del hito vive en `odd/tasks/<nombre>.md`, con sus requisitos, tareas y registro.
+- Se implementa contra el contrato y con las pruebas primero.
+- Al cerrar, se usa la sección 4 como lista y las de `docs/listas-de-revision.md`, y se comprueba la demostración.
 - Un hito por vez. Si un hito resulta demasiado grande para un ciclo, se parte por demostración (por ejemplo, H5 en "registro y aprobación" y "perfil y equipos"), no por capa técnica.
 
 ---
@@ -362,6 +362,7 @@ Una entrada tipo para el coordinador:
 
 | Versión | Fecha | Cambio |
 |---|---|---|
+| 0.35 | 2026-12-27 | Alcance de H7 (D-36): modo demostración y reinicio nocturno; sin Resend ni copia externa diaria; plan en `odd/tasks/h7-despliegue.md`. Sección 7: el flujo propio de `.claude/` se sustituye por gentle-ai |
 | 0.34 | 2026-12-08 | `H6-privacidad` validado: resultado de la validación y el medio-bajo corregido en su «Tal como se construyó» |
 | 0.33 | 2026-12-08 | `H6-privacidad` construido (T10): «Tal como se construyó (`H6-privacidad`)» con las 97 operaciones montadas y sus desviaciones; H6 completo |
 | 0.32 | 2026-12-07 | Issue `alias` validada: resultado de la validación en su «Tal como se construyó» |
