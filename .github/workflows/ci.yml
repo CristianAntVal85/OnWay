@@ -130,6 +130,24 @@ jobs:
           docker compose logs seed | grep -q "demo data already present: nothing changed"
           infra/scripts/smoke.sh
 
+      # H7: el reinicio de la demo borra datos, así que lo primero que se prueba es que se niegue en una pila normal. La primera guarda tiene
+      # que mirar lo que recibe la API: un bloque `x-…` del compose que diga DEMO_MODE=true (como en compose.prod.yml) no cuenta.
+      - name: Demo reset refuses a normal stack and resets a demo one
+        run: |
+          rows() { docker compose exec -T db psql -U postgres -d onway -Atc "SELECT count(*) FROM missions WHERE description = 'VISITOR EDIT'"; }
+          docker compose exec -T db psql -U postgres -d onway -c "UPDATE missions SET description = 'VISITOR EDIT' WHERE name LIKE '%Ordesa'"
+          printf 'x-demo-env:\n  DEMO_MODE: "true"\n' >"$RUNNER_TEMP/decoy.yml"
+          refusal="$(COMPOSE_FILE="$COMPOSE_FILE:$RUNNER_TEMP/decoy.yml" infra/scripts/demo-reset.sh 2>&1 || true)"
+          echo "$refusal"
+          echo "$refusal" | grep -q "DEMO_MODE is not true in this stack"
+          if DEMO_MODE=true infra/scripts/demo-reset.sh; then echo "it must refuse while the running API is normal"; exit 1; fi
+          [ "$(rows)" = 1 ]
+          export DEMO_MODE=true
+          docker compose up --wait --no-build
+          infra/scripts/demo-reset.sh
+          [ "$(rows)" = 0 ]
+          infra/scripts/smoke.sh
+
       - name: Service logs (on failure)
         if: failure()
         run: |
