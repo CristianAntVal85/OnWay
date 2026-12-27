@@ -6,14 +6,15 @@ Memoria entre sesiones. **Máximo 30 líneas, una idea por línea.** Lo que ya n
 
 ## Dónde estamos
 - En `main`: MVP (H0 a H4), `H5-acceso`, `UI-rediseno`, issues #17 y #18, `UI-simplificacion`, nombre de las rutas y desvincular, pintar ruta y continuar a mano, tres ajustes de interfaz (PR #31), `H5-perfil` y `H5-habilidades` (PR #32 y #33), `H5-usuarios` (migración 0014), `H5-equipos` (PR #35, migración 0015; H5 completo), `H6-voluntariado` (PR #36), `fast-xml-parser` 5.12.1 (PR #37) la issue B-07 `alias` (PR #38) y `H6-privacidad` (PR #40, migración 0016): 97 operaciones montadas, H6 completo.
-- En curso: **H7**, en `hito/H7-despliegue`. Plan listo en `odd/tasks/h7-despliegue.md`; nada implementado.
+- En curso: **H7**, en `hito/H7-despliegue`. T1 a T8 hechas y ensayadas en local; de T9 falta la licencia; T10 (servidor y dominio) sin empezar. Plan y registro: `odd/tasks/h7-despliegue.md`; operación: `infra/DESPLIEGUE.md`.
 - El flujo propio de `.claude/` se retiró: ahora lo pone gentle-ai. Las listas de revisión están en `docs/listas-de-revision.md`.
 
 ## Siguiente paso
-- H7, tarea T1 (modo demostración en el servidor).
-- En la pila `onway`: `docker compose up --build` (y `down -v` para tener el historial de la semilla).
+- Abrir la PR de `hito/H7-despliegue`; al fusionarla, el CI publica las imágenes en GHCR. Después, T10 siguiendo `infra/DESPLIEGUE.md`.
+- En la pila `onway`, tras cambiar de rama o fusionar: `docker compose up --build` (y `down -v` para tener el historial de la semilla).
 
 ## Pendiente del usuario
+- H7: elegir licencia (propuesta: MIT), contratar servidor y dominio, hacer públicos los paquetes de GHCR y probar un lector de pantalla real.
 - Ver el pintado real del mapa de carreteras en oscuro y en claro con la pila `onway` reconstruida.
 - Ver `forced-colors` en Windows real.
 - Revisar los pesos del perfil de montaña (H3, `specs/H3-generacion-rutas/revision-pesos.md`).
@@ -21,10 +22,9 @@ Memoria entre sesiones. **Máximo 30 líneas, una idea por línea.** Lo que ya n
 - Bajos sin corregir de `H5-perfil` (`specs/H5-perfil/tasks.md`) y de `H5-habilidades` (límite de 50 sin bloqueo, `files_insert` sin comprobar el rol, `skills_guard` sin mirar `deleted_at`, certificados huérfanos, clave del enlace por proceso, un certificado en dos entradas, lectura del personal; `specs/H5-habilidades/tasks.md`) de `H5-usuarios` (smoke con paginación de archivadas, carrera al degradar un coordinador, cerrojo de `LAST_ADMIN`, tamaños táctiles; `specs/H5-usuarios/tasks.md`) de `H5-equipos` (selector cortado a 375 px, tope de 200 equipos en el selector, alias de la semilla sin cerrojo; `specs/H5-equipos/tasks.md`); los de `H6-voluntariado` ya están corregidos (queda la limpieza de equipos del E2E, que choca en una pila muy usada; `specs/H6-voluntariado/tasks.md`) los de `H6-privacidad` (`specs/H6-privacidad/tasks.md`, «Validación») y los de `alias` que quedan (`overflow-wrap` en `.mission-card-line` para alias largos, `ILIKE` del alias sin índice; `specs/alias/tasks.md`; las dos claves de «Sin alias» y `.history-meta` se resolvieron en `H6-privacidad`).
 
 ## Hechos que conviene recordar
-- Tras cambiar de rama o fusionar: `docker compose up --build` en la pila `onway`.
 - Claves de datos sensibles en el volumen `secrets`: si se pierden, se pierden documento y dirección (`infra/README.md`). Perfil incompleto de la semilla: `rescatista6`.
 - En la pila `onway` la misión de semilla «Valle de Ordesa» está cerrada a mano: el smoke falla ahí (estado de la pila).
 - El historial de la semilla («Maladeta» con `rescatista4` confirmado) solo llega a una base nueva (`down -v`): en una pila anterior a H6 la misión ya estaba cerrada (INV-11). El E2E de H6 anonimiza de verdad una cuenta «E2E …» por ejecución.
 - E2E sin tocar la pila de desarrollo: proyecto `onway-e2e`, puerto 18080. Si acumula rutas archivadas, recrear con `down -v`. Sus cuentas creadas por SQL (`createApprovedAccount`) no tienen alias: salen como «Sin alias».
-- Una sola organización en la demostración; no validar a mano la «Variante de la Pradera».
+- `demo-reset.sh` borra la base: solo con `DEMO_MODE=true` en la API. Una sola organización en la demostración; no validar a mano la «Variante de la Pradera».
 - Pruebas intermitentes: `test/unit/hgt.test.ts` (límite 5 s) y `h2-demo.spec.ts:352` (móvil).

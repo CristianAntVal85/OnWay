@@ -1,6 +1,6 @@
 # OnWay — Documento 07: Plan de implementación por hitos
 
-**Versión:** 0.34 · **Estado:** borrador para revisión · **Fecha:** 8 de diciembre de 2026
+**Versión:** 0.36 · **Estado:** borrador para revisión · **Fecha:** 27 de diciembre de 2026
 **Depende de:** 01 a 06
 **Lo acompaña:** `CLAUDE.md` en la raíz del repositorio (resumen operativo, no copia de estos documentos)
 
@@ -281,6 +281,7 @@ Las operaciones de cada hito son las que llevan `x-milestone` con ese valor en e
 | **Alcance** | **Plan: `odd/tasks/h7-despliegue.md`.** Modo demostración con cuentas compartidas y reinicio nocturno (D-36). Contratar el servidor (Q-27, Hetzner 8 GB) y el dominio (Q-28). Caddy con HTTPS, despliegue repetible con vuelta atrás, copia cifrada y restauración ensayada (sin copia externa diaria), observabilidad mínima, sin correo real (D-36), cabeceras y límites de seguridad, revisión con la lista de comprobación de seguridad, accesibilidad básica (el contraste y los temas ya los hizo `UI-rediseno`; quedan lector de pantalla, botones de zoom de 29 px y `forced-colors` en Windows real), textos en francés completos, aviso de que no sirve para rescates reales (R-03), README con aviso de datos ficticios (R-10) |
 | **Operaciones (0)** | Ninguna nueva; cambian `getHealth` (`demoMode`) y los errores (`DEMO_RESTRICTED`) |
 | **Salida** | Todas las pruebas de invariantes y la de extremo a extremo en la integración continua. Copia restaurada con éxito. Coste real dentro de 20 €/mes. Aplicación web instalable (documento 04, §13) |
+| **Tal como se construyó** | T1 a T9 en local, sin migraciones ni operaciones nuevas (registro en `odd/tasks/h7-despliegue.md`, ensayo en `infra/DESPLIEGUE.md`). Quedan la licencia, la publicación (T10), un lector de pantalla real y `forced-colors` en Windows real |
 
 ### H8 · Buscar rutas por punto · S — *segunda entrega*
 
@@ -362,6 +363,7 @@ Una entrada tipo:
 
 | Versión | Fecha | Cambio |
 |---|---|---|
+| 0.36 | 2026-12-27 | H7: «Tal como se construyó» de T1 a T9 |
 | 0.35 | 2026-12-27 | Alcance de H7 (D-36): modo demostración y reinicio nocturno; sin Resend ni copia externa diaria; plan en `odd/tasks/h7-despliegue.md`. Sección 7: el flujo propio de `.claude/` se sustituye por gentle-ai |
 | 0.34 | 2026-12-08 | `H6-privacidad` validado: resultado de la validación y el medio-bajo corregido en su «Tal como se construyó» |
 | 0.33 | 2026-12-08 | `H6-privacidad` construido (T10): «Tal como se construyó (`H6-privacidad`)» con las 97 operaciones montadas y sus desviaciones; H6 completo |
