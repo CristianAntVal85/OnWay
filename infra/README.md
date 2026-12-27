@@ -10,7 +10,7 @@ Variables `MAILER` (solo `console`), `MAILER_ALLOW_CONSOLE` (con `NODE_ENV=produ
 
 El apoyo del E2E (`apps/web/e2e/support/stack.ts`, analizador puro en `mail-log.ts`) lee el último enlace enviado a un correo (`lastPasswordResetMail`, con `since` opcional) y el código de invitación vigente (`currentInviteCode`).
 
-Los tres endpoints públicos (`register`, `forgotPassword`, `resetPassword`) tienen límite por IP y operación, en memoria del `api`: 10 por 10 min, 5 por hora y 10 por hora, con `RATE_LIMITED` y `retryAfterSeconds` (el humo gasta una de `forgotPassword`; `docker compose restart api` vacía la cuenta).
+Los endpoints públicos de acceso tienen límite por IP y operación, en memoria del `api`: `login` 20 por 10 min (`LOGIN_MAX_ATTEMPTS`; la pila local y la del E2E usan 1000, porque todo llega de la misma dirección), `register` 10 por 10 min, `forgotPassword` 5 por hora y `resetPassword` 10 por hora, con `RATE_LIMITED` y `retryAfterSeconds` (el humo gasta una de `forgotPassword`; `docker compose restart api` vacía la cuenta).
 
 `TRUSTED_PROXIES` decide de quién se cree `X-Forwarded-For` (por defecto los rangos privados, porque a la API solo llega Caddy).
 

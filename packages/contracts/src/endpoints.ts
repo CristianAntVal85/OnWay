@@ -97,7 +97,7 @@ const RAW = [
     notes: 'Código inválido y correo ya registrado devuelven el mismo REGISTRATION_FAILED. Nunca concede rol (RN-25): crea una cuenta pendiente, sin sesión. Límite de peticiones por IP y operación: 429 RATE_LIMITED con retryAfterSeconds.' },
   { id: 'login', method: 'POST', path: '/auth/login', tag: 'Acceso', summary: 'Iniciar sesión (cookie de sesión + token CSRF)', roles: ['public'],
     body: A.LoginRequest, response: { status: 200, schema: A.LoginResponse }, errors: ['INVALID_CREDENTIALS', 'ACCOUNT_LOCKED', 'ACCOUNT_DISABLED', 'ACCOUNT_REJECTED'], delivery: 1,
-    notes: 'Una cuenta pendiente SÍ inicia sesión: la respuesta trae nextStep = awaiting-approval y no puede llamar a nada más que /auth/me y /auth/logout.' },
+    notes: 'Una cuenta pendiente SÍ inicia sesión: la respuesta trae nextStep = awaiting-approval y no puede llamar a nada más que /auth/me y /auth/logout. Límite de peticiones por IP, antes de comprobar la contraseña: 429 RATE_LIMITED con retryAfterSeconds.' },
   { id: 'logout', method: 'POST', path: '/auth/logout', tag: 'Acceso', summary: 'Cerrar sesión', roles: SESSION, response: { status: 204 }, delivery: 1 },
   { id: 'getMe', method: 'GET', path: '/auth/me', tag: 'Acceso', summary: 'Usuario de la sesión actual y a dónde debe ir la web', roles: SESSION,
     response: { status: 200, schema: A.MeResponse }, errors: ['SESSION_EXPIRED'], delivery: 1 },

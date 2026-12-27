@@ -50,6 +50,8 @@ export class IdentityController {
 
   @Operation('login')
   async login(@Input() input: OperationInput, @Req() request: OnwayRequest, @Res({ passthrough: true }) response: Response): Promise<OperationOutput<'login'>> {
+    // Before the hash, like `register`; every attempt counts, whatever its outcome.
+    this.limiter.assert('login', clientKey(request));
     const { email, password } = input.body as { email: string; password: string };
     const { body, cookie } = await this.auth.login(email, password, request.header('user-agent'));
     response.setHeader('Set-Cookie', cookie);

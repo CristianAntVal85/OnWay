@@ -22,6 +22,8 @@ export const testIdentity = (overrides: Partial<IdentityOptions> = {}): Identity
   csrfSecret: randomBytes(32),
   sessionTtlMs: 12 * 3_600_000,
   ...overrides,
+  // Every test signs in from the same address: only the tests of the login limit pass a small one.
+  publicLimits: { login: { max: 100_000, windowSeconds: 600 }, ...overrides.publicLimits },
 });
 
 export async function startApp(options: StartOptions): Promise<TestApp> {

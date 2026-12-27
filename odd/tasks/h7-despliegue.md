@@ -42,7 +42,7 @@ Alcance de origen: doc 07 §3 (H7) y §4 (12 criterios). **Estado: en curso.**
 Todas pendientes, inline salvo que surja un motivo para delegar.
 
 - [x] **T1** (S1) `DEMO_MODE` en el servidor: contrato, regla única por operación, bloqueo por fallos y `MAILER=disabled`; regenerar OpenAPI y doc 06. Hecho cuando: `test:api` prueba cada operación restringida con el modo activo y su comportamiento anterior sin él. Riesgo: 2 y 3.
-- [ ] **T2** (S3) Límite por IP en `login`. Hecho cuando: la petición 21 responde 429 sin comprobar la contraseña y los límites actuales siguen igual. Riesgo: 2.
+- [x] **T2** (S3) Límite por IP en `login`. Hecho cuando: la petición 21 responde 429 sin comprobar la contraseña y los límites actuales siguen igual. Riesgo: 2.
 - [ ] **T3** (S7, S8) Web en modo demo: acceso por rol, aviso visible y acciones restringidas ocultas o explicadas. Hecho cuando: un E2E entra con cada botón y la web normal no los muestra. Riesgo: ninguno.
 - [ ] **T4** (S11) Accesibilidad pendiente, B-04 y B-05. Hecho cuando: cada punto tiene prueba o medida anotada en el Log. Riesgo: 3 (límite nuevo en el contrato).
 - [ ] **T5** (S4) Caddy de producción con HTTPS y certificados persistentes. Hecho cuando: con la CA interna de Caddy responde por HTTPS y recrear el contenedor conserva el certificado. Riesgo: 5.
@@ -64,3 +64,4 @@ Orden: T1 y T2 antes que nada público; T5 a T8 se ensayan en local; el servidor
 - Recortes respecto al H7 original: sin Resend (las cuentas son `@example.org`) y sin copia externa diaria (los datos se reinician cada noche). Anotados en los docs 01 (D-36), 04 y 07.
 - **L3 (2026-12-27):** «haz el commit y empieza con el modo demo. además intenta implementar en automatico todo lo que puedas sin mi interacción. confio en que lo harás muy bien. tienes permiso para hacer los commits y lo que haga falta para que hagas las tareas»
 - **T1.** RED: 19 de 25 pruebas de `demo-mode.test.ts` en rojo antes de implementar. GREEN: suite `test:api` completa, unitarias y contrato. La lista vive en `packages/contracts/src/demo.ts` y la aplica el interceptor, después de sesión, CSRF y rol.
+- **T2.** RED y GREEN en `auth.test.ts` (petición 21) e `identity-config.test.ts`. Añadido `LOGIN_MAX_ATTEMPTS`: el E2E y el humo entran decenas de veces desde una sola IP. Intermitente visto una vez y no reproducido en 4 repeticiones: `privacy.test.ts`, «shows who read my sensitive data».
