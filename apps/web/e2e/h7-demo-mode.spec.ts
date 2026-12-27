@@ -13,6 +13,17 @@ test('without the mode, the access screen offers the usual links and no shared a
   for (const name of Object.values(es.demo.enterAs)) await expect(page.getByRole('button', { name })).toHaveCount(0);
 });
 
+test('Chrome finds nothing that prevents installing the app (S9)', async ({ page }) => {
+  await page.goto('/login');
+  const session = await page.context().newCDPSession(page);
+  const manifest = await session.send('Page.getAppManifest');
+  expect(manifest.errors).toEqual([]);
+  expect(manifest.url).toMatch(/\/manifest\.webmanifest$/);
+  // Un contexto de Playwright es de incógnito, y ahí Chrome nunca ofrece instalar: es lo único que puede faltar.
+  const { installabilityErrors } = await session.send('Page.getInstallabilityErrors');
+  expect(installabilityErrors.map((error) => error.errorId).filter((id) => id !== 'in-incognito')).toEqual([]);
+});
+
 test.describe('with DEMO_MODE=true', () => {
   test.setTimeout(120_000);
   test.beforeAll(() => setDemoMode(true));
