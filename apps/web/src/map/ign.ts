@@ -1,5 +1,5 @@
 // Servicios de IGN España e IGN Francia: el ÚNICO módulo que declara anfitriones de terceros (D-H1-08).
-// La prueba «sin recursos externos» exige que estos dos anfitriones, y solo estos, estén aquí y en la CSP de `infra/Caddyfile`.
+// La prueba «sin recursos externos» exige que estos dos anfitriones, y solo estos, estén aquí y en la CSP de `infra/site.caddy`.
 //
 // Verificado en sus GetCapabilities oficiales el 2026-10-31 (doc 04 §8.2):
 //  - IGN España, `https://www.ign.es/wmts/pnoa-ma` capa `OI.OrthoimageCoverage` («Imágenes de satélite Sentinel y ortofotos PNOA») y

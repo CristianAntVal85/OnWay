@@ -29,8 +29,11 @@ RUN pnpm --filter @onway/web build
 
 FROM ${CADDY_IMAGE} AS runtime
 COPY --from=build /repo/apps/web/dist /srv
-COPY infra/Caddyfile /etc/caddy/Caddyfile
-# Sin root: el puerto 8080 no es privilegiado. Caddy escribe su estado en /tmp (tmpfs en compose).
+# Los dos arranques, local (por defecto) y producción (`infra/compose.prod.yml`), con las rutas y cabeceras compartidas.
+COPY infra/Caddyfile infra/Caddyfile.prod infra/site.caddy /etc/caddy/
+# Almacén de certificados de producción: el volumen `caddy-data` hereda este propietario la primera vez.
+RUN mkdir -p /certificates && chown 65532:65532 /certificates && chmod 700 /certificates
+# Sin root: el puerto 8080 no es privilegiado. En local Caddy escribe su estado en /tmp (tmpfs en compose).
 ENV XDG_DATA_HOME=/tmp/caddy-data XDG_CONFIG_HOME=/tmp/caddy-config
 USER 65532:65532
 EXPOSE 8080

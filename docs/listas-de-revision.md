@@ -25,7 +25,7 @@ Si toca acceso, sesión, endpoints públicos, datos personales, registros o `inf
 5. **Registros y errores:** nunca contraseñas, tokens, hashes ni códigos de invitación; formato único de error, sin trazas.
 6. **Entrada:** esquemas Zod estrictos; límites de cuerpo y de listados.
 7. **Secretos y datos reales:** ninguno en código, pruebas, semillas, compose o CI.
-8. **Navegador:** CSP y cabeceras de `infra/Caddyfile`; solo los anfitriones de terceros aprobados; tokens en el fragmento y no en la consulta; sin `innerHTML` con datos.
+8. **Navegador:** CSP y cabeceras de `infra/site.caddy`; solo los anfitriones de terceros aprobados; tokens en el fragmento y no en la consulta; sin `innerHTML` con datos.
 9. **Dependencias y contenedores:** `pnpm audit`, sin root cuando se pueda, puertos mínimos.
 
 ## Interfaz
