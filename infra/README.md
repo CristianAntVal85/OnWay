@@ -1,12 +1,12 @@
 # Infraestructura local de OnWay
 
-Detalle de los servicios de `compose.yml`. Los comandos están en `CLAUDE.md` («Comandos»).
+Detalle de los servicios de `compose.yml`. Para publicar y operar la demo: [DESPLIEGUE.md](DESPLIEGUE.md). Los comandos están en `CLAUDE.md` («Comandos»).
 
 ## Correo (`Mailer`)
 
 **Correo** (H5-acceso): el puerto `Mailer` tiene un solo adaptador, `ConsoleMailer`, que escribe en el registro del `api` una línea JSON `{"event":"mail","kind","to","locale","link"}` (con el enlace `PUBLIC_BASE_URL/reset-password#token=…`; `docker compose logs api`).
 
-Variables `MAILER` (solo `console`), `MAILER_ALLOW_CONSOLE` (con `NODE_ENV=production` hay que ponerla a `true`) y `PUBLIC_BASE_URL` (origen de los enlaces, sin barra final). **Con `NODE_ENV=production` las tres son obligatorias** (sin ellas el `api` y el `worker` no arrancan, con un mensaje claro); fuera de producción tienen valores de desarrollo. `infra/compose.yml` las fija para `api` y `worker`: `MAILER=console`, `MAILER_ALLOW_CONSOLE=true` y `PUBLIC_BASE_URL=http://localhost:${ONWAY_HTTP_PORT:-8080}` (`ONWAY_PUBLIC_URL` del `.env` la sustituye); la superposición E2E las hereda (18080 en el E2E). `MAILER_ALLOW_CONSOLE` es un interruptor de la pila local, E2E y CI: el despliegue de H7 NO lo fija (usará Resend).
+Variables `MAILER` (`console`, o `disabled` solo con `DEMO_MODE=true`), `MAILER_ALLOW_CONSOLE` (con `NODE_ENV=production` hay que ponerla a `true`) y `PUBLIC_BASE_URL` (origen de los enlaces, sin barra final). **Con `NODE_ENV=production` las tres son obligatorias** (sin ellas el `api` y el `worker` no arrancan, con un mensaje claro); fuera de producción tienen valores de desarrollo. `infra/compose.yml` las fija para `api` y `worker`: `MAILER=console`, `MAILER_ALLOW_CONSOLE=true` y `PUBLIC_BASE_URL=http://localhost:${ONWAY_HTTP_PORT:-8080}` (`ONWAY_PUBLIC_URL` del `.env` la sustituye); la superposición E2E las hereda (18080 en el E2E). `MAILER_ALLOW_CONSOLE` es un interruptor de la pila local, E2E y CI: la demo pública usa `MAILER=disabled` (`compose.prod.yml`).
 
 El apoyo del E2E (`apps/web/e2e/support/stack.ts`, analizador puro en `mail-log.ts`) lee el último enlace enviado a un correo (`lastPasswordResetMail`, con `since` opcional) y el código de invitación vigente (`currentInviteCode`).
 

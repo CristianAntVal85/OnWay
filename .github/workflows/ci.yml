@@ -148,6 +148,17 @@ jobs:
           [ "$(rows)" = 0 ]
           infra/scripts/smoke.sh
 
+      - name: Encrypted backup, restored into an empty stack
+        run: |
+          (umask 077; head -c 32 /dev/urandom | base64 >"$RUNNER_TEMP/passphrase")
+          export ONWAY_BACKUP_PASSPHRASE_FILE="$RUNNER_TEMP/passphrase"
+          infra/scripts/backup.sh "$RUNNER_TEMP/backups"
+          infra/scripts/backup.sh --secrets "$RUNNER_TEMP/secrets.gpg"
+          if infra/scripts/restore.sh "$RUNNER_TEMP"/backups/onway-*; then echo "it must refuse a stack with data"; exit 1; fi
+          docker compose down -v
+          infra/scripts/restore.sh "$RUNNER_TEMP"/backups/onway-* "$RUNNER_TEMP/secrets.gpg"
+          infra/scripts/smoke.sh
+
       - name: Service logs (on failure)
         if: failure()
         run: |

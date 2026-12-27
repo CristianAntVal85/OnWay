@@ -1,6 +1,6 @@
 # OnWay — Documento 04: Arquitectura y stack
 
-Versión: 1.7 (borrador) · Fecha: 2026-11-22 · Depende de: documentos 01 (v1.6), 02 (v1.4) y 03 (v0.9)
+Versión: 1.9 (borrador) · Fecha: 2026-12-27 · Depende de: documentos 01 (v1.6), 02 (v1.4) y 03 (v0.9)
 
 Este documento decide **con qué y cómo** se construye OnWay: lenguaje, frameworks, base de datos, despliegue, proveedores externos, seguridad y estrategia para la futura app móvil. Parte de las restricciones de un proyecto didáctico (documento 03, sección 14).
 
@@ -123,8 +123,9 @@ onway/
 │  ├─ geo/            Funciones puras de geometría (distancias, perfiles, GPX)
 │  └─ i18n/           Textos es / fr
 ├─ infra/
-│  ├─ compose.yml     Todos los servicios
-│  ├─ Caddyfile
+│  ├─ compose.yml     Todos los servicios (superposiciones: compose.e2e.yml, compose.prod.yml)
+│  ├─ Caddyfile       Local; Caddyfile.prod, HTTPS; site.caddy, cabeceras y rutas de los dos
+│  ├─ scripts/        smoke, deploy, demo-reset, backup, restore
 │  └─ routing/        Configuración del motor de rutas y script de preparación de datos
 ├─ db/
 │  ├─ migrations/     Migraciones SQL a mano (documento 05)
@@ -424,8 +425,8 @@ La suma se acerca a los 4 GB de RAM, sin margen para el sistema, la caché de di
 ### 11.3 Integración y entrega continuas
 
 - En cada cambio: formato, tipos, pruebas unitarias, pruebas de integración con PostGIS real y pruebas de extremo a extremo.
-- Al fusionar en la rama principal: se construyen las imágenes y se publican en el registro de GitHub.
-- Despliegue: el servidor descarga las imágenes nuevas y reinicia los servicios, sin tiempo de espera largo.
+- Al fusionar en la rama principal, con todos los trabajos en verde: se construyen las imágenes y se publican en el registro de GitHub (GHCR), etiquetadas con el commit.
+- Despliegue (H7): `infra/scripts/deploy.sh <commit>` en el servidor descarga esas imágenes, reinicia los servicios y pasa el humo; el mismo comando con el commit anterior vuelve atrás. Operación completa y ensayo: `infra/DESPLIEGUE.md`.
 
 ### 11.4 Observabilidad mínima
 
@@ -496,6 +497,7 @@ La elección entre envolver la web (Capacitor, rápido) o hacer una app nativa e
 
 | Versión | Fecha | Cambios |
 |---|---|---|
+| 1.9 | 2026-12-27 | H7, T5 a T8 tal como se construyeron: §4 con `site.caddy`, `compose.prod.yml` y los scripts; §11.3 con la publicación por commit y `deploy.sh` |
 | 1.8 | 2026-12-27 | Alcance de H7 (D-36). §5.2 fila `Mailer`: sin correo en la demo pública. §6.4 y §11.1: sin copia externa diaria, con restauración ensayada |
 | 1.7 | 2026-11-22 | Cierre de `H5-habilidades`. §5.1 fila `files`: certificados y enlace firmado. §10 fila «Archivos subidos»: enlace de 5 minutos y la CSP propia de la ruta del certificado. Sin cambios de decisión de arquitectura |
 | 1.6 | 2026-11-15 | Cambio de alcance `UI-simplificacion`. §3 fila «Interfaz»: controles de **40 px con puntero fino y 48 px con puntero táctil** (`--control-h`, `@media (pointer: coarse)`), escalas de espaciado, radios y tipografía en `tokens.css`, una sola familia tipográfica del sistema, iconos SVG propios en línea (`src/components/icon.tsx`) y menú desplegable propio (`Menu`, patrón de menú de WAI-ARIA), sin dependencias nuevas. Paleta del boceto (azul pizarra y naranja de acción) en lugar del rojo de rescate de `UI-rediseno` |

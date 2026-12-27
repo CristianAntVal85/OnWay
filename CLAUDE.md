@@ -30,6 +30,7 @@ Las reglas inviolables de este archivo se aplican siempre.
 | Lo aplazado para después del MVP (se pasa a *issues*) | `docs/backlog-post-mvp.md` |
 | Qué crea y deja cada demostración del E2E | `apps/web/e2e/README.md` |
 | Detalle de correo, datos geográficos y motor de rutas en local | `infra/README.md` |
+| Publicar y operar la demo: despliegue, reinicio nocturno, copias | `infra/DESPLIEGUE.md` |
 | Plan del trabajo en curso | `odd/tasks/` |
 | Planes de los hitos cerrados | `specs/` |
 | Principios innegociables | `docs/constitution.md` |
@@ -47,7 +48,7 @@ apps/web         React + Vite + MapLibre
 packages/contracts  Esquemas Zod = fuente de verdad del API (OpenAPI y cliente se generan de aquí)
 packages/geo     Geometría pura (distancias, perfiles, GPX), sin React ni NestJS
 packages/i18n    Textos es / fr
-infra/           compose.yml, Caddyfile, motor de rutas (servicios `routing` y `routing-data`, `infra/routing/`) y regresión real (`scripts/routing-regression.sh`)
+infra/           compose.yml, Caddyfile (local) y Caddyfile.prod con site.caddy en común, compose.prod.yml, motor de rutas (servicios `routing` y `routing-data`, `infra/routing/`) y regresión real (`scripts/routing-regression.sh`)
 db/              Migraciones SQL escritas a mano + pruebas del esquema
 data/seed        Datos de demostración ficticios (incluida la red de caminos inventada `network.osm` del E2E y el CI)
 poc/             Pruebas técnicas aisladas (motor de rutas, doc 04 §7.6): fuera del workspace, de compose.yml y del CI; ver poc/motor-rutas/README.md
@@ -61,6 +62,8 @@ PostgreSQL 16 + PostGIS, Drizzle (SQL propio para lo espacial), pg-boss para tra
 docker compose up --wait                    # todo en local (tras cambiar de rama o fusionar, con `--build`: si no, `web` sirve la hoja anterior, issue #8): http://localhost:8080 (cuentas en data/seed/README.md). La primera vez `geodata` descarga ~843 MB y `routing-data` ~1,3 GB (red de caminos de Geofabrik) y convierte el relieve (~10 min)
 docker compose down                         # para; conserva datos y descargas (con -v los borra, también las contraseñas y las claves de los datos sensibles generadas y los ~843 MB de geodata)
 infra/scripts/smoke.sh                      # salud, acceso, login/getMe/logout de 5 cuentas (rescatista6 con el perfil incompleto), perfil enmascarado de rescatista1 y 403 del coordinador en sus datos sensibles, habilidades de rescatista1 y apertura de su certificado (200 `application/pdf`), altitud del servidor, entorno (tiempo, luz y luna), acceso de H5 (código de invitación del administrador, `register` con código inválido, `forgotPassword` 202, bandeja), lista y ficha de usuarios del administrador (403 al coordinador, sin documento ni dirección) los equipos de la semilla con su código (403 al rescatista), `listRescuers` sin contacto, el alias del coordinador para el rescatista, la privacidad de H6 (historial de rescatista4 con «Maladeta» en una base nueva, registro de accesos de rescatista1, lectura auditada del administrador que suma una línea al registro, 403 del coordinador) y roles de la base (sin superusuario ni BYPASSRLS)
+infra/scripts/deploy.sh <commit>            # EN EL SERVIDOR: despliega o vuelve atrás (H7). También `demo-reset.sh` (BORRA los datos y vuelve a sembrar; solo con DEMO_MODE=true), `backup.sh` y `restore.sh`: infra/DESPLIEGUE.md
+DEMO_MODE=true docker compose up --wait     # la pila local en modo demostración (D-36): cuentas compartidas y operaciones cerradas
 COMPOSE_FILE=compose.yml:infra/compose.e2e.yml docker compose up --wait   # pila de pruebas: sin descargas (DEM sintético) y proveedores falsos (providers-stub)
 pnpm --filter @onway/web exec playwright test -c e2e <archivo>   # una sola demostración (p. ej. `h5-acceso-demo.spec.ts`); sin archivo, todas (como `e2e`, que antes compila `@onway/i18n`)
 pnpm --filter @onway/web e2e                # todas las pruebas de Playwright (Chromium; escritorio, móvil 375 px y una con el motor parado) contra la pila levantada (con la superposición, como en el CI)
@@ -93,7 +96,7 @@ db/tests/run-postgis.sh                     # las pruebas del esquema con un Pos
 
 `docker compose up` no necesita `.env`: el servicio `secrets` genera las contraseñas, el secreto CSRF y las claves de los datos sensibles (cifrado y huella del documento, H5-perfil) la primera vez, en un volumen. Si se pierden esas claves, se pierden documento y dirección de los perfiles: `secrets` y `db-data` van juntos (`infra/README.md`).
 
-**Datos y motor de rutas:** `geodata` (H1) descarga la primera vez el DEM, el mapa base y sus fuentes; `routing-data` y `routing` (H3) preparan y sirven GraphHopper 11.1 con el perfil `infra/routing/mountain.json`; `worker` es la imagen de la API con la cola pg-boss. Si una descarga falla, la pila arranca y se degrada; sin red de caminos la API responde `ROUTING_UNAVAILABLE` (tras bajarla, `docker compose restart routing`). La superposición E2E (`infra/compose.e2e.yml`) no descarga nada: DEM sintético, red inventada y `providers-stub`. Únicos anfitriones de terceros en el navegador: los WMTS de IGN España y Francia (`apps/web/src/map/ign.ts` y la CSP de `infra/Caddyfile`). Cambiar `mountain.json` pide revisar los pesos con `specs/H3-generacion-rutas/revision-pesos.md` y repetir la regresión real. Detalle, fuentes y tamaños: `infra/README.md`. El estado al día lo anota `docs/estado.md`.
+**Datos y motor de rutas:** `geodata` (H1) descarga la primera vez el DEM, el mapa base y sus fuentes; `routing-data` y `routing` (H3) preparan y sirven GraphHopper 11.1 con el perfil `infra/routing/mountain.json`; `worker` es la imagen de la API con la cola pg-boss. Si una descarga falla, la pila arranca y se degrada; sin red de caminos la API responde `ROUTING_UNAVAILABLE` (tras bajarla, `docker compose restart routing`). La superposición E2E (`infra/compose.e2e.yml`) no descarga nada: DEM sintético, red inventada y `providers-stub`. Únicos anfitriones de terceros en el navegador: los WMTS de IGN España y Francia (`apps/web/src/map/ign.ts` y la CSP de `infra/site.caddy`). Cambiar `mountain.json` pide revisar los pesos con `specs/H3-generacion-rutas/revision-pesos.md` y repetir la regresión real. Detalle, fuentes y tamaños: `infra/README.md`. El estado al día lo anota `docs/estado.md`.
 
 ## Verificación
 

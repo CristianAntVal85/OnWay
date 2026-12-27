@@ -45,10 +45,10 @@ Todas pendientes, inline salvo que surja un motivo para delegar.
 - [x] **T2** (S3) Límite por IP en `login`. Hecho cuando: la petición 21 responde 429 sin comprobar la contraseña y los límites actuales siguen igual. Riesgo: 2.
 - [x] **T3** (S7, S8) Web en modo demo: acceso por rol, aviso visible y acciones restringidas ocultas o explicadas. Hecho cuando: un E2E entra con cada botón y la web normal no los muestra. Riesgo: ninguno.
 - [x] **T4** (S11) Accesibilidad pendiente, B-04 y B-05. Hecho cuando: cada punto tiene prueba o medida anotada en el Log. Riesgo: 3 (límite nuevo en el contrato).
-- [ ] **T5** (S4) Caddy de producción con HTTPS y certificados persistentes. Hecho cuando: con la CA interna de Caddy responde por HTTPS y recrear el contenedor conserva el certificado. Riesgo: 5.
-- [ ] **T6** (S5) `compose.prod.yml`, publicación en GHCR, despliegue y vuelta atrás. Hecho cuando: se ensayan en local una subida de versión y su vuelta atrás con `smoke.sh` en verde. Riesgo: 5.
-- [ ] **T7** (S2) Reinicio nocturno. Hecho cuando: tras modificar datos, el script deja la semilla original y las sesiones viejas no valen; sin `DEMO_MODE` no borra nada. Riesgo: 1.
-- [ ] **T8** (S6) Copia y restauración. Hecho cuando: se restaura en una pila vacía, `smoke.sh` pasa y se descifra un dato sensible de la semilla. Riesgo: 1 y 2.
+- [x] **T5** (S4) Caddy de producción con HTTPS y certificados persistentes. Hecho cuando: con la CA interna de Caddy responde por HTTPS y recrear el contenedor conserva el certificado. Riesgo: 5.
+- [x] **T6** (S5) `compose.prod.yml`, publicación en GHCR, despliegue y vuelta atrás. Hecho cuando: se ensayan en local una subida de versión y su vuelta atrás con `smoke.sh` en verde. Riesgo: 5.
+- [x] **T7** (S2) Reinicio nocturno. Hecho cuando: tras modificar datos, el script deja la semilla original y las sesiones viejas no valen; sin `DEMO_MODE` no borra nada. Riesgo: 1.
+- [x] **T8** (S6) Copia y restauración. Hecho cuando: se restaura en una pila vacía, `smoke.sh` pasa y se descifra un dato sensible de la semilla. Riesgo: 1 y 2.
 - [ ] **T9** (S9, S10) PWA, README, capturas y licencia. Hecho cuando: Chrome la da por instalable y el README se entiende sin abrir `docs/`. Riesgo: ninguno.
 - [ ] **T10** (S12) Publicar. Hecho cuando: la demostración de H7 se recorre en la dirección pública y pasan los 12 criterios del doc 07. Riesgo: 5.
 
@@ -67,3 +67,6 @@ Orden: T1 y T2 antes que nada público; T5 a T8 se ensayan en local; el servidor
 - **T2.** RED y GREEN en `auth.test.ts` (petición 21) e `identity-config.test.ts`. Añadido `LOGIN_MAX_ATTEMPTS`: el E2E y el humo entran decenas de veces desde una sola IP. Intermitente visto una vez y no reproducido en 4 repeticiones: `privacy.test.ts`, «shows who read my sensitive data».
 - **T3.** RED y GREEN en `apps/web/test/demo-mode.test.tsx`; E2E `h7-demo-mode.spec.ts` (proyecto `demo-mode`). E2E completo: 227 de 227. La captura del Inicio a 1905 px enseñó la franja del aviso cortada a 600 px (ancho máximo de los párrafos): corregida y fijada en el E2E.
 - **T4.** RED y GREEN para el tope del token (1024), el tope de `isAvailable()` (1,5 s) y los botones del mapa (`--tap`). Accesibilidad de Lighthouse (árbol de accesibilidad, nombres, contraste): 100 en acceso (móvil), Inicio, misión, ruta, crear misión y equipos. Francés: las cadenas iguales a las españolas son cognados o nombres propios. **Sin comprobar:** un lector de pantalla real y `forced-colors` en Windows real (usuario).
+- **T5 a T8.** Ensayo y resultados en `infra/DESPLIEGUE.md` («Ensayo»). La configuración local de Caddy adaptada a JSON es idéntica a la anterior. Los pasos nuevos del CI (reinicio, copia y restauración) se ejecutaron en local leyendo `ci.yml`.
+- **T7, fallo encontrado al ensayar:** la guarda leía `docker compose config`, donde `x-demo-env` dice `DEMO_MODE: "true"` aunque la API reciba otra cosa, y borró datos de la pila de ensayo. Ahora lee el valor en un contenedor de la API; el CI lo prueba con un bloque señuelo.
+- **T6.** `smoke.sh` gasta 10 inicios de sesión (una sesión por cuenta) para caber en el límite de 20 de la demo. Resuelto B-06.
