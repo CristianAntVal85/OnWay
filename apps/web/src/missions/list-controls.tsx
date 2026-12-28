@@ -2,7 +2,7 @@
 // así «atrás» y los enlaces funcionan.
 import { useEffect, useState, type FormEvent } from 'react';
 import { useTranslation } from 'react-i18next';
-import { useSearchParams } from 'react-router';
+import { useUrlParams } from '../hooks/use-url-params';
 
 const SEARCH_DELAY_MS = 300;
 
@@ -13,7 +13,7 @@ const pageNumber = (raw: string | null) => {
 };
 
 export function useListState<Tab extends string>(tabs: readonly Tab[], defaultTab: Tab) {
-  const [params, setParams] = useSearchParams();
+  const { params, update } = useUrlParams();
   const rawTab = params.get('tab');
   const tab = tabs.find((id) => id === rawTab) ?? defaultTab;
   const q = params.get('q') ?? '';
@@ -21,20 +21,6 @@ export function useListState<Tab extends string>(tabs: readonly Tab[], defaultTa
 
   const [draft, setDraft] = useState(q);
   useEffect(() => setDraft(q), [q]);
-
-  const update = (changes: Record<string, string | null>) => {
-    setParams(
-      (previous) => {
-        const next = new URLSearchParams(previous);
-        for (const [key, value] of Object.entries(changes)) {
-          if (value === null || value === '') next.delete(key);
-          else next.set(key, value);
-        }
-        return next;
-      },
-      { replace: true },
-    );
-  };
 
   // La búsqueda se aplica al dejar de teclear (o al pulsar Buscar); cambiarla vuelve a la página 1.
   useEffect(() => {
