@@ -1,5 +1,5 @@
 // Cuenta (H5-perfil T8): nombre visible e idioma guardados en la cuenta (updateMe, D-P6) y cambiar la contraseña (D-P5).
-import { screen, waitFor, within } from '@testing-library/react';
+import { act, screen, waitFor, within } from '@testing-library/react';
 import { describe, expect, it } from 'vitest';
 import { es, fr } from '@onway/i18n';
 import { apiError, json, renderApp, sessionServer, sessionUser, type Call } from './support';
@@ -62,6 +62,26 @@ describe('idioma en la cuenta (D-P6)', () => {
     await user.click(await screen.findByRole('radio', { name: A.languageFr }));
     expect(await screen.findByText(fr.account.languageNotSaved)).toBeTruthy();
     expect(screen.getByRole('heading', { level: 1, name: fr.account.title })).toBeTruthy();
+  });
+});
+
+describe('cerrar sesión con un cambio de la cuenta aún sin responder', () => {
+  it('la respuesta que llega después del cierre no vuelve a abrir la sesión en la web', async () => {
+    let answer: (response: Response) => void = () => undefined;
+    const { user } = setup({
+      'PATCH /auth/me': () => new Promise<Response>((resolve) => (answer = resolve)),
+      'POST /auth/logout': () => json(204, null),
+    });
+    await user.click(await screen.findByRole('radio', { name: A.languageFr }));
+    await user.click(await screen.findByRole('button', { name: fr.account.logout }));
+    expect(await screen.findByRole('heading', { level: 1, name: fr.login.title })).toBeTruthy();
+
+    await act(async () => {
+      answer(json(200, { user: sessionUser({ locale: 'fr' }), csrfToken: 'csrf-token-1' }));
+      await new Promise((resolve) => setTimeout(resolve, 50));
+    });
+    expect(screen.getByRole('heading', { level: 1, name: fr.login.title })).toBeTruthy();
+    expect(screen.queryByRole('button', { name: fr.account.logout })).toBeNull();
   });
 });
 
