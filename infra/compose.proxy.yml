@@ -1,0 +1,12 @@
+# OnWay detrás de otro proxy: se añade a la de producción cuando el HTTPS lo pone otra máquina (un VPS) y esta recibe las visitas por un túnel
+# privado (p. ej. un equipo en casa, sin puertos abiertos en el router). Se activa en `/etc/onway/onway.env`:
+#   COMPOSE_FILE=compose.yml:infra/compose.prod.yml:infra/compose.proxy.yml
+# Guía: DESPLIEGUE.md, «Detrás de otro proxy».
+services:
+  web:
+    command: ['caddy', 'run', '--config', '/etc/caddy/Caddyfile.proxy', '--adapter', 'caddyfile']
+    environment:
+      EDGE_PROXY_ADDRESS: ${EDGE_PROXY_ADDRESS:?EDGE_PROXY_ADDRESS is the address of the edge proxy inside the tunnel}
+    # Solo en la dirección del túnel de esta máquina. A quien llegue hasta ella sin ser el proxy de entrada, `Caddyfile.proxy` le responde 403.
+    ports: !override
+      - '${ONWAY_BIND_ADDRESS:?ONWAY_BIND_ADDRESS is the address of this machine inside the tunnel}:${ONWAY_PUBLIC_HTTP_PORT:-80}:80'

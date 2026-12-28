@@ -2,7 +2,7 @@
 // en memoria y no se envía a nada salvo `getEnvironment`. Contra el cliente real, con el navegador simulado.
 import { readFileSync, readdirSync, statSync } from 'node:fs';
 import { join, relative } from 'node:path';
-import { screen } from '@testing-library/react';
+import { screen, waitFor } from '@testing-library/react';
 import { afterEach, describe, expect, it, vi } from 'vitest';
 import { es } from '@onway/i18n';
 import { json, pending, renderApp, sessionServer, sessionUser, type Call } from './support';
@@ -141,6 +141,7 @@ describe('INV-30: la ubicación del dispositivo en el cliente', () => {
     await user.type(screen.getByLabelText(es.login.email), 'coordinador@example.org');
     await user.type(screen.getByLabelText(es.login.password), 'OnWay-demo-ficticia-2026{Enter}');
     await screen.findByRole('heading', { level: 1, name: es.account.title });
-    expect(geolocation).toHaveBeenCalledTimes(2);
+    // Se pide en un efecto, después de pintar: el título puede verse un instante antes.
+    await waitFor(() => expect(geolocation).toHaveBeenCalledTimes(2));
   });
 });

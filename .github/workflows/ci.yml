@@ -113,6 +113,9 @@ jobs:
     steps:
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
 
+      - name: Behind another proxy, the API sees the visitor's address
+        run: infra/tests/edge-proxy.sh
+
       - name: Build the images (api, web, geodata)
         run: docker compose build
 

@@ -78,6 +78,81 @@ infra/scripts/restore.sh /var/backups/onway/onway-<fecha> [onway-secrets.gpg]
 
 Caddy pide y renueva solo el certificado de `SITE_ADDRESS` y redirige el puerto 80. El certificado vive en el volumen `caddy-data`: no lo borres, Let's Encrypt limita cuántos emite por semana. HSTS es de un año y el navegador lo recuerda: el dominio no puede volver a HTTP. Cabeceras y rutas están en `site.caddy`, compartido con la pila local.
 
+## Detrás de otro proxy (un equipo en casa y un VPS de entrada)
+
+Para cuando la pila corre en una máquina sin puertos abiertos a Internet. El VPS pone el dominio, el HTTPS y el certificado con su propio Caddy, y pasa las visitas por un túnel WireGuard:
+
+```
+visitante ──HTTPS──> Caddy del VPS (10.8.0.1) ──WireGuard──> Caddy de OnWay (10.8.0.2:80) ──> API
+```
+
+Las direcciones son de ejemplo. Cambia respecto a «Qué hace falta»: el registro **A** apunta al VPS (sigue sin publicarse un AAAA) y la máquina de OnWay no abre los puertos 80 ni 443 a nadie.
+
+**1. Túnel.** En las dos máquinas, como `root`: `apt install wireguard` y un par de claves (`umask 077; wg genkey | tee /etc/wireguard/private.key | wg pubkey`). La privada no sale de su máquina.
+
+`/etc/wireguard/wg0.conf` en el VPS, con el puerto 51820/UDP abierto en su cortafuegos:
+
+```
+[Interface]
+Address = 10.8.0.1/24
+ListenPort = 51820
+PrivateKey = <privada del VPS>
+
+[Peer]
+PublicKey = <pública del equipo de casa>
+AllowedIPs = 10.8.0.2/32
+```
+
+Y en el equipo de casa. `PersistentKeepalive` mantiene abierto el paso por el router; `Endpoint` lleva la IP y no un nombre, para que el túnel arranque aunque el DNS todavía no responda:
+
+```
+[Interface]
+Address = 10.8.0.2/24
+PrivateKey = <privada del equipo de casa>
+
+[Peer]
+PublicKey = <pública del VPS>
+Endpoint = <IP pública del VPS>:51820
+AllowedIPs = 10.8.0.1/32
+PersistentKeepalive = 25
+```
+
+En las dos: `chmod 600 /etc/wireguard/wg0.conf` y `systemctl enable --now wg-quick@wg0`. Desde casa, `ping 10.8.0.1` tiene que responder.
+
+**2. Docker después del túnel**, en el equipo de casa. Si Docker arranca antes, la dirección 10.8.0.2 aún no existe y `web` no se levanta tras un reinicio. `systemctl edit docker`:
+
+```
+[Unit]
+Wants=wg-quick@wg0.service
+After=wg-quick@wg0.service
+```
+
+Si el túnel falla al arrancar, Docker arranca igual y `web` se queda parado: arregla el túnel y `systemctl restart docker`.
+
+**3. OnWay.** La primera instalación es la de arriba, con tres líneas más en `/etc/onway/onway.env`:
+
+```
+COMPOSE_FILE=compose.yml:infra/compose.prod.yml:infra/compose.proxy.yml
+EDGE_PROXY_ADDRESS=10.8.0.1
+ONWAY_BIND_ADDRESS=10.8.0.2
+```
+
+**4. Caddy del VPS.** Un bloque más, y recargar. Si ese Caddy corre en Docker, el tráfico tiene que salir con la dirección 10.8.0.1 (lo normal con el enmascaramiento de Docker):
+
+```
+demo.example.org {
+	reverse_proxy 10.8.0.2:80
+}
+```
+
+Haz el paso 4 antes de `deploy.sh`: el humo entra por la dirección pública.
+
+- OnWay solo acepta visitas de `EDGE_PROXY_ADDRESS` (las demás reciben 403) y solo de ella cree la IP del visitante. Un 403 en todas las páginas significa que el VPS llega con otra dirección: `docker compose logs web`.
+- Las direcciones del túnel tienen que ser privadas (10.x, 172.16–31.x o 192.168.x). Con otras, como las 100.64.x de Tailscale, la API no reconoce al proxy y todos los visitantes comparten el límite de inicios de sesión.
+- No se puede volver con `deploy.sh` a un commit anterior a `compose.proxy.yml`: se niega diciendo que no puede descargar las imágenes y no cambia nada.
+- El VPS no debe confiar en el `X-Forwarded-For` de los visitantes: es lo que hace Caddy si no se le configura `trusted_proxies`.
+- `infra/tests/edge-proxy.sh` lo prueba con contenedores desechables; lo pasa el CI.
+
 ## Vigilancia
 
 Un comprobador externo gratuito sobre `https://<dominio>/api/v1/health` cada 5 minutos (**pendiente**, T10). Los registros de cada servicio rotan (3 archivos de 10 MB).
@@ -97,4 +172,4 @@ En local, con un registro de imágenes propio, el repositorio del «servidor» e
 | Restaurar en una pila vacía, con sus claves | unos 30 s; humo en verde, documento de la semilla descifrado; permisos, políticas y *triggers* idénticos |
 | Restaurar sobre una pila con datos, sin claves, con otras claves, con otra frase o con la copia dañada | Se niega y no deja nada a medias |
 
-**Sin comprobar hasta tener servidor:** el certificado de Let's Encrypt, la publicación en GHCR y el temporizador de systemd (solo validado con `systemd-analyze verify`).
+**Sin comprobar hasta tener servidor:** el túnel WireGuard y el arranque tras reiniciar la máquina, el certificado de Let's Encrypt, la publicación en GHCR y el temporizador de systemd (solo validado con `systemd-analyze verify`).
