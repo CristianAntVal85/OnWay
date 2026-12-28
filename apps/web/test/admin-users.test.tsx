@@ -139,6 +139,19 @@ describe.each(LANGUAGES)('administración: lista de usuarios (%s)', (language, t
     expect(lastQuery().has('role')).toBe(false);
   });
 
+  it('elegir un filtro mientras se busca no se pierde cuando se aplica la búsqueda', async () => {
+    const { user, lastQuery } = setup(opts({ people: [person(1), person(2, { role: 'coordinator' })] }));
+    const users = await section(U.title);
+    await within(users).findByText('Persona Ficticia 1');
+
+    await user.type(within(users).getByRole('searchbox', { name: U.searchLabel }), 'persona2');
+    // Antes de que venza el retardo de la búsqueda.
+    await user.selectOptions(within(users).getByLabelText(U.roleFilter), 'coordinator');
+
+    await waitFor(() => expect(lastQuery().get('q')).toBe('persona2'));
+    expect(lastQuery().get('role')).toBe('coordinator');
+  });
+
   it('una dirección con filtros los aplica al abrir, sin tocar los de la bandeja', async () => {
     const { lists } = setup(opts({ route: '/admin?users.q=persona&users.role=coordinator&users.status=active&users.page=2' }));
     await section(U.title);

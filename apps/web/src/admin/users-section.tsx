@@ -60,8 +60,9 @@ export function UsersSection() {
     if (text === q) return;
     const timer = setTimeout(() => update({ [KEYS.q]: text, [KEYS.page]: null }), SEARCH_DELAY_MS);
     return () => clearTimeout(timer);
-    // `update` cambia en cada render; solo importa lo que se ha escrito.
-  }, [draft, q]);
+    // `update` cambia en cada render y parte de la dirección de ese render: si cambia la dirección (un filtro), hay que reprogramarlo,
+    // o al vencer escribiría la de antes y borraría el filtro.
+  }, [draft, q, params]);
   const submit = (event: FormEvent) => {
     event.preventDefault();
     update({ [KEYS.q]: draft.trim(), [KEYS.page]: null });
