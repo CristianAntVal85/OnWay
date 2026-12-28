@@ -10,7 +10,7 @@ permissions:
 
 concurrency:
   group: ci-${{ github.workflow }}-${{ github.ref }}
-  # En `main` no se cancela: cada commit fusionado publica sus imágenes.
+  # En `main` no se cancela lo que está en marcha, para no cortar una publicación. Si se acumulan fusiones, GitHub puede saltarse una intermedia.
   cancel-in-progress: ${{ github.event_name == 'pull_request' }}
 
 # Actions oficiales fijadas por commit (el comentario indica la versión).
@@ -152,6 +152,7 @@ jobs:
         run: |
           (umask 077; head -c 32 /dev/urandom | base64 >"$RUNNER_TEMP/passphrase")
           export ONWAY_BACKUP_PASSPHRASE_FILE="$RUNNER_TEMP/passphrase"
+          if COMPOSE_PROJECT_NAME=empty infra/scripts/backup.sh --secrets "$RUNNER_TEMP/empty.gpg"; then echo "it must refuse a stack without keys"; exit 1; fi
           infra/scripts/backup.sh "$RUNNER_TEMP/backups"
           infra/scripts/backup.sh --secrets "$RUNNER_TEMP/secrets.gpg"
           if infra/scripts/restore.sh "$RUNNER_TEMP"/backups/onway-*; then echo "it must refuse a stack with data"; exit 1; fi

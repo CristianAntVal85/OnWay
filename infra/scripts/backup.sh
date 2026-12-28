@@ -25,6 +25,10 @@ if [ "$1" = --secrets ]; then
   [ ! -e "$target" ] || fail "$target already exists"
   cd "$ONWAY_ROOT"
   onway_lock
+  # Sin esto, un proyecto equivocado crearía un volumen vacío y la copia de las claves saldría vacía y «bien».
+  keys="$(onway_volume secrets)"
+  [ -n "$keys" ] && onway_volume_exists "$keys" || fail "this stack has no secrets volume (wrong project?)"
+  [ -n "$(onway_keys_id || true)" ] || fail "the secrets volume has no keys for the personal data: nothing was saved"
   trap 'rm -f "$target.partial"' EXIT
   docker compose run --rm --no-deps -T --entrypoint tar secrets -C /secrets -cf - . | encrypt "$target.partial"
   mv "$target.partial" "$target"
@@ -45,6 +49,10 @@ trap 'rm -rf "$partial"' EXIT
 docker compose exec -T db pg_dump --username postgres --format custom onway | encrypt "$partial/database.dump.gpg"
 docker compose exec -T api tar -C /files -cf - . | encrypt "$partial/files.tar.gpg"
 echo "$ONWAY_VERSION" >"$partial/version"
-(cd "$partial" && sha256sum database.dump.gpg files.tar.gpg version >SHA256SUMS)
+# Con qué claves se cifraron los datos personales: `restore.sh` lo compara antes de dar la restauración por buena.
+keys_id="$(onway_keys_id || true)"
+[ -n "$keys_id" ] || fail "cannot read the keys of the personal data"
+echo "$keys_id" >"$partial/keys-id"
+(cd "$partial" && sha256sum database.dump.gpg files.tar.gpg version keys-id >SHA256SUMS)
 mv "$partial" "$target"
 echo "backup saved in $target"

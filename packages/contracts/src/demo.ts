@@ -8,6 +8,7 @@ export const DEMO_RESTRICTED_OPERATIONS = [
   'forgotPassword',
   'resetPassword',
   'changePassword',
+  'updateMe',
   'updateMyProfile',
   'deleteMyData',
   'getInviteCode',

@@ -5,6 +5,7 @@ import { ThemeSwitch } from '../components/theme-switch';
 import { usePageTitle } from '../components/use-page-title';
 import { ROLE_LABEL_KEYS } from '../nav/navigation';
 import { ChangePasswordForm, DisplayNameForm } from '../session/account-forms';
+import { useDemoMode } from '../demo/demo-mode';
 import { useCurrentUser, useLogout, useUpdateMe } from '../session/session';
 
 /**
@@ -16,6 +17,7 @@ export function AccountPage() {
   const user = useCurrentUser();
   const logout = useLogout();
   const saveLocale = useUpdateMe();
+  const demo = useDemoMode();
   usePageTitle(t('account.title'));
   return (
     <>
@@ -39,8 +41,9 @@ export function AccountPage() {
           </div>
         )}
       </dl>
-      <DisplayNameForm current={user.displayName} />
-      <LanguageSwitch onChange={(locale) => saveLocale.mutate({ locale })} />
+      {/* En la demostración (D-36) la cuenta es de todos: el nombre no se cambia y el idioma vale solo en este navegador. */}
+      {!demo && <DisplayNameForm current={user.displayName} />}
+      <LanguageSwitch onChange={demo ? undefined : (locale) => saveLocale.mutate({ locale })} />
       <div role="status" className="notice-slot">
         {saveLocale.isError && <p className="notice">{t('account.languageNotSaved')}</p>}
       </div>

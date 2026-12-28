@@ -23,6 +23,7 @@ const CASES: Record<(typeof DEMO_RESTRICTED_OPERATIONS)[number], { as: Actor; bo
   forgotPassword: { as: 'public', body: () => ({ email: members.rescuer.email }) },
   resetPassword: { as: 'public', body: () => ({ token: 'x'.repeat(43), newPassword: NEW_PASSWORD }) },
   changePassword: { as: 'rescuer', body: () => ({ currentPassword: 'a-wrong-password-1', newPassword: NEW_PASSWORD }) },
+  updateMe: { as: 'rescuer', body: () => ({ displayName: 'Otro Nombre', locale: 'fr' }) },
   updateMyProfile: { as: 'rescuer', body: () => ({ fullName: 'Nombre Inventado' }) },
   deleteMyData: { as: 'rescuer', body: () => ({ password: 'a-wrong-password-1', confirm: 'ELIMINAR' }) },
   getInviteCode: { as: 'admin' },
@@ -60,7 +61,7 @@ const sessionFor = (app: TestApp, as: Actor) => (as === 'public' ? Promise.resol
 const codeOf = async (response: Response) => ErrorResponse.parse(await response.json()).error.code;
 const snapshot = () =>
   fixtures.query(
-    `SELECT u.id, u.password_hash, u.account_status, m.role, o.invite_code FROM users u JOIN memberships m ON m.user_id = u.id JOIN organizations o ON o.id = m.organization_id WHERE o.id = $1 ORDER BY u.id`,
+    `SELECT u.id, u.password_hash, u.display_name, u.locale, u.account_status, m.role, o.invite_code FROM users u JOIN memberships m ON m.user_id = u.id JOIN organizations o ON o.id = m.organization_id WHERE o.id = $1 ORDER BY u.id`,
     [orgId],
   );
 
@@ -95,6 +96,14 @@ describe('DEMO_MODE on', () => {
     const refused = await upload(demo, 'rescuer', 'certificate', '%PDF-1.7\nfictitious');
     expect(refused.status).toBe(403);
     expect(await codeOf(refused)).toBe('DEMO_RESTRICTED');
+    expect(await fixtures.query(`SELECT 1 FROM files WHERE organization_id = $1 AND purpose = 'certificate'`, [orgId])).toHaveLength(0);
+
+    // El tipo puede llegar después del archivo: también se rechaza.
+    const reversed = new FormData();
+    reversed.set('file', new Blob(['%PDF-1.7\nfictitious']), 'x.bin');
+    reversed.set('purpose', 'certificate');
+    const late = await fetch(`${demo.baseUrl}/files`, { method: 'POST', headers: withSession(await mustLogin(demo, members.rescuer.email, TEST_PASSWORD)), body: reversed });
+    expect(await codeOf(late)).toBe('DEMO_RESTRICTED');
     expect(await fixtures.query(`SELECT 1 FROM files WHERE organization_id = $1 AND purpose = 'certificate'`, [orgId])).toHaveLength(0);
 
     const accepted = await upload(demo, 'coordinator', 'route_import', GPX);

@@ -102,7 +102,7 @@ const RAW = [
   { id: 'getMe', method: 'GET', path: '/auth/me', tag: 'Acceso', summary: 'Usuario de la sesión actual y a dónde debe ir la web', roles: SESSION,
     response: { status: 200, schema: A.MeResponse }, errors: ['SESSION_EXPIRED'], delivery: 1 },
   { id: 'updateMe', method: 'PATCH', path: '/auth/me', tag: 'Acceso', summary: 'Cambiar nombre visible o idioma', roles: ALL,
-    body: A.UpdateMeRequest, response: { status: 200, schema: A.MeResponse }, delivery: 1,
+    body: A.UpdateMeRequest, response: { status: 200, schema: A.MeResponse }, errors: ['DEMO_RESTRICTED'], delivery: 1,
     notes: '`locale` es el idioma de la cuenta: el de los correos y el inicial de la web. El rol y el correo no se cambian aquí (cuerpo estricto: `VALIDATION_FAILED`).' },
   { id: 'changePassword', method: 'POST', path: '/auth/password/change', tag: 'Acceso', summary: 'Cambiar la contraseña (cierra las demás sesiones)', roles: ALL,
     body: A.ChangePasswordRequest, response: { status: 204 }, errors: ['INVALID_CREDENTIALS', 'ACCOUNT_LOCKED', 'DEMO_RESTRICTED'], delivery: 1, audited: true,

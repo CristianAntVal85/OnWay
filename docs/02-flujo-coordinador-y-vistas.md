@@ -77,7 +77,7 @@ Boceto 1. Una sola pantalla de entrada con tres estados.
 
 **Modo demostración** (D-36, H7; solo cuando `getHealth` responde `demoMode`)
 - Sobre el formulario, «Prueba la demostración» con tres botones: «Entrar como coordinador», «Entrar como rescatista» y «Entrar como administrador». Desaparecen «Crear una cuenta» y «He olvidado mi contraseña».
-- Lo que el servidor cierra (`DEMO_RESTRICTED`) se oculta y en su lugar se explica: contraseña y nombre en Cuenta, perfil, eliminar mis datos, adjuntar certificados, código de invitación, solicitudes y cambios de usuarios.
+- Lo que el servidor cierra (`DEMO_RESTRICTED`) se oculta y en su lugar se explica: contraseña y nombre en Cuenta, perfil, eliminar mis datos, adjuntar certificados, código de invitación, solicitudes y cambios de usuarios. El idioma se cambia solo en ese navegador, no en la cuenta.
 
 **Aviso de uso** (R-03, R-10): una línea fija bajo la cabecera, y al final del contenido en las vistas sin sesión, dice que la aplicación lleva datos ficticios y no sirve para rescates reales. Está siempre, también fuera del modo demostración.
 

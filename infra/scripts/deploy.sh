@@ -10,7 +10,6 @@ set -euo pipefail
 # Todo dentro de una función: bash la lee entera antes de empezar y el cambio de commit puede reescribir este archivo.
 main() {
   [ $# -eq 1 ] || { echo "usage: infra/scripts/deploy.sh <commit>" >&2; exit 2; }
-  unset ONWAY_VERSION
   # shellcheck source=infra/scripts/prod-env.sh
   . "$(dirname "${BASH_SOURCE[0]}")/prod-env.sh"
   cd "$ONWAY_ROOT"
@@ -18,6 +17,8 @@ main() {
   [ -n "${SITE_ADDRESS:-}" ] || fail "SITE_ADDRESS is not set (see $ONWAY_ENV_FILE)"
   [ -z "$(git status --porcelain --untracked-files=no)" ] || fail "the repository has local changes: commit or discard them first"
 
+  # Una rama local no avanza con `git fetch`: desplegaría una versión vieja sin avisar.
+  ! git show-ref --verify --quiet "refs/heads/$1" || fail "$1 is a local branch: use a commit or origin/$1"
   git fetch --quiet origin
   local previous target
   previous="$(git rev-parse HEAD)"

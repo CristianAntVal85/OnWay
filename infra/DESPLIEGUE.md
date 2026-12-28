@@ -70,7 +70,7 @@ infra/scripts/backup.sh /var/backups/onway              # base y archivos, cifra
 infra/scripts/restore.sh /var/backups/onway/onway-<fecha> [onway-secrets.gpg]
 ```
 
-- La restauración solo funciona en una **pila vacía** (sin los volúmenes `db-data` y `files`) y comprueba la copia antes de crear nada. En una máquina nueva necesita además el archivo de claves; en la misma, usa las que ya hay.
+- La restauración solo funciona en una **pila vacía** (sin los volúmenes `db-data` y `files`) y comprueba la copia antes de crear nada. En una máquina nueva necesita además el archivo de claves; en la misma, usa las que ya hay. En los dos casos se niega si no son las claves con las que se hizo la copia.
 - **Las claves van aparte** de las copias: sin ellas no se leen el documento ni la dirección de los perfiles, y con las dos cosas juntas el cifrado no protege nada.
 - No hay copia externa diaria (recorte aceptado en D-36): los datos son ficticios y se rehacen cada noche.
 
@@ -94,7 +94,7 @@ En local, con un registro de imágenes propio, el repositorio del «servidor» e
 | Límite de inicios de sesión con `X-Forwarded-For` falso | 429 igual en la petición 21 |
 | Reinicio | 22 s; datos y archivos del visitante borrados, sesión anterior 401, humo en verde |
 | Reinicio sin modo demostración (en la configuración o en la API en marcha) | Se niega y no borra nada |
-| Restaurar en una pila vacía, con sus claves | 29 s; humo en verde, documento de la semilla descifrado; permisos, políticas y *triggers* idénticos |
-| Restaurar sobre una pila con datos, sin claves, con otra frase o con la copia dañada | Se niega antes de crear nada |
+| Restaurar en una pila vacía, con sus claves | unos 30 s; humo en verde, documento de la semilla descifrado; permisos, políticas y *triggers* idénticos |
+| Restaurar sobre una pila con datos, sin claves, con otras claves, con otra frase o con la copia dañada | Se niega y no deja nada a medias |
 
 **Sin comprobar hasta tener servidor:** el certificado de Let's Encrypt, la publicación en GHCR y el temporizador de systemd (solo validado con `systemd-analyze verify`).

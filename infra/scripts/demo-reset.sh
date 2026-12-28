@@ -28,8 +28,14 @@ uploads="$(onway_volume files)"
 
 echo "$(date -Is) demo reset: recreating $database and $uploads"
 docker compose rm --stop --force api worker seed migrate db
+# Si otro contenedor retiene un volumen, no se borra ninguno: la demo vuelve con los datos que tenía en vez de quedarse a medias.
+held="$(docker ps --all --quiet --filter "volume=$database" --filter "volume=$uploads")"
+if [ -n "$held" ]; then
+  docker compose up --detach --no-build --wait || true
+  fail "another container uses the volumes, nothing was deleted: $held"
+fi
 for volume in "$database" "$uploads"; do
-  if docker volume inspect "$volume" >/dev/null 2>&1; then docker volume rm "$volume" >/dev/null; fi
+  if onway_volume_exists "$volume"; then docker volume rm "$volume" >/dev/null; fi
 done
 if ! docker compose up --detach --no-build --wait; then
   docker compose ps --all >&2

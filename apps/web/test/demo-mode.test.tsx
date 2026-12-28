@@ -66,11 +66,15 @@ describe('lo restringido se explica y no se ofrece', () => {
     expect(screen.queryByRole('textbox')).toBeNull();
   });
 
-  it('Cuenta: sin cambiar la contraseña; el nombre visible y el idioma siguen', async () => {
-    renderApp({ route: '/account', fetch: server(true, sessionUser()).api.fetch });
+  it('Cuenta: sin cambiar la contraseña ni el nombre; el idioma cambia solo en este navegador', async () => {
+    const { api } = server(true, sessionUser());
+    const { user } = renderApp({ route: '/account', fetch: api.fetch });
     expect(await screen.findByText(restricted)).toBeTruthy();
     expect(screen.queryByLabelText(es.account.password.current)).toBeNull();
-    expect(screen.getByRole('button', { name: es.account.saveName })).toBeTruthy();
+    expect(screen.queryByRole('button', { name: es.account.saveName })).toBeNull();
+    await user.click(screen.getByRole('radio', { name: 'Français' }));
+    expect(await screen.findByRole('heading', { level: 1, name: fr.account.title })).toBeTruthy();
+    expect(api.calls.filter((call) => call.method === 'PATCH')).toEqual([]);
   });
 
   it('Mi perfil: sin corregir datos, sin eliminarlos y sin adjuntar certificados; añadir un curso sigue', async () => {
