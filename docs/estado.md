@@ -6,7 +6,7 @@ Memoria entre sesiones. **Máximo 30 líneas, una idea por línea.** Lo que ya n
 
 ## Dónde estamos
 - En `main`: MVP (H0 a H4), `H5-acceso`, `UI-rediseno`, issues #17 y #18, `UI-simplificacion`, nombre de las rutas y desvincular, pintar ruta y continuar a mano, tres ajustes de interfaz (PR #31), `H5-perfil` y `H5-habilidades` (PR #32 y #33), `H5-usuarios` (migración 0014), `H5-equipos` (PR #35, migración 0015; H5 completo), `H6-voluntariado` (PR #36), `fast-xml-parser` 5.12.1 (PR #37) la issue B-07 `alias` (PR #38) y `H6-privacidad` (PR #40, migración 0016): 97 operaciones montadas, H6 completo.
-- En curso: **H7**, en `hito/H7-despliegue`. T1 a T8 hechas y ensayadas en local; de T9 falta la licencia; T10 (servidor y dominio) sin empezar. Plan y registro: `odd/tasks/h7-despliegue.md`; operación: `infra/DESPLIEGUE.md`.
+- En curso: **H7**, en `hito/H7-despliegue`. T1 a T8 hechas y ensayadas en local; de T9 faltan el enlace a la demo y los *topics* (tras publicar); licencia aplazada por el usuario; T10 (servidor y dominio) sin empezar. Plan y registro: `odd/tasks/h7-despliegue.md`; operación: `infra/DESPLIEGUE.md`.
 - El flujo propio de `.claude/` se retiró: ahora lo pone gentle-ai. Las listas de revisión están en `docs/listas-de-revision.md`.
 
 ## Siguiente paso
@@ -14,7 +14,7 @@ Memoria entre sesiones. **Máximo 30 líneas, una idea por línea.** Lo que ya n
 - En la pila `onway`, tras cambiar de rama o fusionar: `docker compose up --build` (y `down -v` para tener el historial de la semilla).
 
 ## Pendiente del usuario
-- H7: elegir licencia (propuesta: MIT), contratar servidor y dominio, hacer públicos los paquetes de GHCR y probar un lector de pantalla real.
+- H7: contratar servidor y dominio, hacer públicos los paquetes de GHCR y probar un lector de pantalla real.
 - Ver el pintado real del mapa de carreteras en oscuro y en claro con la pila `onway` reconstruida.
 - Ver `forced-colors` en Windows real.
 - Revisar los pesos del perfil de montaña (H3, `specs/H3-generacion-rutas/revision-pesos.md`).

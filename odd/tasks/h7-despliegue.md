@@ -31,7 +31,7 @@ Alcance de origen: doc 07 §3 (H7) y §4 (12 criterios). **Estado: en curso.**
 
 **S9 · PWA instalable.** Manifest e iconos (192, 512 y *maskable*); Chrome ofrece instalarla en Android y escritorio. Sin modo sin conexión (v2.1).
 
-**S10 · Escaparate.** README con capturas, enlace a la demo, diagrama, 3 o 4 decisiones técnicas y aviso de datos ficticios. Archivo `LICENSE`. En GitHub, enlace a la demo y *topics*.
+**S10 · Escaparate.** README con capturas, enlace a la demo, diagrama, 3 o 4 decisiones técnicas y aviso de datos ficticios. Archivo `LICENSE`: aplazado por el usuario (L4). En GitHub, enlace a la demo y *topics*.
 
 **S11 · Resto de H7.** Lector de pantalla, botones de zoom de 29 px, `forced-colors` y francés completo (doc 07); B-04 (tope de `ResetPasswordRequest.token`) y B-05 (aviso de motor caído lento). B-03 sigue en el backlog: con la recuperación desactivada no aplica.
 
@@ -54,7 +54,7 @@ Todas pendientes, inline salvo que surja un motivo para delegar.
 
 Orden: T1 y T2 antes que nada público; T5 a T8 se ensayan en local; el servidor se contrata al llegar a T10.
 
-**Decisiones del usuario, solo cuando toque:** licencia (T9; propuesta: MIT) y contratación de servidor y dominio (T10).
+**Decisiones del usuario, solo cuando toque:** contratación de servidor y dominio (T10).
 
 ## Log
 
@@ -74,3 +74,4 @@ Orden: T1 y T2 antes que nada público; T5 a T8 se ensayan en local; el servidor
 - **Verificador independiente (Sonnet, sobre `f470256..HEAD`): sin bloqueantes.** Corregido de sus avisos: `updateMe` entra en la lista de S1 (un visitante podía poner un nombre real y dejar la cuenta en francés); `backup.sh --secrets` se niega si no hay claves; la copia anota con qué claves va (`keys-id`) y `restore.sh` lo comprueba; `demo-reset.sh` no borra nada si otro contenedor retiene un volumen; `prod-env.sh` no arrastra una versión anterior; `deploy.sh` rechaza ramas locales. **Se queda así:** un visitante puede escribir texto libre en misiones, rutas, equipos y habilidades hasta el reinicio nocturno, porque es lo que enseña la demo.
 - **Revisión nativa (consentida por el usuario el 2026-12-27), solo sobre las correcciones finales:** cuatro ángulos, aprobada tras una corrección. Encontró dos fallos en `restore.sh`: rechazaba copias anteriores a `keys-id` e ignoraba sin avisar un archivo de claves con el volumen ya creado. Queda abierto, menor: `onway_keys_id` calla los errores de Docker y puede culpar a las claves de un fallo que no es suyo. Los commits de T1 a T8 dan riesgo alto en `review assess` y no han pasado por la revisión nativa; sí por el verificador independiente.
 - **Verificación final.** Tras las correcciones: `pnpm check`, formato, contrato, `test:api` (728) y los pasos nuevos del CI en verde. E2E: 228 de 228 en una pila nueva. En las pasadas anteriores salieron dos fallos ajenos a H7: una carrera en `h1-demo.spec.ts` (pulsaba antes de que el diálogo tomara el foco; corregida, 24 de 24 repeticiones) y el choque de códigos de equipo en una pila de pruebas muy usada (ya conocido).
+- **L4 (2026-12-28), sobre la licencia MIT:** «todavía no, es posible que mas adelante. de momento yo le daré uso». Sin `LICENSE`: todos los derechos reservados. No bloquea H7.
