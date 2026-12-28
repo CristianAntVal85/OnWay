@@ -88,7 +88,7 @@ visitante ──HTTPS──> Caddy del VPS (10.8.0.1) ──WireGuard──> Cad
 
 Las direcciones son de ejemplo. Cambia respecto a «Qué hace falta»: el registro **A** apunta al VPS (sigue sin publicarse un AAAA) y la máquina de OnWay no abre los puertos 80 ni 443 a nadie.
 
-**1. Túnel.** En las dos máquinas, `apt install wireguard` y un par de claves (`umask 077; wg genkey | tee /etc/wireguard/private.key | wg pubkey`). La privada no sale de su máquina.
+**1. Túnel.** En las dos máquinas, como `root`: `apt install wireguard` y un par de claves (`umask 077; wg genkey | tee /etc/wireguard/private.key | wg pubkey`). La privada no sale de su máquina.
 
 `/etc/wireguard/wg0.conf` en el VPS, con el puerto 51820/UDP abierto en su cortafuegos:
 
@@ -117,7 +117,7 @@ AllowedIPs = 10.8.0.1/32
 PersistentKeepalive = 25
 ```
 
-En las dos: `systemctl enable --now wg-quick@wg0`. Desde casa, `ping 10.8.0.1` tiene que responder.
+En las dos: `chmod 600 /etc/wireguard/wg0.conf` y `systemctl enable --now wg-quick@wg0`. Desde casa, `ping 10.8.0.1` tiene que responder.
 
 **2. Docker después del túnel**, en el equipo de casa. Si Docker arranca antes, la dirección 10.8.0.2 aún no existe y `web` no se levanta tras un reinicio. `systemctl edit docker`:
 
@@ -126,6 +126,8 @@ En las dos: `systemctl enable --now wg-quick@wg0`. Desde casa, `ping 10.8.0.1` t
 Wants=wg-quick@wg0.service
 After=wg-quick@wg0.service
 ```
+
+Si el túnel falla al arrancar, Docker arranca igual y `web` se queda parado: arregla el túnel y `systemctl restart docker`.
 
 **3. OnWay.** La primera instalación es la de arriba, con tres líneas más en `/etc/onway/onway.env`:
 
@@ -146,6 +148,8 @@ demo.example.org {
 Haz el paso 4 antes de `deploy.sh`: el humo entra por la dirección pública.
 
 - OnWay solo acepta visitas de `EDGE_PROXY_ADDRESS` (las demás reciben 403) y solo de ella cree la IP del visitante. Un 403 en todas las páginas significa que el VPS llega con otra dirección: `docker compose logs web`.
+- Las direcciones del túnel tienen que ser privadas (10.x, 172.16–31.x o 192.168.x). Con otras, como las 100.64.x de Tailscale, la API no reconoce al proxy y todos los visitantes comparten el límite de inicios de sesión.
+- No se puede volver con `deploy.sh` a un commit anterior a `compose.proxy.yml`: se niega diciendo que no puede descargar las imágenes y no cambia nada.
 - El VPS no debe confiar en el `X-Forwarded-For` de los visitantes: es lo que hace Caddy si no se le configura `trusted_proxies`.
 - `infra/tests/edge-proxy.sh` lo prueba con contenedores desechables; lo pasa el CI.
 

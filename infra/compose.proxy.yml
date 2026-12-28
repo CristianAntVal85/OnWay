@@ -7,6 +7,6 @@ services:
     command: ['caddy', 'run', '--config', '/etc/caddy/Caddyfile.proxy', '--adapter', 'caddyfile']
     environment:
       EDGE_PROXY_ADDRESS: ${EDGE_PROXY_ADDRESS:?EDGE_PROXY_ADDRESS is the address of the edge proxy inside the tunnel}
-    # Solo en la dirección del túnel de esta máquina: ni la red de casa ni Internet llegan a este puerto.
+    # Solo en la dirección del túnel de esta máquina. A quien llegue hasta ella sin ser el proxy de entrada, `Caddyfile.proxy` le responde 403.
     ports: !override
       - '${ONWAY_BIND_ADDRESS:?ONWAY_BIND_ADDRESS is the address of this machine inside the tunnel}:${ONWAY_PUBLIC_HTTP_PORT:-80}:80'
