@@ -2,19 +2,19 @@
 
 Memoria entre sesiones. **Máximo 30 líneas, una idea por línea.** Lo que ya no sirva para decidir el siguiente paso se mueve a `docs/historial.md`. Sin recuentos de pruebas: se obtienen ejecutándolas. Repositorio: https://github.com/CristianAntVal85/OnWay.git
 
-Última actualización: 2026-12-27
+Última actualización: 2026-12-28
 
 ## Dónde estamos
 - En `main`: MVP (H0 a H4), `H5-acceso`, `UI-rediseno`, issues #17 y #18, `UI-simplificacion`, nombre de las rutas y desvincular, pintar ruta y continuar a mano, tres ajustes de interfaz (PR #31), `H5-perfil` y `H5-habilidades` (PR #32 y #33), `H5-usuarios` (migración 0014), `H5-equipos` (PR #35, migración 0015; H5 completo), `H6-voluntariado` (PR #36), `fast-xml-parser` 5.12.1 (PR #37) la issue B-07 `alias` (PR #38) y `H6-privacidad` (PR #40, migración 0016): 97 operaciones montadas, H6 completo.
-- En curso: **H7**, en `hito/H7-despliegue`. T1 a T8 hechas y ensayadas en local; de T9 faltan el enlace a la demo y los *topics* (tras publicar); licencia aplazada por el usuario; T10 (servidor y dominio) sin empezar. Plan y registro: `odd/tasks/h7-despliegue.md`; operación: `infra/DESPLIEGUE.md`.
+- En curso: **H7**. T1 a T8 en `main` (PR #41 y #42) e imágenes publicadas en GHCR; de T9 faltan el enlace a la demo y los *topics*; licencia aplazada por el usuario; T10 en marcha: servidor en casa detrás del VPS, la web responde en la dirección pública sin motor de rutas (Geofabrik cambió sus direcciones; `fix/geofabrik-redirects`). Plan y registro: `odd/tasks/h7-despliegue.md`; operación: `infra/DESPLIEGUE.md`.
 - El flujo propio de `.claude/` se retiró: ahora lo pone gentle-ai. Las listas de revisión están en `docs/listas-de-revision.md`.
 
 ## Siguiente paso
-- Abrir la PR de `hito/H7-despliegue`; al fusionarla, el CI publica las imágenes en GHCR. Después, T10 siguiendo `infra/DESPLIEGUE.md`.
+- Fusionar `fix/geofabrik-redirects` y repetir `deploy.sh origin/main` en el servidor. Después: copia de claves, reinicio nocturno, prueba de reinicio del equipo y vigilancia externa (T10, `infra/DESPLIEGUE.md`).
 - En la pila `onway`, tras cambiar de rama o fusionar: `docker compose up --build` (y `down -v` para tener el historial de la semilla).
 
 ## Pendiente del usuario
-- H7: contratar servidor y dominio, hacer públicos los paquetes de GHCR y probar un lector de pantalla real.
+- H7: probar un lector de pantalla real.
 - Ver el pintado real del mapa de carreteras en oscuro y en claro con la pila `onway` reconstruida.
 - Ver `forced-colors` en Windows real.
 - Revisar los pesos del perfil de montaña (H3, `specs/H3-generacion-rutas/revision-pesos.md`).

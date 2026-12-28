@@ -33,14 +33,15 @@ fi
 
 echo "routing-data: downloading the OpenStreetMap regions of Geofabrik (snapshot $SNAPSHOT, about 1.3 GB)"
 inputs=""
+# `-L`: Geofabrik redirects the region files (without it, curl saves the redirect page and the MD5 check fails).
 for region in $REGIONS; do
   name="$(basename "$region")"
   file="$OUT/work/$name.osm.pbf"
   url="https://download.geofabrik.de/$region-$SNAPSHOT.osm.pbf"
-  curl -fsS -o /dev/null -I "$url" || url="https://download.geofabrik.de/$region-latest.osm.pbf"   # snapshot withdrawn: the latest one
-  expected="$(curl -fsS "$url.md5" | cut -d' ' -f1)" || degrade "cannot read the MD5 of $name"
+  curl -fsSL -o /dev/null -I "$url" || url="https://download.geofabrik.de/$region-latest.osm.pbf"   # snapshot withdrawn: the latest one
+  expected="$(curl -fsSL "$url.md5" | cut -d' ' -f1)" || degrade "cannot read the MD5 of $name"
   if [ ! -s "$file" ] || [ "$(md5sum "$file" | cut -d' ' -f1)" != "$expected" ]; then
-    curl -fsS -o "$file.part" "$url" || degrade "cannot download $name"
+    curl -fsSL -o "$file.part" "$url" || degrade "cannot download $name"
     mv "$file.part" "$file"
   fi
   [ "$(md5sum "$file" | cut -d' ' -f1)" = "$expected" ] || degrade "bad MD5 for $name"
