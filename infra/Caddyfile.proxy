@@ -1,0 +1,38 @@
+# Caddy de OnWay detrás de otro proxy (`compose.proxy.yml`): el HTTPS y el certificado los pone el proxy de entrada (el Caddy de un VPS) y aquí
+# llega HTTP por un túnel privado. Cabeceras y rutas, las mismas que en local y en producción directa (`site.caddy`).
+# `EDGE_PROXY_ADDRESS` es la dirección del proxy de entrada dentro del túnel: la única de la que se acepta tráfico y se cree el X-Forwarded-For.
+# Sin eso, todos los visitantes tendrían la IP del proxy y compartirían el límite de inicios de sesión.
+{
+	admin off
+	auto_https off
+	servers {
+		trusted_proxies static {$EDGE_PROXY_ADDRESS}
+		trusted_proxies_strict
+	}
+}
+
+import site.caddy
+
+http://{$SITE_ADDRESS} {
+	# Como en `Caddyfile.prod`: el visitante la recibe por HTTPS.
+	header Strict-Transport-Security "max-age=31536000"
+
+	@outsider not remote_ip {$EDGE_PROXY_ADDRESS}
+	handle @outsider {
+		respond 403
+	}
+	handle {
+		import onway_site
+	}
+}
+
+# Solo para la comprobación de salud del contenedor (compose.yml): no sale de él.
+http://:8080 {
+	bind 127.0.0.1
+	handle /api/v1/health {
+		reverse_proxy api:3000
+	}
+	handle {
+		respond 404
+	}
+}

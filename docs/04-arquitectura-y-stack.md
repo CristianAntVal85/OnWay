@@ -426,7 +426,7 @@ La suma se acerca a los 4 GB de RAM, sin margen para el sistema, la caché de di
 
 - En cada cambio: formato, tipos, pruebas unitarias, pruebas de integración con PostGIS real y pruebas de extremo a extremo.
 - Al fusionar en la rama principal, con todos los trabajos en verde: se construyen las imágenes y se publican en el registro de GitHub (GHCR), etiquetadas con el commit.
-- Despliegue (H7): `infra/scripts/deploy.sh <commit>` en el servidor descarga esas imágenes, reinicia los servicios y pasa el humo; el mismo comando con el commit anterior vuelve atrás. Operación completa y ensayo: `infra/DESPLIEGUE.md`.
+- Despliegue (H7): `infra/scripts/deploy.sh <commit>` en el servidor descarga esas imágenes, reinicia los servicios y pasa el humo; el mismo comando con el commit anterior vuelve atrás. Operación completa y ensayo: `infra/DESPLIEGUE.md`. De forma opcional, la pila puede correr detrás de otro proxy que pone el HTTPS (`infra/compose.proxy.yml`): un equipo sin puertos abiertos y un VPS de entrada, unidos por WireGuard.
 
 ### 11.4 Observabilidad mínima
 
@@ -497,6 +497,7 @@ La elección entre envolver la web (Capacitor, rápido) o hacer una app nativa e
 
 | Versión | Fecha | Cambios |
 |---|---|---|
+| 1.10 | 2026-12-28 | §11.3: modo opcional detrás de otro proxy (`compose.proxy.yml`, `Caddyfile.proxy`) |
 | 1.9 | 2026-12-27 | H7, T5 a T8 tal como se construyeron: §4 con `site.caddy`, `compose.prod.yml` y los scripts; §11.3 con la publicación por commit y `deploy.sh` |
 | 1.8 | 2026-12-27 | Alcance de H7 (D-36). §5.2 fila `Mailer`: sin correo en la demo pública. §6.4 y §11.1: sin copia externa diaria, con restauración ensayada |
 | 1.7 | 2026-11-22 | Cierre de `H5-habilidades`. §5.1 fila `files`: certificados y enlace firmado. §10 fila «Archivos subidos»: enlace de 5 minutos y la CSP propia de la ruta del certificado. Sin cambios de decisión de arquitectura |
