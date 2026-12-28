@@ -174,8 +174,8 @@ describe('marco del mapa con tokens (D-U3, D-U12)', () => {
     expect(rule('.map-view .maplibregl-ctrl-group button + button')).toMatch(/border-top:\s*1px solid var\(--border-strong\)/);
     expect(rule('.map-view .maplibregl-ctrl-group button:focus:focus-visible')).toMatch(/outline:\s*3px solid var\(--focus\)/);
     expect(rule('.map-view .maplibregl-ctrl-group .maplibregl-ctrl-icon')).toMatch(/filter:\s*var\(--map-ctrl-icon-filter\)/);
-    // No cambian de tamaño (los botones de zoom de 29 px son de H7).
-    expect(sheet).not.toMatch(/\.maplibregl-ctrl[^{]*\{[^}]*(?:width|height)\s*:/);
+    // De serie miden 29 px: aquí, el blanco táctil del proyecto (H7).
+    expect(rule('.map-view .maplibregl-ctrl-group button')).toMatch(/width:\s*var\(--tap\);\s*height:\s*var\(--tap\)/);
   });
 
   it('el filtro de los iconos es un token de cada tema: se invierten en oscuro y no en claro', () => {

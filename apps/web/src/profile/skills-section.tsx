@@ -4,6 +4,7 @@ import type { OperationOutput } from '@onway/contracts/client';
 import { Dialog } from '../components/dialog';
 import { SectionCard } from '../components/section-card';
 import { ErrorState, LoadingState } from '../components/states';
+import { useDemoMode } from '../demo/demo-mode';
 import { errorMessage } from '../i18n/error-message';
 import { formatDate } from '../missions/format';
 import { SkillDialog } from './skill-dialog';
@@ -149,6 +150,7 @@ export function SkillsSection() {
 function SkillItem({ skill, opening, onOpen, onEdit, onRemove }: { skill: Skill; opening: boolean; onOpen: () => void; onEdit: (focusFile: boolean) => void; onRemove: () => void }) {
   const { t, i18n } = useTranslation();
   const locale = i18n.resolvedLanguage ?? 'es';
+  const demo = useDemoMode();
   return (
     <li className="skill-item">
       <div className="skill-main">
@@ -159,7 +161,7 @@ function SkillItem({ skill, opening, onOpen, onEdit, onRemove }: { skill: Skill;
           {skill.issuedOn && <span>{t('profile.skills.issuedOn', { date: dateOnly(skill.issuedOn, locale) })}</span>}
           {skill.expiresOn && <span>{t('profile.skills.expiresOn', { date: dateOnly(skill.expiresOn, locale) })}</span>}
         </p>
-        {skill.kind === 'course' && (
+        {skill.kind === 'course' && (skill.hasCertificate || !demo) && (
           <p className="skill-certificate">
             {skill.hasCertificate ? (
               <>

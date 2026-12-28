@@ -1,6 +1,6 @@
 # OnWay — Documento 06: Contratos de API
 
-**Versión:** 1.20 · **Estado:** borrador para revisión · **Fecha:** 8 de diciembre de 2026
+**Versión:** 1.21 · **Estado:** borrador para revisión · **Fecha:** 27 de diciembre de 2026
 **Depende de:** 01 (requisitos), 02 (vistas y permisos), 03 (dominio), 04 (arquitectura), 05 (datos)
 **Código que lo acompaña:** `packages/contracts/` (esquemas Zod, registro de endpoints, pruebas y generadores)
 
@@ -42,7 +42,7 @@ Qué se ha verificado y qué no está en la sección 11.
 - **Idioma de los errores:** `message` va en inglés y es para registros. La interfaz usa `code`.
 - **Paginación:** `?page=1&pageSize=25`. Respuesta `{ items, page, pageSize, total }`.
 - **Selección en bloque:** `{ "mode": "ids", "ids": [...] }` o `{ "mode": "filter", "filter": {...}, "exceptIds": [...] }`.
-- **Límites de tasa:** inicio de sesión por cuenta (el bloqueo de 15 min tras 5 fallos lo aplica la base de datos); las tres operaciones públicas de acceso por **IP y operación** (`register` 10 por 10 min, `forgotPassword` 5 por hora, `resetPassword` 10 por hora; en memoria del `api`, doc. 04 §5.2); geocodificación 1 petición/s en servidor; el resto, un tope general por usuario. Al excederlo, `429 RATE_LIMITED` con `retryAfterSeconds`.
+- **Límites de tasa:** inicio de sesión por cuenta (el bloqueo de 15 min tras 5 fallos lo aplica la base de datos); las cuatro operaciones públicas de acceso por **IP y operación** (`login` 20 por 10 min, configurable con `LOGIN_MAX_ATTEMPTS`; `register` 10 por 10 min, `forgotPassword` 5 por hora, `resetPassword` 10 por hora; en memoria del `api`, doc. 04 §5.2); geocodificación 1 petición/s en servidor; el resto, un tope general por usuario. Al excederlo, `429 RATE_LIMITED` con `retryAfterSeconds`.
 - **`Cache-Control: no-store`** en todo lo que lleve datos personales (`/my/profile/sensitive`, `/admin/users/{id}/sensitive`, `/my/data-export`).
 - **Orden de rutas:** `/routes/snap`, `/routes/generate`, `/routes/near` e `/routes/import/preview` se declaran **antes** que `/routes/{routeId}` (una prueba lo vigila).
 
@@ -60,7 +60,7 @@ Todos los errores usan la misma forma. `details` solo existe para los códigos q
 |---|---|
 | 400 | `VALIDATION_FAILED` |
 | 401 | `UNAUTHENTICATED` `INVALID_CREDENTIALS` `SESSION_EXPIRED` |
-| 403 | `FORBIDDEN` `CSRF_FAILED` `ACCOUNT_PENDING` `ACCOUNT_REJECTED` `ACCOUNT_DISABLED` `PROFILE_INCOMPLETE` |
+| 403 | `FORBIDDEN` `CSRF_FAILED` `ACCOUNT_PENDING` `ACCOUNT_REJECTED` `ACCOUNT_DISABLED` `PROFILE_INCOMPLETE` `DEMO_RESTRICTED` |
 | 404 | `NOT_FOUND` |
 | 409 | `MISSION_CLOSED` `MISSION_NOT_ACTIVE` `INVALID_STATE_TRANSITION` `STALE_RESOURCE` `DUPLICATE_NAME` `ALREADY_OFFERED` `VERSION_IMMUTABLE` `ROUTE_IN_USE` `ROUTE_ALREADY_IN_MISSION` `COORDINATOR_HAS_MISSIONS` `LAST_ADMIN` `DOCUMENT_ALREADY_REGISTERED` `CONFIRMATION_REQUIRED` |
 | 413 | `FILE_TOO_LARGE` |
@@ -118,7 +118,9 @@ Roles: *Rescatista*, *Coordinador*, *Admin*; *Pendiente* es una cuenta con sesi�
 
 | Operación | Petición | Quién | Entrada | Respuesta | Errores propios |
 |---|---|---|---|---|---|
-| `getHealth` · **H0**<br>Estado del servicio y de sus dependencias | `GET /health` | Público | — | 200: status, checks | — |
+| `getHealth` · **H0**<br>Estado del servicio y de sus dependencias | `GET /health` | Público | — | 200: status, checks, demoMode | — |
+
+**Modo demostración (D-36, H7).** Con `DEMO_MODE=true` el servidor responde `403 DEMO_RESTRICTED` a `register`, `forgotPassword`, `resetPassword`, `changePassword`, `updateMe`, `updateMyProfile`, `deleteMyData`, `getInviteCode`, `rotateInviteCode`, `decideSignupRequests` y `updateUser`, y a `uploadFile` con `purpose = certificate` (importar GPX o KML sigue disponible). La lista vive en un solo sitio (`packages/contracts/src/demo.ts`). Antes se comprueban sesión, CSRF y rol, como siempre. En ese modo una cuenta no se bloquea por fallos de inicio de sesión: es compartida y cualquiera dejaría fuera a los demás. `getHealth.demoMode` lo cuenta para que la web oculte o explique lo restringido. Sin la variable, nada cambia.
 
 **Nota sobre `getHealth`.** Responde siempre 200: si una dependencia falla, `status` pasa a `degraded` y `checks` dice cuál. La base de datos se comprueba con `SELECT 1` sin contexto de usuario, como `onway_app`. `weatherProvider` es **pasivo** (D-H1-12, desde H1): refleja la última llamada real al proveedor del tiempo y nunca provoca una llamada solo para la salud (Open-Meteo tiene cupo, R-09); vale `false` únicamente si esa llamada falló en los últimos 30 minutos, y entonces `status` pasa a `degraded`; sin llamadas, o con la última correcta, vale `true`. `routingEngine` vale `false` mientras no exista su adaptador (`RoutingProvider`) y **no degrada `status`** hasta entonces: un `degraded` permanente dejaría de ser una señal útil para el comprobador externo. La nota está también en el `description` de la operación del OpenAPI.
 
@@ -126,14 +128,14 @@ Roles: *Rescatista*, *Coordinador*, *Admin*; *Pendiente* es una cuenta con sesi�
 
 | Operación | Petición | Quién | Entrada | Respuesta | Errores propios |
 |---|---|---|---|---|---|
-| `register` · **H5**<br>Solicitar el alta con código de invitación *(auditado)* | `POST /auth/register` | Público | cuerpo: email, password, passwordConfirm, displayName, inviteCode, locale? | 202: status | `REGISTRATION_FAILED` |
+| `register` · **H5**<br>Solicitar el alta con código de invitación *(auditado)* | `POST /auth/register` | Público | cuerpo: email, password, passwordConfirm, displayName, inviteCode, locale? | 202: status | `REGISTRATION_FAILED` `DEMO_RESTRICTED` |
 | `login` · **H0**<br>Iniciar sesión (cookie de sesión + token CSRF) | `POST /auth/login` | Público | cuerpo: email, password | 200: user, csrfToken | `INVALID_CREDENTIALS` `ACCOUNT_LOCKED` `ACCOUNT_DISABLED` `ACCOUNT_REJECTED` |
 | `logout` · **H0**<br>Cerrar sesión | `POST /auth/logout` | Todos con sesión | — | 204 | — |
 | `getMe` · **H0**<br>Usuario de la sesión actual y a dónde debe ir la web | `GET /auth/me` | Todos con sesión | — | 200: user, csrfToken | `SESSION_EXPIRED` |
-| `updateMe` · **H5**<br>Cambiar nombre visible o idioma | `PATCH /auth/me` | Rescatista, Coordinador, Admin | cuerpo: displayName?, locale? | 200: user, csrfToken | — |
-| `changePassword` · **H5**<br>Cambiar la contraseña (cierra las demás sesiones) *(auditado)* | `POST /auth/password/change` | Rescatista, Coordinador, Admin | cuerpo: currentPassword, newPassword | 204 | `INVALID_CREDENTIALS` `ACCOUNT_LOCKED` |
-| `forgotPassword` · **H5**<br>Pedir enlace para restablecer contraseña | `POST /auth/password/forgot` | Público | cuerpo: email | 202: ok | — |
-| `resetPassword` · **H5**<br>Restablecer la contraseña con el token recibido *(auditado)* | `POST /auth/password/reset` | Público | cuerpo: token, newPassword | 204 | `INVALID_RESET_TOKEN` |
+| `updateMe` · **H5**<br>Cambiar nombre visible o idioma | `PATCH /auth/me` | Rescatista, Coordinador, Admin | cuerpo: displayName?, locale? | 200: user, csrfToken | `DEMO_RESTRICTED` |
+| `changePassword` · **H5**<br>Cambiar la contraseña (cierra las demás sesiones) *(auditado)* | `POST /auth/password/change` | Rescatista, Coordinador, Admin | cuerpo: currentPassword, newPassword | 204 | `INVALID_CREDENTIALS` `ACCOUNT_LOCKED` `DEMO_RESTRICTED` |
+| `forgotPassword` · **H5**<br>Pedir enlace para restablecer contraseña | `POST /auth/password/forgot` | Público | cuerpo: email | 202: ok | `DEMO_RESTRICTED` |
+| `resetPassword` · **H5**<br>Restablecer la contraseña con el token recibido *(auditado)* | `POST /auth/password/reset` | Público | cuerpo: token, newPassword | 204 | `INVALID_RESET_TOKEN` `DEMO_RESTRICTED` |
 
 **Tal como se construyó (`H5-acceso`).** `register`, `forgotPassword` y `resetPassword` están montadas (con `listSignupRequests`, `decideSignupRequests`, `getInviteCode` y `rotateInviteCode`, 58 con las 51 de H0 a H4; las otras 19 de H5 siguen sin montar y responden `404 NOT_FOUND`). Las tres son públicas, no llevan sesión ni CSRF y comparten un límite por IP y operación (`429 RATE_LIMITED` con `retryAfterSeconds`; los límites, en «Límites de tasa» de §1).
 - *`register`.* Crea una cuenta *pendiente*, sin sesión ni rol (RN-25, INV-25), con la contraseña en Argon2id; el idioma de la cuenta es `locale` (por defecto `es`). Código de invitación inválido, de otra organización o correo ya registrado: el mismo `422 REGISTRATION_FAILED`, con el mismo cuerpo. Contraseña débil o distinta de la repetida: `400 VALIDATION_FAILED`. Deja una fila `signup_requested`. La cuenta puede iniciar sesión y `login` la lleva a la espera (`nextStep = awaiting-approval`).
@@ -202,9 +204,9 @@ Roles: *Rescatista*, *Coordinador*, *Admin*; *Pendiente* es una cuenta con sesi�
 | `getCertificateLink` · **H5**<br>Enlace firmado de corta vida para abrir un certificado *(auditado)* | `POST /skills/{skillId}/certificate-link` | Rescatista, Coordinador, Admin | ruta: skillId | 200: url, expiresAt | — |
 | `openCertificate` · **H5**<br>Abrir un certificado con su enlace firmado | `GET /certificates/{token}` | Rescatista, Coordinador, Admin | ruta: token | 200 archivo | — |
 | `getMyProfile` · **H5**<br>Mi perfil (documento y dirección enmascarados) | `GET /my/profile` | Rescatista | — | 200: status, fullName, email, phone, document, addressSummary, skills, teams, missingFields, … | — |
-| `updateMyProfile` · **H5**<br>Rellenar el alta o corregir mis datos *(auditado)* | `PATCH /my/profile` | Rescatista | cuerpo: fullName?, phone?, document?, address? | 200: status, fullName, email, phone, document, addressSummary, skills, teams, missingFields, … | `INVALID_DOCUMENT` `DOCUMENT_ALREADY_REGISTERED` |
+| `updateMyProfile` · **H5**<br>Rellenar el alta o corregir mis datos *(auditado)* | `PATCH /my/profile` | Rescatista | cuerpo: fullName?, phone?, document?, address? | 200: status, fullName, email, phone, document, addressSummary, skills, teams, missingFields, … | `INVALID_DOCUMENT` `DOCUMENT_ALREADY_REGISTERED` `DEMO_RESTRICTED` |
 | `getMySensitive` · **H5**<br>Ver mi documento y dirección sin enmascarar | `GET /my/profile/sensitive` | Rescatista | — | 200: document, address | — |
-| `deleteMyData` · **H6**<br>Eliminar mis datos (el historial queda anonimizado) *(auditado)* | `DELETE /my/profile` | Rescatista | cuerpo: password, confirm | 204 | `INVALID_CREDENTIALS` |
+| `deleteMyData` · **H6**<br>Eliminar mis datos (el historial queda anonimizado) *(auditado)* | `DELETE /my/profile` | Rescatista | cuerpo: password, confirm | 204 | `INVALID_CREDENTIALS` `DEMO_RESTRICTED` |
 | `exportMyData` · **H6**<br>Descargar mis datos (JSON) | `GET /my/data-export` | Rescatista | — | 200 archivo | — |
 | `listMySkills` · **H5**<br>Mis cursos y habilidades | `GET /my/skills` | Rescatista | — | 200: items | — |
 | `createMySkill` · **H5**<br>Añadir curso o habilidad | `POST /my/skills` | Rescatista | cuerpo: name, kind, issuer?, issuedOn?, expiresOn?, certificateFileId? | 201: id, name, kind, issuer, issuedOn, expiresOn, hasCertificate | — |
@@ -217,7 +219,7 @@ Roles: *Rescatista*, *Coordinador*, *Admin*; *Pendiente* es una cuenta con sesi�
 
 | Operación | Petición | Quién | Entrada | Respuesta | Errores propios |
 |---|---|---|---|---|---|
-| `uploadFile` · **H2**<br>Subir un certificado (PDF/JPG/PNG) o un GPX/KML | `POST /files` | Rescatista, Coordinador, Admin | formulario: purpose + file | 201: id, purpose, contentType, sizeBytes, createdAt | `FILE_TOO_LARGE` `UNSUPPORTED_FILE_TYPE` `INVALID_FILE_CONTENT` |
+| `uploadFile` · **H2**<br>Subir un certificado (PDF/JPG/PNG) o un GPX/KML | `POST /files` | Rescatista, Coordinador, Admin | formulario: purpose + file | 201: id, purpose, contentType, sizeBytes, createdAt | `FILE_TOO_LARGE` `UNSUPPORTED_FILE_TYPE` `INVALID_FILE_CONTENT` `DEMO_RESTRICTED` |
 
 ### Equipos
 
@@ -291,15 +293,15 @@ Roles: *Rescatista*, *Coordinador*, *Admin*; *Pendiente* es una cuenta con sesi�
 | Operación | Petición | Quién | Entrada | Respuesta | Errores propios |
 |---|---|---|---|---|---|
 | `listSignupRequests` · **H5**<br>Solicitudes de alta (bandeja) | `GET /admin/signup-requests` | Admin | consulta: page?, pageSize?, status?, q? | 200: items, page, pageSize, total | — |
-| `decideSignupRequests` · **H5**<br>Aprobar (con rol) o rechazar, también en bloque *(auditado)* | `POST /admin/signup-requests/decide` | Admin | cuerpo: action, role?, selection | 200: affected, skipped | `INVALID_STATE_TRANSITION` |
+| `decideSignupRequests` · **H5**<br>Aprobar (con rol) o rechazar, también en bloque *(auditado)* | `POST /admin/signup-requests/decide` | Admin | cuerpo: action, role?, selection | 200: affected, skipped | `INVALID_STATE_TRANSITION` `DEMO_RESTRICTED` |
 | `listUsers` · **H5**<br>Usuarios de la organización | `GET /admin/users` | Admin | consulta: page?, pageSize?, q?, role?, accountStatus? | 200: items, page, pageSize, total | — |
 | `getUser` · **H5**<br>Ficha de usuario (contacto y habilidades, sin documento ni dirección) | `GET /admin/users/{userId}` | Admin | ruta: userId | 200: userId, displayName, email, role, accountStatus, lastLoginAt, profileStatus, hasMissionsAsResponsible, phone, … | — |
-| `updateUser` · **H5**<br>Cambiar rol, desactivar o reactivar *(auditado)* | `PATCH /admin/users/{userId}` | Admin | ruta: userId<br>cuerpo: role?, accountStatus?, reassignMissionsTo? | 200: userId, displayName, email, role, accountStatus, lastLoginAt, profileStatus, hasMissionsAsResponsible, phone, … | `COORDINATOR_HAS_MISSIONS` `LAST_ADMIN` `INVALID_STATE_TRANSITION` |
+| `updateUser` · **H5**<br>Cambiar rol, desactivar o reactivar *(auditado)* | `PATCH /admin/users/{userId}` | Admin | ruta: userId<br>cuerpo: role?, accountStatus?, reassignMissionsTo? | 200: userId, displayName, email, role, accountStatus, lastLoginAt, profileStatus, hasMissionsAsResponsible, phone, … | `COORDINATOR_HAS_MISSIONS` `LAST_ADMIN` `INVALID_STATE_TRANSITION` `DEMO_RESTRICTED` |
 | `readUserSensitive` · **H6**<br>Leer documento y dirección (auditado) *(auditado)* | `POST /admin/users/{userId}/sensitive` | Admin | ruta: userId | 200: userId, document, address | — |
 | `listUserHistory` · **H6**<br>Historial de misiones de un rescatista | `GET /admin/users/{userId}/history` | Admin | ruta: userId<br>consulta: page?, pageSize? | 200: items, page, pageSize, total | — |
 | `listAuditLog` · **H6**<br>Registro de accesos y cambios de cuenta | `GET /admin/audit-log` | Admin | consulta: page?, pageSize?, userId?, action?, from?, to?, onlyAccessToPersonalData? | 200: items, page, pageSize, total | — |
-| `getInviteCode` · **H5**<br>Ver el código de invitación | `GET /admin/invite-code` | Admin | — | 200: code, rotatedAt | — |
-| `rotateInviteCode` · **H5**<br>Regenerar el código de invitación *(auditado)* | `POST /admin/invite-code/rotate` | Admin | cuerpo:  | 200: code, rotatedAt | — |
+| `getInviteCode` · **H5**<br>Ver el código de invitación | `GET /admin/invite-code` | Admin | — | 200: code, rotatedAt | `DEMO_RESTRICTED` |
+| `rotateInviteCode` · **H5**<br>Regenerar el código de invitación *(auditado)* | `POST /admin/invite-code/rotate` | Admin | cuerpo:  | 200: code, rotatedAt | `DEMO_RESTRICTED` |
 
 **Tal como se construyó (`H5-acceso` T5).** Las cuatro operaciones de administración de altas están montadas (58 con las 51 de H0 a H4 y las tres públicas de acceso); solo las llama el administrador (coordinador y rescatista, `403`; sin sesión, `401`; cuenta pendiente, `ACCOUNT_PENDING`) y ninguna es cacheable (`Cache-Control: no-store`).
 - *Bandeja (`listSignupRequests`).* Solo las solicitudes de la organización del administrador (INV-01); por defecto las `pending`; `q` busca por correo o nombre sin distinguir mayúsculas y trata `%` y `_` como caracteres normales. Más recientes primero (`requestedAt` descendente). Cada fila es exactamente `userId`, `email`, `displayName`, `status` y `requestedAt` (Q-34); no salen teléfono, documento, dirección ni rol. Las personas cuyos datos se eliminaron (RF-812) no se listan.
@@ -873,6 +875,7 @@ Dependencias sin resolver: Resend exige **verificar un dominio** para enviar a c
 
 | Versión | Fecha | Cambio |
 |---|---|---|
+| 1.21 | 2026-12-27 | H7 (D-36). Código nuevo `DEMO_RESTRICTED` (403), declarado en las 12 operaciones que bloquea el modo demostración; `getHealth` añade `demoMode`. `login` tiene límite por IP (`RATE_LIMITED`). Sin operaciones nuevas |
 | 1.20 | 2026-12-08 | `H6-privacidad` (T1, `specs/H6-privacidad/`). `PersonRef`, `ParticipationListItem` y `AttendanceCandidate` ganan `anonymized` (D-P1: quien eliminó sus datos sale como «Participante anónimo»). `MyHistoryItem` gana `activatedAt` y `team` (D-P4) y `UserHistoryItem` pasa a ser el mismo esquema. `MyAccessLogItem` cambia `actorDisplayName` por `actor` (`PersonRef`) y `actorRole` (D-P2, D-35). Nuevo `DataExport`, el cuerpo de `exportMyData`, con documento y dirección completos del titular (D-P3). Notas de las 7 operaciones de `H6-privacidad` (D-P5 a D-P7). §10: `deleteMyData` borra los archivos al confirmar y no por el worker (D-P6); `listMyAccessLog` usa `list_my_access_log` (D-P8). 99 operaciones; sin códigos de error nuevos |
 | 1.19 | 2026-12-07 | Issue B-07 (`alias`, T1, `specs/alias/`). D-35 en las listas ya construidas: `PersonRef` pasa de `{id, displayName}` a `{id, alias}` (`alias` es `null` si la persona aún no tiene), así que el responsable de `listMissions` y `getMission`, el `actor` de `listMissionHistory`, los miembros de `getTeam`, `createdBy` y `validatedBy` de las versiones de `getRoute` y el selector `listCoordinators` (D-AL2) salen por alias. `RescuerPickerItem` pierde `displayName` y `q` de `listRescuers` busca solo en el alias (D-AL3). Nuevo `NamedPersonRef` (`{id, displayName}`) para `AuditLogItem`: el administrador conserva el nombre en sus listas (D-AL1). §7.1 separa alias y nombre real. 99 operaciones; sin códigos de error nuevos |
 | 1.18 | 2026-12-05 | `H6-voluntariado` (T1, `specs/H6-voluntariado/`). D-35: las listas enseñan el **alias** y no el nombre. `ParticipationListItem` y `AttendanceCandidate` cambian `displayName` por `alias`; `VolunteerCard` gana `fullName` (el nombre real solo sale en la ficha); `RescuerPickerItem` gana `alias` (`null` solo con `profileComplete=false`) y `q` de `listRescuers` busca también en el alias. Notas de `listParticipations`, `getParticipationCard`, `bulkParticipations` (estado de partida de cada acción, deshacer un quitar con `accept`, `skipped` con `state_changed` o `not_found`), `addParticipants`, `addMissionTeams` y `removeMissionTeam`. 99 operaciones; sin códigos de error nuevos |

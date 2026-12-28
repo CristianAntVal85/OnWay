@@ -4,6 +4,7 @@ import { createContext, useContext } from 'react';
 import { QueryCache, MutationCache, QueryClient, useMutation, useQuery, useQueryClient, type QueryKey } from '@tanstack/react-query';
 import { ApiError, type ApiClient, type OperationInput, type OperationOutput } from '@onway/contracts/client';
 import type { ErrorCode } from '@onway/contracts';
+import { DEMO_MODE_KEY } from '../demo/demo-mode';
 import { useApi } from './api-context';
 
 export type SessionUser = OperationOutput<'getMe'>['user'];
@@ -21,6 +22,11 @@ const NOTICES: readonly ErrorCode[] = ['SESSION_EXPIRED', 'ACCOUNT_DISABLED', 'A
 const authenticated = (user: SessionUser): SessionState => ({ status: 'authenticated', user });
 const anonymous = (notice: SessionNotice | null = null): SessionState => ({ status: 'anonymous', notice });
 
+/** Vacía la caché al perder o cerrar la sesión. Quedan el estado de la sesión y el modo demostración, que no son datos de nadie. */
+function dropPrivateData(client: QueryClient): void {
+  client.removeQueries({ predicate: ({ queryKey }) => queryKey[0] !== SESSION_KEY[0] && queryKey[0] !== DEMO_MODE_KEY[0] });
+}
+
 /** ¿Este error significa «ya no hay sesión válida»? */
 export function endsSession(error: unknown): error is ApiError {
   return error instanceof ApiError && (error.code === 'UNAUTHENTICATED' || error.code === 'SESSION_EXPIRED');
@@ -37,7 +43,7 @@ function noticeOf(error: ApiError): SessionNotice | null {
 export function createQueryClient(): QueryClient {
   const onSessionLost = (error: unknown) => {
     if (!endsSession(error)) return;
-    client.removeQueries({ predicate: (query) => query.queryKey[0] !== SESSION_KEY[0] });
+    dropPrivateData(client);
     client.setQueryData(SESSION_KEY, anonymous(error.code === 'SESSION_EXPIRED' ? 'SESSION_EXPIRED' : null));
   };
   const client: QueryClient = new QueryClient({
@@ -110,7 +116,7 @@ export function useRefreshSelf() {
 export function useSelfDisabled() {
   const queryClient = useQueryClient();
   return () => {
-    queryClient.removeQueries({ predicate: (query) => query.queryKey[0] !== SESSION_KEY[0] });
+    dropPrivateData(queryClient);
     queryClient.setQueryData(SESSION_KEY, anonymous('ACCOUNT_DISABLED'));
   };
 }
@@ -119,7 +125,7 @@ export function useSelfDisabled() {
 export function useDataDeleted() {
   const queryClient = useQueryClient();
   return () => {
-    queryClient.removeQueries({ predicate: (query) => query.queryKey[0] !== SESSION_KEY[0] });
+    dropPrivateData(queryClient);
     queryClient.setQueryData(SESSION_KEY, anonymous('DATA_DELETED'));
   };
 }
@@ -131,7 +137,7 @@ export function useLogout() {
     mutationFn: () => api.logout(),
     // Solo si el servidor confirma el cierre: si falla, la persona sigue dentro y ve el error.
     onSuccess: () => {
-      queryClient.removeQueries({ predicate: (query) => query.queryKey[0] !== SESSION_KEY[0] });
+      dropPrivateData(queryClient);
       queryClient.setQueryData(SESSION_KEY, anonymous());
     },
   });
@@ -156,7 +162,7 @@ export function useResetPassword() {
   return useMutation({
     mutationFn: (body: OperationInput<'resetPassword'>['body']) => api.resetPassword({ body }),
     onSuccess: () => {
-      queryClient.removeQueries({ predicate: (query) => query.queryKey[0] !== SESSION_KEY[0] });
+      dropPrivateData(queryClient);
       queryClient.setQueryData(SESSION_KEY, anonymous());
     },
   });

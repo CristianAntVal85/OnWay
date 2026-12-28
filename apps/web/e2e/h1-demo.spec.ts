@@ -487,7 +487,9 @@ test('the whole journey works with the keyboard only and in French: create, acti
   await expect(page.locator('.detail-head .status-badge', { hasText: fr.missions.status.active })).toBeVisible();
   await expect(page.getByRole('button', { name: fr.missionDetail.lifecycle.close, exact: true })).toBeFocused();
   await key('Enter');
+  await expect(closing.getByRole('button', { name: fr.missionDetail.lifecycle.closeDialog.cancel })).toBeFocused(); // el diálogo ya ha tomado el foco
   await key('Shift+Tab');
+  await expect(closing.getByRole('button', { name: fr.missionDetail.lifecycle.closeDialog.confirm })).toBeFocused();
   await key('Enter');
   await expect(page.locator('.detail-head .status-badge', { hasText: fr.missions.status.closed })).toBeVisible();
   await expect(page.getByText(fr.missionDetail.readOnlyClosed)).toBeVisible();

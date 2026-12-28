@@ -4,9 +4,9 @@ import { useTranslation } from 'react-i18next';
 import { ApiError } from '@onway/contracts/client';
 import { fieldErrorText } from '../access/field-error';
 import { REGISTER_FIELDS, registerProblems, serverProblems, type Problems, type RegisterField } from '../access/validation';
-import { AuthFrame } from '../components/auth-frame';
 import { TextField } from '../components/text-field';
 import { usePageTitle } from '../components/use-page-title';
+import { DemoGatedAuthPage } from '../demo/demo-restricted';
 import { errorMessage } from '../i18n/error-message';
 import { useLocale } from '../i18n/use-locale';
 import { PATHS } from '../nav/navigation';
@@ -25,10 +25,11 @@ const SERVER_FIELDS: Readonly<Record<string, RegisterField>> = {
 
 /** Registro con código de invitación (RF-104, doc 02 §3.1). Nunca abre sesión ni concede rol (RN-25). */
 export function RegisterPage() {
+  const { t } = useTranslation();
   return (
-    <AuthFrame>
+    <DemoGatedAuthPage title={t('register.title')}>
       <RegisterForm />
-    </AuthFrame>
+    </DemoGatedAuthPage>
   );
 }
 

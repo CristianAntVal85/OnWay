@@ -219,7 +219,7 @@ describe('routes come from the registry (AC-02, rule 7)', () => {
       }
       Controller()(Later);
       Operation('listNearRoutes')(Later.prototype, 'listNearRoutes', Object.getOwnPropertyDescriptor(Later.prototype, 'listNearRoutes')!);
-    }).toThrow(/belongs to H8, but the milestone in progress is H6/);
+    }).toThrow(/belongs to H8, but the milestone in progress is H7/);
     expect(() => Operation('doesNotExist' as never)).toThrow(/not in the ENDPOINTS registry/);
   });
 
@@ -247,7 +247,7 @@ describe('getHealth (D-H0-12)', () => {
     expect(response.status).toBe(200);
     const schema = ENDPOINTS.find((e) => e.id === 'getHealth')!.response.schema!;
     const body = schema.parse(await response.json());
-    expect(body).toEqual({ status: 'ok', checks: { database: true, routingEngine: false, weatherProvider: true } });
+    expect(body).toEqual({ status: 'ok', checks: { database: true, routingEngine: false, weatherProvider: true }, demoMode: false });
   });
 
   it('works with no cookies and does not touch business tables (anonymous transaction)', async () => {

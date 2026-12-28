@@ -4,6 +4,8 @@ import { useTranslation } from 'react-i18next';
 import { errorKey } from '@onway/i18n';
 import { AuthFrame } from '../components/auth-frame';
 import { usePageTitle } from '../components/use-page-title';
+import { DemoLogin } from '../demo/demo-login';
+import { useDemoMode } from '../demo/demo-mode';
 import { errorMessage } from '../i18n/error-message';
 import { PATHS } from '../nav/navigation';
 import { useLogin, useSession } from '../session/session';
@@ -27,6 +29,7 @@ function LoginForm() {
   const { t } = useTranslation();
   const session = useSession();
   const login = useLogin();
+  const demo = useDemoMode();
   const [missing, setMissing] = useState<Field | null>(null);
   const email = useRef<HTMLInputElement>(null);
   const password = useRef<HTMLInputElement>(null);
@@ -63,6 +66,7 @@ function LoginForm() {
           {noticeText}
         </p>
       )}
+      {demo && <DemoLogin busy={login.isPending} onEnter={(input) => login.mutate(input)} />}
       <form onSubmit={onSubmit} noValidate>
         <div className="field">
           <label htmlFor="login-email">{t('login.email')}</label>
@@ -108,15 +112,16 @@ function LoginForm() {
           {login.isPending ? t('login.submitting') : t('login.submit')}
         </button>
       </form>
-      <div className="auth-links">
-        <Link className="button-link" to={PATHS.forgotPassword}>
-          {t('login.forgotPassword')}
-        </Link>
-        <Link className="button button-secondary button-block" to={PATHS.register}>
-          {t('login.createAccount')}
-        </Link>
-      </div>
-      <p className="demo-notice">{t('login.demoNotice')}</p>
+      {!demo && (
+        <div className="auth-links">
+          <Link className="button-link" to={PATHS.forgotPassword}>
+            {t('login.forgotPassword')}
+          </Link>
+          <Link className="button button-secondary button-block" to={PATHS.register}>
+            {t('login.createAccount')}
+          </Link>
+        </div>
+      )}
     </>
   );
 }

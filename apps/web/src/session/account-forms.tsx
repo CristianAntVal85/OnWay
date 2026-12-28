@@ -6,6 +6,8 @@ import { fieldErrorText } from '../access/field-error';
 import { displayNameProblem, passwordConfirmProblem, passwordProblem, type FieldProblem } from '../access/validation';
 import { SectionCard } from '../components/section-card';
 import { TextField } from '../components/text-field';
+import { useDemoMode } from '../demo/demo-mode';
+import { DemoRestrictedNote } from '../demo/demo-restricted';
 import { errorMessage } from '../i18n/error-message';
 import { useChangePassword, useUpdateMe } from './session';
 
@@ -74,6 +76,7 @@ type PasswordProblem = { field: PasswordField; text: string };
 export function ChangePasswordForm() {
   const { t } = useTranslation();
   const change = useChangePassword();
+  const demo = useDemoMode();
   const [values, setValues] = useState<Record<PasswordField, string>>({ current: '', next: '', confirm: '' });
   const [problems, setProblems] = useState<PasswordProblem[]>([]);
   const [done, setDone] = useState(false);
@@ -140,6 +143,12 @@ export function ChangePasswordForm() {
   );
   const unexpected = change.isError && !(change.error instanceof ApiError && change.error.code === 'INVALID_CREDENTIALS');
 
+  if (demo)
+    return (
+      <SectionCard title={t('account.password.title')} icon="shield">
+        <DemoRestrictedNote />
+      </SectionCard>
+    );
   return (
     <SectionCard title={t('account.password.title')} icon="shield">
       <form className="account-form" onSubmit={onSubmit} noValidate>

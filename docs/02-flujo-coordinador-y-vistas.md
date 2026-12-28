@@ -1,6 +1,6 @@
 # OnWay — Documento 02: Flujo del coordinador y estructura de vistas
 
-Versión: 1.16 (borrador) · Fecha: 2026-12-08 · Depende de: documento 01 (v1.9)
+Versión: 1.17 (borrador) · Fecha: 2026-12-27 · Depende de: documento 01 (v1.9)
 
 Este documento define cómo recorre la app un coordinador, qué vistas existen, qué contiene cada una y qué puede hacer cada rol en ellas. Los IDs RF, RN, D y Q remiten al documento 01. Los elementos marcados *(propuesto)* no los has definido tú y están pendientes de confirmar. Lo marcado **segunda entrega** va en la segunda fase de v1 (D-21).
 
@@ -74,6 +74,12 @@ Boceto 1. Una sola pantalla de entrada con tres estados.
 - **Errores:** credenciales incorrectas (mensaje genérico, sin revelar si el correo existe), cuenta desactivada, bloqueo temporal por intentos.
 - **Resultado:** lleva a Inicio (RF-101). Si es un rescatista con el perfil incompleto, lleva antes al formulario de alta (3.9). Si la cuenta está pendiente, lleva a la pantalla de espera.
 - Al iniciar sesión, el navegador pide permiso para leer la ubicación del dispositivo, que usa el Inicio (RF-708). Si se deniega, el acceso sigue con normalidad.
+
+**Modo demostración** (D-36, H7; solo cuando `getHealth` responde `demoMode`)
+- Sobre el formulario, «Prueba la demostración» con tres botones: «Entrar como coordinador», «Entrar como rescatista» y «Entrar como administrador». Desaparecen «Crear una cuenta» y «He olvidado mi contraseña».
+- Lo que el servidor cierra (`DEMO_RESTRICTED`) se oculta y en su lugar se explica: contraseña y nombre en Cuenta, perfil, eliminar mis datos, adjuntar certificados, código de invitación, solicitudes y cambios de usuarios. El idioma se cambia solo en ese navegador, no en la cuenta.
+
+**Aviso de uso** (R-03, R-10): una línea fija bajo la cabecera, y al final del contenido en las vistas sin sesión, dice que la aplicación lleva datos ficticios y no sirve para rescates reales. Está siempre, también fuera del modo demostración.
 
 **Registro** (RF-104)
 - **Campos:** correo, nombre visible, contraseña, repetir contraseña y **código de invitación de la organización**, que asocia la solicitud a su organización (OnWay inicia sesión con el correo: no hay nombre de usuario, D-28). La vista valida en el cliente los obligatorios, el formato del correo, la contraseña y que coincida con su repetición, con los mismos esquemas que el servidor.
@@ -707,6 +713,9 @@ Las preguntas están centralizadas en el documento 01, sección 9. Las que condi
 Resueltas desde la v0.3: Q-22 (equipo y agrupación son lo mismo), Q-23 (registro con aprobación), Q-24 (visibilidad de datos) y Q-25 (participación confirmada al cerrar).
 
 ## 12. Registro de cambios
+
+**1.17 (2026-12-27)**
+- H7: §3.1 con el modo demostración (acceso de un clic y acciones cerradas) y el aviso de uso permanente.
 
 **1.16 (2026-12-08)**
 - Cierre de `H6-privacidad` (`specs/H6-privacidad/`): §3.9 y §3.10 «Tal como se construyó (`H6-privacidad`)»: historial y «Mis datos y privacidad» en Mi perfil; «Ver datos sensibles», historial y enlace al registro en la ficha; «Registro de accesos» en Administración; «Participante anónimo» en las listas del personal.

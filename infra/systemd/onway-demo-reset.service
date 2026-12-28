@@ -1,0 +1,13 @@
+# Reinicio nocturno de la demo (H7, S2). Instalación: infra/README.md. Un fallo queda en `systemctl --failed` y en `journalctl -u onway-demo-reset`.
+[Unit]
+Description=Reset the OnWay demo to its seed data
+Requires=docker.service
+After=docker.service network-online.target
+Wants=network-online.target
+
+[Service]
+Type=oneshot
+User=onway
+WorkingDirectory=/opt/onway
+ExecStart=/opt/onway/infra/scripts/demo-reset.sh
+TimeoutStartSec=20min

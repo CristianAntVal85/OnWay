@@ -2,6 +2,7 @@ import { mkdtempSync, writeFileSync } from 'node:fs';
 import { tmpdir } from 'node:os';
 import { join } from 'node:path';
 import { describe, expect, it } from 'vitest';
+import { DEFAULT_PUBLIC_LIMITS } from '../../src/common/public-rate-limiter.js';
 import { identityOptionsFromEnv } from '../../src/identity/config.js';
 
 function secretFile(content: string): string {
@@ -15,6 +16,14 @@ describe('identityOptionsFromEnv', () => {
     const options = identityOptionsFromEnv({ CSRF_SECRET_FILE: secretFile(`${'x'.repeat(40)}\n`) });
     expect(options.csrfSecret.toString()).toBe('x'.repeat(40));
     expect(options.sessionTtlMs).toBe(12 * 3_600_000);
+  });
+
+  it('LOGIN_MAX_ATTEMPTS changes the login limit per IP; without it the default stands, and nonsense stops the start', () => {
+    const file = secretFile('y'.repeat(40));
+    expect(identityOptionsFromEnv({ CSRF_SECRET_FILE: file }).publicLimits).toBeUndefined();
+    expect(DEFAULT_PUBLIC_LIMITS.login).toEqual({ max: 20, windowSeconds: 600 });
+    expect(identityOptionsFromEnv({ CSRF_SECRET_FILE: file, LOGIN_MAX_ATTEMPTS: '1000' }).publicLimits).toEqual({ login: { max: 1000, windowSeconds: 600 } });
+    for (const value of ['0', '-1', '2.5', 'many']) expect(() => identityOptionsFromEnv({ CSRF_SECRET_FILE: file, LOGIN_MAX_ATTEMPTS: value })).toThrow(/LOGIN_MAX_ATTEMPTS/);
   });
 
   it('refuses a secret given inline, a short secret and a nonsensical lifetime', () => {

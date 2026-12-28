@@ -3,19 +3,20 @@ import { Link } from 'react-router';
 import { useTranslation } from 'react-i18next';
 import { fieldErrorText } from '../access/field-error';
 import { emailProblem, serverProblems, type FieldProblem } from '../access/validation';
-import { AuthFrame } from '../components/auth-frame';
 import { TextField } from '../components/text-field';
 import { usePageTitle } from '../components/use-page-title';
+import { DemoGatedAuthPage } from '../demo/demo-restricted';
 import { errorMessage } from '../i18n/error-message';
 import { PATHS } from '../nav/navigation';
 import { useForgotPassword } from '../session/session';
 
 /** Recuperar contraseña (Q-33): pide el correo y responde siempre lo mismo, exista o no la cuenta. */
 export function ForgotPasswordPage() {
+  const { t } = useTranslation();
   return (
-    <AuthFrame>
+    <DemoGatedAuthPage title={t('recovery.forgotTitle')}>
       <ForgotPasswordForm />
-    </AuthFrame>
+    </DemoGatedAuthPage>
   );
 }
 

@@ -1,14 +1,22 @@
 import type { Messages } from './types.js';
 
 export const fr: Messages = {
-  app: { name: 'OnWay', tagline: 'Itinéraires pour les équipes de secours en montagne' },
+  app: {
+    name: 'OnWay',
+    tagline: 'Itinéraires pour les équipes de secours en montagne',
+    useNotice: 'Démonstration avec des données fictives : ne pas utiliser pour de vrais secours. Ne saisissez pas de données réelles.',
+  },
+  demo: {
+    enterTitle: 'Essayez la démonstration',
+    enterIntro: 'Comptes partagés, sans inscription. Les données sont réinitialisées chaque nuit.',
+    enterAs: { coordinator: 'Entrer comme coordinateur', rescuer: 'Entrer comme secouriste', admin: 'Entrer comme administrateur' },
+  },
   login: {
     title: 'Se connecter',
     email: 'Adresse e-mail',
     password: 'Mot de passe',
     submit: 'Entrer',
     submitting: 'Connexion…',
-    demoNotice: 'Environnement de démonstration : toutes les données sont fictives.',
     emailRequired: 'Saisissez votre adresse e-mail.',
     passwordRequired: 'Saisissez votre mot de passe.',
     forgotPassword: 'J’ai oublié mon mot de passe',
@@ -1717,6 +1725,7 @@ export const fr: Messages = {
     ACCOUNT_PENDING: 'Votre compte est en attente d’approbation.',
     ACCOUNT_REJECTED: 'Votre demande d’inscription a été refusée.',
     ACCOUNT_DISABLED: 'Votre compte est désactivé. Contactez un administrateur.',
+    DEMO_RESTRICTED: 'Ceci est désactivé dans la démonstration : les comptes sont partagés.',
     PROFILE_INCOMPLETE: 'Complétez votre profil pour continuer.',
     NOT_FOUND: 'Ce que vous cherchez est introuvable.',
     MISSION_CLOSED: 'La mission est clôturée et n’accepte plus de modifications.',

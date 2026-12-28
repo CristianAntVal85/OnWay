@@ -2,7 +2,7 @@ import type { Clock } from '../clock/clock.js';
 import { DomainError } from './domain-error.js';
 
 /** The operations that need no session and so cannot be limited per user: they are limited per client IP (H5-acceso P4). */
-export type PublicOperation = 'register' | 'forgotPassword' | 'resetPassword';
+export type PublicOperation = 'login' | 'register' | 'forgotPassword' | 'resetPassword';
 
 export interface WindowLimit {
   /** Requests allowed per client within the window. */
@@ -14,9 +14,11 @@ export type PublicLimits = Record<PublicOperation, WindowLimit>;
 
 /**
  * Defaults: a registration every minute on average is more than a team that signs up together needs; password recovery sends
- * an email, so it is tighter; resetting needs a valid token, so it only has to stop guessing.
+ * an email, so it is tighter; resetting needs a valid token, so it only has to stop guessing. `login` leaves room for a team behind one
+ * address and is the only brake on guessing in the demonstration, where accounts do not lock (D-36); `LOGIN_MAX_ATTEMPTS` changes it.
  */
 export const DEFAULT_PUBLIC_LIMITS: PublicLimits = {
+  login: { max: 20, windowSeconds: 10 * 60 },
   register: { max: 10, windowSeconds: 10 * 60 },
   forgotPassword: { max: 5, windowSeconds: 60 * 60 },
   resetPassword: { max: 10, windowSeconds: 60 * 60 },

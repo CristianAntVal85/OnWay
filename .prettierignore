@@ -10,6 +10,7 @@ specs
 db
 data
 .claude
+.atl
 test-results
 report
 .mcp.json

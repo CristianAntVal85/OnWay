@@ -1,8 +1,8 @@
 import { useEffect, useId, useRef } from 'react';
 import { useTranslation } from 'react-i18next';
-import { useSearchParams } from 'react-router';
 import { AuditAction } from '@onway/contracts';
 import { EmptyState, ErrorState, LoadingState } from '../components/states';
+import { useUrlParams, type UrlChanges } from '../hooks/use-url-params';
 import { formatDateTime } from '../missions/format';
 import { Pager } from '../profile/pager';
 import { useAuditLog, useUser, type AuditQuery } from './queries';
@@ -25,7 +25,7 @@ const dayEnd = (day: string) => (DAY.test(day) ? new Date(`${day}T23:59:59.999`)
 export function AuditLogSection() {
   const { t, i18n } = useTranslation();
   const locale = i18n.resolvedLanguage ?? 'es';
-  const [params, setParams] = useSearchParams();
+  const { params, update: updateUrl } = useUrlParams();
   const userId = UUID.test(params.get(KEYS.user) ?? '') ? params.get(KEYS.user)! : '';
   const action = ACTIONS.find((a) => a === params.get(KEYS.action)) ?? '';
   const from = DAY.test(params.get(KEYS.from) ?? '') ? params.get(KEYS.from)! : '';
@@ -51,20 +51,8 @@ export function AuditLogSection() {
     return () => clearTimeout(timer);
   }, [userId]);
 
-  const update = (changes: Record<string, string | null>) =>
-    setParams(
-      (previous) => {
-        const next = new URLSearchParams(previous);
-        for (const [key, value] of Object.entries(changes)) {
-          if (value === null || value === '') next.delete(key);
-          else next.set(key, value);
-        }
-        // Cualquier cambio de filtro vuelve a la primera página.
-        if (!(KEYS.page in changes)) next.delete(KEYS.page);
-        return next;
-      },
-      { replace: true },
-    );
+  // Cualquier cambio de filtro vuelve a la primera página.
+  const update = (changes: UrlChanges) => updateUrl({ [KEYS.page]: null, ...changes });
 
   const data = log.data;
   // «Solo accesos a datos personales» es la vista por defecto, no un filtro que quitar.

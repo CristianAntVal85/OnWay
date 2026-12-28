@@ -19,12 +19,20 @@ x-hardened: &hardened
     - no-new-privileges:true
   cap_drop:
     - ALL
+  # Los registros no pueden llenar el disco: como mucho 30 MB por servicio.
+  logging:
+    driver: json-file
+    options:
+      max-size: 10m
+      max-file: '3'
 
 # Correo (H5-acceso, D-A7): el adaptador de consola escribe en el registro de `api` el enlace de recuperación de contraseña (no sale ningún
 # correo). Lo usan `api` y `worker`, que arrancan `MailModule` y con `NODE_ENV=production` exigen las tres variables.
-#   MAILER_ALLOW_CONSOLE es el interruptor de ESTA pila (local, E2E y CI): el despliegue de H7 NO lo fija, usará Resend.
+#   MAILER_ALLOW_CONSOLE es el interruptor de ESTA pila (local, E2E y CI): la demo pública usa MAILER=disabled (infra/compose.prod.yml).
+#   DEMO_MODE=true (D-36) bloquea lo que estropearía las cuentas compartidas; apagado salvo que se pida.
 #   PUBLIC_BASE_URL sigue el puerto publicado (ONWAY_HTTP_PORT, 18080 en el E2E); ONWAY_PUBLIC_URL del .env lo sustituye.
 x-mail-env: &mail-env
+  DEMO_MODE: ${DEMO_MODE:-false}
   MAILER: console
   MAILER_ALLOW_CONSOLE: 'true'
   PUBLIC_BASE_URL: ${ONWAY_PUBLIC_URL:-http://localhost:${ONWAY_HTTP_PORT:-8080}}
@@ -232,6 +240,8 @@ services:
       NOMINATIM_CONTACT: ${NOMINATIM_CONTACT:-}
       # Motor de rutas (H3): si no está, las operaciones que lo usan responden ROUTING_UNAVAILABLE y el resto sigue.
       ROUTING_URL: http://routing:8989
+      # Inicios de sesión por IP cada 10 min (H7). Aquí todo llega desde el propio equipo (smoke, E2E): margen amplio. En producción, 20.
+      LOGIN_MAX_ATTEMPTS: ${LOGIN_MAX_ATTEMPTS:-1000}
     volumes:
       - { type: volume, source: secrets, target: /run/onway/app, read_only: true, volume: { subpath: app } }
       - { type: volume, source: secrets, target: /run/onway/csrf, read_only: true, volume: { subpath: csrf } }

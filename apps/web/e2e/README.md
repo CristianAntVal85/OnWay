@@ -51,3 +51,5 @@ La demostración de la issue #18 (`weather-simple-demo.spec.ts`): la tarjeta del
 **`providers-stub` genera las fechas del pronóstico desde hoy** (plantilla de Caddy en `openmeteo-forecast.json`, fuera de Prettier): el servidor descarta las horas ya pasadas, así que fechas fijas dejarían el tiempo por horas vacío.
 
 Se apunta a otra dirección con `E2E_BASE_URL`.
+
+La demostración de H7 (`h7-demo-mode.spec.ts`, proyecto `demo-mode`, la última en correr) recrea la `api` con `DEMO_MODE=true`, entra con los tres botones, comprueba el aviso de uso y que el servidor rechace lo que la web oculta, y al terminar recrea la `api` sin el modo. No crea datos. Si se interrumpe, `docker compose up -d api` sin la variable la deja como estaba.

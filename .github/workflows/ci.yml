@@ -10,11 +10,13 @@ permissions:
 
 concurrency:
   group: ci-${{ github.workflow }}-${{ github.ref }}
-  cancel-in-progress: true
+  # En `main` no se cancela lo que está en marcha, para no cortar una publicación. Si se acumulan fusiones, GitHub puede saltarse una intermedia.
+  cancel-in-progress: ${{ github.event_name == 'pull_request' }}
 
 # Actions oficiales fijadas por commit (el comentario indica la versión).
 # Sin secretos: ningún paso usa `secrets.*`; las contraseñas de las pruebas
-# las genera cada ejecución dentro del contenedor de Testcontainers.
+# las genera cada ejecución dentro del contenedor de Testcontainers. `publish` usa el
+# `github.token` de la propia ejecución, con permiso de escritura solo en ese trabajo.
 jobs:
   verify:
     name: format, types, tests, generators and schema tests
@@ -128,6 +130,36 @@ jobs:
           docker compose logs seed | grep -q "demo data already present: nothing changed"
           infra/scripts/smoke.sh
 
+      # H7: el reinicio de la demo borra datos, así que lo primero que se prueba es que se niegue en una pila normal. La primera guarda tiene
+      # que mirar lo que recibe la API: un bloque `x-…` del compose que diga DEMO_MODE=true (como en compose.prod.yml) no cuenta.
+      - name: Demo reset refuses a normal stack and resets a demo one
+        run: |
+          rows() { docker compose exec -T db psql -U postgres -d onway -Atc "SELECT count(*) FROM missions WHERE description = 'VISITOR EDIT'"; }
+          docker compose exec -T db psql -U postgres -d onway -c "UPDATE missions SET description = 'VISITOR EDIT' WHERE name LIKE '%Ordesa'"
+          printf 'x-demo-env:\n  DEMO_MODE: "true"\n' >"$RUNNER_TEMP/decoy.yml"
+          refusal="$(COMPOSE_FILE="$COMPOSE_FILE:$RUNNER_TEMP/decoy.yml" infra/scripts/demo-reset.sh 2>&1 || true)"
+          echo "$refusal"
+          echo "$refusal" | grep -q "DEMO_MODE is not true in this stack"
+          if DEMO_MODE=true infra/scripts/demo-reset.sh; then echo "it must refuse while the running API is normal"; exit 1; fi
+          [ "$(rows)" = 1 ]
+          export DEMO_MODE=true
+          docker compose up --wait --no-build
+          infra/scripts/demo-reset.sh
+          [ "$(rows)" = 0 ]
+          infra/scripts/smoke.sh
+
+      - name: Encrypted backup, restored into an empty stack
+        run: |
+          (umask 077; head -c 32 /dev/urandom | base64 >"$RUNNER_TEMP/passphrase")
+          export ONWAY_BACKUP_PASSPHRASE_FILE="$RUNNER_TEMP/passphrase"
+          if COMPOSE_PROJECT_NAME=empty infra/scripts/backup.sh --secrets "$RUNNER_TEMP/empty.gpg"; then echo "it must refuse a stack without keys"; exit 1; fi
+          infra/scripts/backup.sh "$RUNNER_TEMP/backups"
+          infra/scripts/backup.sh --secrets "$RUNNER_TEMP/secrets.gpg"
+          if infra/scripts/restore.sh "$RUNNER_TEMP"/backups/onway-*; then echo "it must refuse a stack with data"; exit 1; fi
+          docker compose down -v
+          infra/scripts/restore.sh "$RUNNER_TEMP"/backups/onway-* "$RUNNER_TEMP/secrets.gpg"
+          infra/scripts/smoke.sh
+
       - name: Service logs (on failure)
         if: failure()
         run: |
@@ -228,3 +260,36 @@ jobs:
       - name: Clean up
         if: always()
         run: docker compose down -v
+
+  # Imágenes de la demo pública (H7, S5): solo desde `main` y con todo en verde. La etiqueta es el commit completo, que es lo que
+  # recibe `infra/scripts/deploy.sh`; no hay `latest`, para que cada despliegue diga qué versión es.
+  publish:
+    name: publish the images to GHCR
+    if: github.event_name == 'push' && github.ref == 'refs/heads/main'
+    needs: [verify, api, audit, stack, routing, e2e]
+    runs-on: ubuntu-latest
+    timeout-minutes: 25
+    permissions:
+      contents: read
+      packages: write
+    env:
+      OWNER: ${{ github.repository_owner }}
+      VERSION: ${{ github.sha }}
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+
+      - name: Build the images
+        run: docker compose build
+
+      - name: Log in to GHCR
+        env:
+          TOKEN: ${{ github.token }}
+        run: echo "$TOKEN" | docker login ghcr.io --username "$OWNER" --password-stdin
+
+      - name: Tag and push
+        run: |
+          registry="ghcr.io/${OWNER,,}"
+          for image in api web geodata routing-data routing; do
+            docker tag "onway/$image:local" "$registry/onway-$image:$VERSION"
+            docker push --quiet "$registry/onway-$image:$VERSION"
+          done

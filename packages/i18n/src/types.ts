@@ -5,14 +5,14 @@ type HistoryActionName = (typeof MissionHistoryAction)['options'][number];
 
 /** Forma común de es y fr: si falta una clave en cualquiera de las dos, no compila. */
 export interface Messages {
-  app: { name: string; tagline: string };
+  app: { name: string; tagline: string; useNotice: string };
+  demo: { enterTitle: string; enterIntro: string; enterAs: { coordinator: string; rescuer: string; admin: string } };
   login: {
     title: string;
     email: string;
     password: string;
     submit: string;
     submitting: string;
-    demoNotice: string;
     emailRequired: string;
     passwordRequired: string;
     forgotPassword: string;

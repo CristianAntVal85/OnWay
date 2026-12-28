@@ -1,6 +1,6 @@
 # OnWay — Documento 04: Arquitectura y stack
 
-Versión: 1.7 (borrador) · Fecha: 2026-11-22 · Depende de: documentos 01 (v1.6), 02 (v1.4) y 03 (v0.9)
+Versión: 1.9 (borrador) · Fecha: 2026-12-27 · Depende de: documentos 01 (v1.6), 02 (v1.4) y 03 (v0.9)
 
 Este documento decide **con qué y cómo** se construye OnWay: lenguaje, frameworks, base de datos, despliegue, proveedores externos, seguridad y estrategia para la futura app móvil. Parte de las restricciones de un proyecto didáctico (documento 03, sección 14).
 
@@ -123,8 +123,9 @@ onway/
 │  ├─ geo/            Funciones puras de geometría (distancias, perfiles, GPX)
 │  └─ i18n/           Textos es / fr
 ├─ infra/
-│  ├─ compose.yml     Todos los servicios
-│  ├─ Caddyfile
+│  ├─ compose.yml     Todos los servicios (superposiciones: compose.e2e.yml, compose.prod.yml)
+│  ├─ Caddyfile       Local; Caddyfile.prod, HTTPS; site.caddy, cabeceras y rutas de los dos
+│  ├─ scripts/        smoke, deploy, demo-reset, backup, restore
 │  └─ routing/        Configuración del motor de rutas y script de preparación de datos
 ├─ db/
 │  ├─ migrations/     Migraciones SQL a mano (documento 05)
@@ -173,7 +174,7 @@ Principio 7 del documento 03: lo externo se puede cambiar sin tocar el dominio. 
 | `GeocodingProvider` | **Nominatim público (H1)**: `User-Agent` con contacto, 1 petición/s en toda la API, caché de 24 h | CartoCiudad (España), Base Adresse Nationale (Francia) |
 | `FileStorage` | **Disco del servidor (H2)**: volumen `files` montado en `/files` del `api` (que es de solo lectura salvo ahí y `/tmp`), clave aleatoria `<aa>/<uuid>`, escritura atómica y permisos 0600; en pruebas, en memoria | Almacenamiento compatible con S3 |
 | `Clock` | Reloj del sistema | Reloj fijo en pruebas |
-| `Mailer` | **Resend** (recuperar contraseña; con el despliegue, H7). En desarrollo y pruebas, **registro en consola** (`ConsoleMailer`, `H5-acceso`); Mailpit descartado por ahora | SMTP propio, Brevo |
+| `Mailer` | **Desactivado en la demo pública** (D-36; H7). Resend queda como opción si algún día hay usuarios reales. En desarrollo y pruebas, **registro en consola** (`ConsoleMailer`, `H5-acceso`); Mailpit descartado por ahora | SMTP propio, Brevo |
 
 **Cómo se implementó en `H5-acceso`** *(issue #9; 2026-11-05).* *Mailer.* `apps/api/src/mail/`: el puerto `Mailer` (`send({ to, kind, locale, link })`, con `kind = 'password-reset'` y `locale` es o fr) y un único adaptador, `ConsoleMailer`, que escribe en la salida del `api` **una línea JSON de formato fijo** con exactamente cinco campos y en este orden (`event: "mail"`, `kind`, `to`, `locale`, `link`); el apoyo del E2E la lee de `docker compose logs api` (`apps/web/e2e/support/mail-log.ts`). `links.ts` construye el enlace `PUBLIC_BASE_URL/reset-password#token=…`. El doble de las pruebas es `RecordingMailer` (`apps/api/test/support`). *Configuración.* Se lee al arrancar y falla con un mensaje claro en vez de degradarse en silencio: `MAILER` solo admite `console` (Resend llega con el despliegue, H7, Q-28); `PUBLIC_BASE_URL` es un origen `http(s)://host[:puerto]` sin ruta, consulta ni fragmento; `MAILER_ALLOW_CONSOLE` es `true` o `false`, y `console` con `NODE_ENV=production` solo arranca con `true` (D-A7: las imágenes de la pila local, de la superposición E2E y del CI corren con `NODE_ENV=production`, y un enlace de recuperación no debe llegar por descuido a un registro de producción; el despliegue de H7 no lo fijará). **Con `NODE_ENV=production` las tres variables son obligatorias** y el error nombra todas las que faltan: un despliegue no hereda valores de desarrollo; fuera de producción valen `console`, `true` y `http://localhost:8080`. `infra/compose.yml` las fija para `api` y `worker` (ancla `x-mail-env`; `PUBLIC_BASE_URL` sigue el puerto publicado y `ONWAY_PUBLIC_URL` la sustituye), y la superposición E2E y el CI las heredan. Mailpit queda descartado: exigiría `nodemailer` y un servicio nuevo para un puerto que se reemplaza. *Registro.* `register` guarda la contraseña con Argon2id y solo crea una cuenta *pendiente*, sin sesión ni rol (RN-25, `auth_register`); código inválido, de otra organización y correo ya registrado dan el mismo `REGISTRATION_FAILED`, con el mismo cuerpo y estado. El idioma de la cuenta es el de la pantalla desde la que se registró. *Recuperar contraseña.* El token son 32 bytes aleatorios; a la base solo va su hash SHA-256 (`auth_request_password_reset`), caduca a 1 h (lo fija el `now()` de la base) y se consume una vez (`auth_consume_password_reset`, que también cierra todas las sesiones y quita el bloqueo). El token va en el **fragmento** del enlace, que el navegador no envía: no queda en el registro de Caddy ni en `Referer`. `forgotPassword` responde 202 con el mismo cuerpo exista o no el correo y hace siempre el mismo trabajo (token, hash y llamada a la función); **no espera al `Mailer`**, de modo que ni la latencia ni un fallo del envío distinguen los casos (si falla se registra sin el token, el enlace ni la dirección; la fila queda, cuenta para el tope de 3 por hora y cuenta, y caduca). Reciben enlace las cuentas activas y las pendientes; las rechazadas, desactivadas y anonimizadas, no (misma respuesta). El correo sale en el **idioma de la cuenta**, no en el de la pantalla desde la que se pide, porque `ForgotPasswordRequest` no lleva idioma. `resetPassword` espera al hash de la contraseña nueva, que cumple el mismo esquema que la del registro (`VALIDATION_FAILED` sin consumir el token); el token no tiene límite de longitud en el esquema, y uno inexistente, usado, caducado, demasiado corto o largo da el mismo `INVALID_RESET_TOKEN`. *Límite de los tres endpoints públicos.* `common/public-rate-limiter.ts`: ventana deslizante **en memoria**, por IP y operación (`register` 10 por 10 min, `forgotPassword` 5 por hora, `resetPassword` 10 por hora), con `RATE_LIMITED` y `retryAfterSeconds`; cuenta toda petición que llega, sea cual sea su resultado (contar solo los fallos permitiría sondear códigos), las rechazadas no alargan la ventana, el tiempo sale del `Clock` y guarda como mucho 10 000 claves. Es por proceso y se vacía al reiniciar el `api` (basta para un solo nodo; por eso la demostración E2E reinicia el `api` antes de empezar). La IP la fija `trust proxy` de Express (`common/client-ip.ts`), no la aplicación: `TRUSTED_PROXIES` (por defecto `loopback, linklocal, uniquelocal`, porque a la API solo llega Caddy por la red privada de Docker; `false` para ninguno) decide de quién se cree `X-Forwarded-For`, y sin proxy de confianza la cabecera se ignora; una IPv6 cuenta por su /64. *Administración.* `apps/api/src/admin/`: la bandeja (solo correo y nombre, Q-34), `decideSignupRequests` y el código de invitación. La decisión es **atómica** (D-A4): toda la selección en la transacción de la petición, `admin_decide_signup` por persona y cualquier fallo deshace el lote; un **cerrojo consultivo por organización** serializa dos decisiones simultáneas, porque la función SQL no comprueba el estado en sus `UPDATE`. El código de invitación son 16 caracteres de un alfabeto de 32 sin `I`, `O`, `0` ni `1`, en grupos de 4 (`randomInt`, 80 bits); rotarlo invalida el anterior en el acto y deja la fila de auditoría `invite_code_rotated` sin el código. Sin migración SQL: todo salvo la configuración descansa en las funciones de 0008 y 0009.
 
@@ -217,7 +218,7 @@ Principio 7 del documento 03: lo externo se puede cambiar sin tocar el dominio. 
 
 ### 6.4 Copias de seguridad
 
-Volcado diario de la base de datos, cifrado, enviado a un almacenamiento externo al servidor. Se prueba la restauración al menos una vez. Es parte de la fiabilidad que pide el documento 01.
+Volcado cifrado de la base de datos y los archivos, con una restauración ensayada y documentada (H7). La demo pública se reinicia cada noche (D-36), así que no lleva copia externa diaria; con usuarios reales sería obligatoria. Es parte de la fiabilidad que pide el documento 01.
 
 ---
 
@@ -415,7 +416,7 @@ La suma se acerca a los 4 GB de RAM, sin margen para el sistema, la caché de di
 - **Descartados:** los planes con CPU dedicada, que cuestan varias veces más y no hacen falta, y el plan de 4 GB, que dejaría el motor de rutas al límite.
 - **Precio exacto:** los precios de Hetzner cambiaron en 2026 y las fuentes que consulté no coinciden entre sí. No fijo una cifra: se confirma en su web al contratar. Si el plan de 8 GB supera los 20 €, se recortan alternativas (por ejemplo, un extracto de mapa más pequeño) antes que subir el presupuesto.
 - **Cuándo contratar:** no antes de la primera entrega. El desarrollo y la prueba técnica van en local con Docker Compose, así que no pagas servidor durante los meses de construcción. Se podría alquilar uno por horas para medir la memoria real del motor de rutas.
-- **Copias de seguridad:** almacenamiento externo barato, separado del servidor (un buzón de almacenamiento del mismo proveedor o un bucket compatible con S3).
+- **Copias de seguridad:** ninguna externa en la demo (D-36). Con usuarios reales: almacenamiento externo barato, separado del servidor (un buzón de almacenamiento del mismo proveedor o un bucket compatible con S3).
 
 ### 11.2 Entorno de desarrollo
 
@@ -424,8 +425,8 @@ La suma se acerca a los 4 GB de RAM, sin margen para el sistema, la caché de di
 ### 11.3 Integración y entrega continuas
 
 - En cada cambio: formato, tipos, pruebas unitarias, pruebas de integración con PostGIS real y pruebas de extremo a extremo.
-- Al fusionar en la rama principal: se construyen las imágenes y se publican en el registro de GitHub.
-- Despliegue: el servidor descarga las imágenes nuevas y reinicia los servicios, sin tiempo de espera largo.
+- Al fusionar en la rama principal, con todos los trabajos en verde: se construyen las imágenes y se publican en el registro de GitHub (GHCR), etiquetadas con el commit.
+- Despliegue (H7): `infra/scripts/deploy.sh <commit>` en el servidor descarga esas imágenes, reinicia los servicios y pasa el humo; el mismo comando con el commit anterior vuelve atrás. Operación completa y ensayo: `infra/DESPLIEGUE.md`.
 
 ### 11.4 Observabilidad mínima
 
@@ -496,6 +497,8 @@ La elección entre envolver la web (Capacitor, rápido) o hacer una app nativa e
 
 | Versión | Fecha | Cambios |
 |---|---|---|
+| 1.9 | 2026-12-27 | H7, T5 a T8 tal como se construyeron: §4 con `site.caddy`, `compose.prod.yml` y los scripts; §11.3 con la publicación por commit y `deploy.sh` |
+| 1.8 | 2026-12-27 | Alcance de H7 (D-36). §5.2 fila `Mailer`: sin correo en la demo pública. §6.4 y §11.1: sin copia externa diaria, con restauración ensayada |
 | 1.7 | 2026-11-22 | Cierre de `H5-habilidades`. §5.1 fila `files`: certificados y enlace firmado. §10 fila «Archivos subidos»: enlace de 5 minutos y la CSP propia de la ruta del certificado. Sin cambios de decisión de arquitectura |
 | 1.6 | 2026-11-15 | Cambio de alcance `UI-simplificacion`. §3 fila «Interfaz»: controles de **40 px con puntero fino y 48 px con puntero táctil** (`--control-h`, `@media (pointer: coarse)`), escalas de espaciado, radios y tipografía en `tokens.css`, una sola familia tipográfica del sistema, iconos SVG propios en línea (`src/components/icon.tsx`) y menú desplegable propio (`Menu`, patrón de menú de WAI-ARIA), sin dependencias nuevas. Paleta del boceto (azul pizarra y naranja de acción) en lugar del rojo de rescate de `UI-rediseno` |
 | 1.5 | 2026-11-13 | Cambio de alcance `issue-18-tiempo-simple` (issue #18). §3 fila «Interfaz»: iconos del tiempo como SVG propios en línea (sin librería ni emojis) con tokens de color `--wx-*` para los dos temas. La derivación del símbolo y de los tramos del día (`weatherSymbol`, `dayPartSymbols`) vive en `packages/geo`, no en componentes (regla 9). Sin cambios en el contrato, el proveedor, la caché ni la base de datos |

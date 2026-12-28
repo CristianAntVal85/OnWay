@@ -146,6 +146,14 @@ describe('GraphHopperRouting', () => {
     expect(await provider(same.fetchFn).alternatives(request)).toHaveLength(1);
   });
 
+  it('an engine that accepts the question and never answers is unavailable in under 2 s (B-05)', async () => {
+    const silent = ((_url: string, init?: RequestInit) =>
+      new Promise((_resolve, reject) => init!.signal!.addEventListener('abort', () => reject(init!.signal!.reason as Error)))) as unknown as typeof fetch;
+    const start = performance.now();
+    expect(await provider(silent).isAvailable()).toBe(false);
+    expect(performance.now() - start).toBeLessThan(2000);
+  });
+
   it('fails when the very first route cannot be found, and when the engine does not answer', async () => {
     const none = engine(() => ({ status: 400, message: 'Connection between locations not found' }));
     await expect(provider(none.fetchFn).alternatives(request)).rejects.toMatchObject({ code: 'NO_ROUTE_POSSIBLE' });

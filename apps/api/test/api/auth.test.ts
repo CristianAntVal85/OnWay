@@ -145,6 +145,32 @@ describe('RF-101: login', () => {
   });
 });
 
+describe('S3 (H7): login is limited per IP before the password is checked', () => {
+  it('the request over the limit answers 429 RATE_LIMITED, right password or not, without counting a failure; another client goes on', async () => {
+    const { app: database } = inject('database');
+    const at = new FixedClock(new Date());
+    const limited = await startApp({ database, clock: at, trustProxy: 'loopback', identity: { publicLimits: { login: { max: 20, windowSeconds: 600 } } } });
+    try {
+      const member = await active('rescuer');
+      const victim = await active('rescuer');
+      const attempt = (email: string, password: string, ip: string) =>
+        fetch(`${limited.baseUrl}/auth/login`, { method: 'POST', headers: { 'content-type': 'application/json', 'x-forwarded-for': ip }, body: JSON.stringify({ email, password }) });
+      for (let i = 0; i < 20; i++) expect((await attempt(`nobody-${i}@example.org`, 'a-wrong-password-1', '198.51.100.7')).status).toBe(401);
+
+      const refused = await expectError(await attempt(member.email, TEST_PASSWORD, '198.51.100.7'), 'RATE_LIMITED');
+      expect(ErrorDetails.RATE_LIMITED.parse(refused.error.details).retryAfterSeconds).toBe(600);
+      await expectError(await attempt(victim.email, 'a-wrong-password-1', '198.51.100.7'), 'RATE_LIMITED');
+      expect(await fixtures.query(`SELECT failed_logins FROM users WHERE id = $1`, [victim.userId])).toEqual([{ failed_logins: 0 }]);
+
+      expect((await attempt(member.email, TEST_PASSWORD, '198.51.100.8')).status).toBe(200);
+      at.advance(600_000);
+      expect((await attempt(member.email, TEST_PASSWORD, '198.51.100.7')).status).toBe(200);
+    } finally {
+      await limited.close();
+    }
+  });
+});
+
 describe('getMe and the life of a session (D-H0-07)', () => {
   it('no cookie → 401 UNAUTHENTICATED; a malformed or unknown token too', async () => {
     await expectError(await fetch(`${app.baseUrl}/auth/me`), 'UNAUTHENTICATED');

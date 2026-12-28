@@ -1,9 +1,10 @@
 import { Inject, Injectable, Logger, type CallHandler, type ExecutionContext, type NestInterceptor } from '@nestjs/common';
 import { FileInterceptor } from '@nestjs/platform-express';
-import { MAX_FILE_BYTES, type Endpoint, type ErrorCode } from '@onway/contracts';
+import { isDemoRestricted, MAX_FILE_BYTES, type Endpoint, type ErrorCode } from '@onway/contracts';
 import { from, lastValueFrom, of, type Observable } from 'rxjs';
 import type { ZodError } from 'zod';
 import { DatabaseService } from '../db/database.service.js';
+import { DEMO_MODE } from '../demo/config.js';
 import { DomainError } from './domain-error.js';
 import { operationOf, type OnwayRequest, type OperationInput } from './operation.js';
 
@@ -34,7 +35,7 @@ export function validationFailed(error: ZodError): DomainError {
 const multipartReader = new (FileInterceptor('file', { limits: { fileSize: MAX_FILE_BYTES, files: 1, fields: 4, parts: 6 } }))();
 
 /**
- * Per operation: validates params, query and body with the registry schemas (400 `VALIDATION_FAILED` with
+ * Per operation: refuses what the demonstration restricts (D-36, 403 `DEMO_RESTRICTED`), validates params, query and body with the registry schemas (400 `VALIDATION_FAILED` with
  * `issues`), runs the handler inside the request's transaction when there is a principal, and checks the
  * response against its schema (AC-16: a field the contract does not declare never leaves the server).
  */
@@ -42,7 +43,10 @@ const multipartReader = new (FileInterceptor('file', { limits: { fileSize: MAX_F
 export class OperationInterceptor implements NestInterceptor {
   private readonly logger = new Logger(OperationInterceptor.name);
 
-  constructor(@Inject(DatabaseService) private readonly database: DatabaseService) {}
+  constructor(
+    @Inject(DatabaseService) private readonly database: DatabaseService,
+    @Inject(DEMO_MODE) private readonly demoMode: boolean,
+  ) {}
 
   intercept(context: ExecutionContext, next: CallHandler): Observable<unknown> {
     return from(this.handle(context, next));
@@ -52,13 +56,20 @@ export class OperationInterceptor implements NestInterceptor {
     const endpoint = operationOf(context.getHandler());
     if (!endpoint) throw new DomainError('INTERNAL', 'handler is not mounted through @Operation');
     const request = context.switchToHttp().getRequest<OnwayRequest>();
-    // Before the transaction opens: a slow upload must not hold a database connection. The guard has already checked session, CSRF and role.
+    // The guard has already checked session, CSRF and role. Before reading the body: what the demonstration refuses is not even parsed.
+    this.assertAllowedInDemo(endpoint);
+    // Before the transaction opens: a slow upload must not hold a database connection.
     if (endpoint.multipart) await lastValueFrom(await multipartReader.intercept(context, { handle: () => of(undefined) }), { defaultValue: undefined });
     request.input = this.parse(endpoint, request);
+    this.assertAllowedInDemo(endpoint, request.input.body); // `uploadFile` depends on its `purpose`
 
     const run = () => lastValueFrom(next.handle(), { defaultValue: undefined });
     const value = request.principal ? await this.database.withPrincipal(request.principal, run) : await run();
     return this.check(endpoint, value, request);
+  }
+
+  private assertAllowedInDemo(endpoint: Endpoint, body?: unknown): void {
+    if (this.demoMode && isDemoRestricted(endpoint.id, body)) throw new DomainError('DEMO_RESTRICTED', 'Not available in the demonstration');
   }
 
   private parse(endpoint: Endpoint, request: OnwayRequest): OperationInput {

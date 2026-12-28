@@ -4,6 +4,8 @@ import { ApiError, type OperationOutput } from '@onway/contracts/client';
 import { SkillInput } from '@onway/contracts';
 import { Dialog } from '../components/dialog';
 import { TextField } from '../components/text-field';
+import { useDemoMode } from '../demo/demo-mode';
+import { DemoRestrictedNote } from '../demo/demo-restricted';
 import { errorMessage } from '../i18n/error-message';
 import { fileFailureMessage, MAX_UPLOAD_BYTES } from '../library/upload';
 import { uploadCertificate, useCreateSkill, useUpdateSkill, type SkillChanges, type SkillCreate } from './skills';
@@ -35,6 +37,7 @@ export function SkillDialog({ skill, focusFile = false, onClose, onSaved }: Prop
   const api = useApi();
   const create = useCreateSkill();
   const update = useUpdateSkill();
+  const demo = useDemoMode();
   const [values, setValues] = useState({
     name: skill?.name ?? '',
     kind: skill?.kind ?? 'course',
@@ -223,7 +226,8 @@ export function SkillDialog({ skill, focusFile = false, onClose, onSaved }: Prop
             error={problems.expiresOn}
           />
         </div>
-        {isCourse && (
+        {isCourse && demo && <DemoRestrictedNote />}
+        {isCourse && !demo && (
           <div className="field">
             <div className="field-label">
               <label htmlFor="skill-certificate">{t(hadCertificate ? 'profile.skills.fields.certificateReplace' : 'profile.skills.fields.certificate')}</label>

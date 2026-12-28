@@ -2,6 +2,7 @@
 .git
 .github
 .claude
+.atl
 .env
 .env.*
 !.env.example
@@ -12,6 +13,7 @@
 **/openapi.json
 docs
 specs
+odd
 db/tests
 AGENTS.md
 CLAUDE.md

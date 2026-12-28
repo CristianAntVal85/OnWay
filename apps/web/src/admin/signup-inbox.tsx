@@ -2,6 +2,8 @@ import { useEffect, useId, useRef, useState } from 'react';
 import { useTranslation } from 'react-i18next';
 import type { OperationOutput } from '@onway/contracts/client';
 import { EmptyState, ErrorState, LoadingState } from '../components/states';
+import { useDemoMode } from '../demo/demo-mode';
+import { DemoRestrictedNote } from '../demo/demo-restricted';
 import { formatDateTime } from '../missions/format';
 import { MissionTabs, Pager, useListState } from '../missions/list-controls';
 import { DecideDialog, type Decision } from './decide-dialog';
@@ -29,10 +31,11 @@ export function SignupInbox() {
   const selectAll = useRef<HTMLInputElement>(null);
   const searchId = useId();
 
+  const demo = useDemoMode();
   const data = signups.data;
   const items = data?.items ?? [];
   const pages = data ? Math.max(1, Math.ceil(data.total / data.pageSize)) : 1;
-  const selectable = items.filter((item) => item.status === 'pending');
+  const selectable = demo ? [] : items.filter((item) => item.status === 'pending');
   // Solo cuenta lo que sigue a la vista y pendiente: si otra persona decide una fila mientras tanto, deja de estar seleccionada.
   const chosen = selectable.filter((item) => selected.has(item.userId));
   const allChosen = selectable.length > 0 && chosen.length === selectable.length;
@@ -169,13 +172,15 @@ export function SignupInbox() {
                   </div>
                 )}
               </>
+            ) : demo ? (
+              <DemoRestrictedNote />
             ) : (
               <p className="selection-hint">{t('admin.signups.decidedNote')}</p>
             )}
 
             <ul className="signup-list" aria-busy={signups.isFetching}>
               {items.map((item) => (
-                <SignupRow key={item.userId} item={item} locale={locale} checked={selected.has(item.userId)} onToggle={() => toggle(item.userId)} />
+                <SignupRow key={item.userId} item={item} locale={locale} decidable={!demo} checked={selected.has(item.userId)} onToggle={() => toggle(item.userId)} />
               ))}
             </ul>
             <Pager page={page} pages={pages} onPage={(next) => update({ page: String(next) })} />
@@ -188,7 +193,7 @@ export function SignupInbox() {
   );
 }
 
-function SignupRow({ item, locale, checked, onToggle }: { item: Item; locale: string; checked: boolean; onToggle: () => void }) {
+function SignupRow({ item, locale, decidable, checked, onToggle }: { item: Item; locale: string; decidable: boolean; checked: boolean; onToggle: () => void }) {
   const { t } = useTranslation();
   const id = useId();
   const date = t('admin.signups.requestedOn', { date: formatDateTime(item.requestedAt, locale) });
@@ -205,7 +210,7 @@ function SignupRow({ item, locale, checked, onToggle }: { item: Item; locale: st
       </span>
     </>
   );
-  if (item.status !== 'pending')
+  if (item.status !== 'pending' || !decidable)
     return (
       <li className="signup-row">
         <div className="signup-info">{info}</div>

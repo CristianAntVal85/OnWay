@@ -76,9 +76,9 @@ test('the administrator searches and filters the users, opens a profile and its 
 
   await users.getByRole('searchbox', { name: U.searchLabel }).fill('rescatista1');
   await users.getByRole('button', { name: U.searchSubmit }).click();
+  await expect(page).toHaveURL(/users\.q=rescatista1/); // la búsqueda ya aplicada: los filtros parten de esa dirección
   await users.getByLabel(U.roleFilter, { exact: true }).selectOption('rescuer');
   await users.getByLabel(U.statusFilter, { exact: true }).selectOption('active');
-  await expect(page).toHaveURL(/users\.q=rescatista1/);
   await expect(page).toHaveURL(/users\.role=rescuer/);
   await expect(page).toHaveURL(/users\.status=active/);
   const found = users.getByRole('link', { name: 'Aitor Lasierra Gil', exact: true });

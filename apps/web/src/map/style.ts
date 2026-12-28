@@ -7,7 +7,7 @@ import { SATELLITE_TILES, TOPOGRAPHIC_TILES } from './ign-mix.js';
 import type { ThemeName } from '../theme/theme.js';
 import type { MapLayerId } from './types.js';
 
-/** Dónde sirve Caddy el extracto PMTiles, las fuentes y los sprites (`infra/Caddyfile`, ruta `/tiles/`). */
+/** Dónde sirve Caddy el extracto PMTiles, las fuentes y los sprites (`infra/site.caddy`, ruta `/tiles/`). */
 export const TILES_PATH = '/tiles';
 export const PMTILES_FILE = 'pyrenees.pmtiles';
 export const ROADS_SOURCE = 'protomaps';

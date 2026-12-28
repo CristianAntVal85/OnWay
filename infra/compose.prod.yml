@@ -1,0 +1,64 @@
+# Superposición de producción (H7, S5): la demo pública. La usan los scripts de `infra/scripts` (deploy, demo-reset, backup, restore) a través de
+# `prod-env.sh`; a mano: `. infra/scripts/prod-env.sh` y después `docker compose ps`, `logs`…
+#
+# - Imágenes ya construidas por el CI (GHCR), etiquetadas con el commit: en el servidor no se construye nada.
+# - Solo `web` (Caddy) publica puertos: 80 y 443. El 8080 de la pila local no se publica.
+# - Modo demostración (D-36) siempre encendido y sin correo. Para otra clase de instalación hay que cambiar este archivo a propósito.
+x-demo-env: &demo-env
+  DEMO_MODE: 'true'
+  MAILER: disabled
+  MAILER_ALLOW_CONSOLE: 'false'
+  PUBLIC_BASE_URL: https://${SITE_ADDRESS:?SITE_ADDRESS is the public domain}
+
+x-api-image: &api-image
+  image: ${ONWAY_REGISTRY:-ghcr.io/cristianantval85}/onway-api:${ONWAY_VERSION:?ONWAY_VERSION is the commit to run}
+  build: !reset null
+
+services:
+  migrate:
+    <<: *api-image
+
+  seed:
+    <<: *api-image
+
+  api:
+    <<: *api-image
+    environment:
+      <<: *demo-env
+      LOGIN_MAX_ATTEMPTS: '20'
+
+  worker:
+    <<: *api-image
+    environment:
+      <<: *demo-env
+
+  geodata:
+    image: ${ONWAY_REGISTRY:-ghcr.io/cristianantval85}/onway-geodata:${ONWAY_VERSION}
+    build: !reset null
+
+  routing-data:
+    image: ${ONWAY_REGISTRY:-ghcr.io/cristianantval85}/onway-routing-data:${ONWAY_VERSION}
+    build: !reset null
+
+  routing:
+    image: ${ONWAY_REGISTRY:-ghcr.io/cristianantval85}/onway-routing:${ONWAY_VERSION}
+    build: !reset null
+
+  web:
+    image: ${ONWAY_REGISTRY:-ghcr.io/cristianantval85}/onway-web:${ONWAY_VERSION}
+    build: !reset null
+    command: ['caddy', 'run', '--config', '/etc/caddy/Caddyfile.prod', '--adapter', 'caddyfile']
+    environment:
+      SITE_ADDRESS: ${SITE_ADDRESS}
+      # Certificado y cuenta ACME: tienen que sobrevivir a cada despliegue.
+      XDG_DATA_HOME: /certificates
+    volumes:
+      - caddy-data:/certificates
+    # Los puertos solo se cambian para ensayar en local (docs: infra/README.md).
+    ports: !override
+      - '${ONWAY_PUBLIC_HTTP_PORT:-80}:80'
+      - '${ONWAY_PUBLIC_HTTPS_PORT:-443}:443'
+      - '${ONWAY_PUBLIC_HTTPS_PORT:-443}:443/udp'
+
+volumes:
+  caddy-data: {}

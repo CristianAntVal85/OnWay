@@ -1,8 +1,9 @@
 import { useEffect, useId, useState, type FormEvent } from 'react';
 import { useTranslation } from 'react-i18next';
-import { Link, useLocation, useSearchParams } from 'react-router';
+import { Link, useLocation } from 'react-router';
 import type { OperationOutput } from '@onway/contracts/client';
 import { EmptyState, ErrorState, LoadingState } from '../components/states';
+import { useUrlParams } from '../hooks/use-url-params';
 import { formatDateTime } from '../missions/format';
 import { Pager } from '../missions/list-controls';
 import { userPath } from '../nav/navigation';
@@ -26,7 +27,7 @@ const pick = <T extends string>(options: readonly T[], raw: string | null): T | 
 export function UsersSection() {
   const { t, i18n } = useTranslation();
   const locale = i18n.resolvedLanguage ?? 'es';
-  const [params, setParams] = useSearchParams();
+  const { params, update } = useUrlParams();
   const location = useLocation();
   const q = params.get(KEYS.q) ?? '';
   const role = pick(ROLES, params.get(KEYS.role));
@@ -38,19 +39,6 @@ export function UsersSection() {
   const searchId = useId();
   const roleId = useId();
   const statusId = useId();
-
-  const update = (changes: Record<string, string | null>) =>
-    setParams(
-      (previous) => {
-        const next = new URLSearchParams(previous);
-        for (const [key, value] of Object.entries(changes)) {
-          if (value === null || value === '') next.delete(key);
-          else next.set(key, value);
-        }
-        return next;
-      },
-      { replace: true },
-    );
 
   // La búsqueda se aplica al dejar de teclear (o al pulsar Buscar); cambiarla vuelve a la página 1.
   const [draft, setDraft] = useState(q);

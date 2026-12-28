@@ -1,7 +1,7 @@
 // El estado de la biblioteca vive en la dirección (filtros, orden, página, vista): «atrás» y los enlaces funcionan.
 // La zona del mapa y la selección viven en la página: dependen de lo que se ve, no de un enlace.
 import { useEffect, useRef, useState } from 'react';
-import { useSearchParams } from 'react-router';
+import { useUrlParams } from '../hooks/use-url-params';
 
 export const SORTS = ['updated_desc', 'name_asc', 'distance_asc', 'distance_desc', 'ascent_desc'] as const;
 export type Sort = (typeof SORTS)[number];
@@ -72,7 +72,7 @@ export function listQuery(f: LibraryFilters, bbox: string | null) {
 }
 
 export function useLibraryState() {
-  const [params, setParams] = useSearchParams();
+  const { params, update, replace } = useUrlParams();
   const filters = parseFilters(params);
   // La vista (Lista o Mapa) es un estado propio y se refleja en la dirección: el cambio de pestaña no espera a que el enrutador
   // termine de navegar (en un equipo lento podía tardar y la pestaña parecía no responder).
@@ -85,20 +85,6 @@ export function useLibraryState() {
     setChosen(fromUrl);
   }
   const view = chosen;
-
-  // Cada cambio parte de lo último que se pidió, no de lo que se pintó: dos cambios seguidos (escribir y, enseguida, elegir un filtro)
-  // no se pisan aunque React Router aún no haya vuelto a pintar entre uno y otro.
-  const latest = useRef(params);
-  latest.current = params;
-  const update = (changes: Record<string, string | null>) => {
-    const next = new URLSearchParams(latest.current);
-    for (const [key, value] of Object.entries(changes)) {
-      if (value === null || value === '') next.delete(key);
-      else next.set(key, value);
-    }
-    latest.current = next;
-    setParams(next, { replace: true });
-  };
 
   // La búsqueda por nombre se aplica al dejar de teclear (o al enviarla); cambiarla vuelve a la página 1.
   const [draft, setDraft] = useState(filters.q);
@@ -129,9 +115,6 @@ export function useLibraryState() {
     draft,
     setDraft,
     update,
-    clear: () => {
-      latest.current = new URLSearchParams(chosen === 'map' ? { view: 'map' } : {});
-      setParams(latest.current, { replace: true });
-    },
+    clear: () => replace(new URLSearchParams(chosen === 'map' ? { view: 'map' } : {})),
   };
 }

@@ -78,6 +78,8 @@ const Health = z.strictObject({
     routingEngine: z.boolean(),
     weatherProvider: z.boolean(),
   }),
+  /** Modo demostración (D-36): la web oculta o explica lo restringido; quien decide es el servidor. */
+  demoMode: z.boolean(),
 });
 
 const Items = <T extends z.ZodType>(t: T) => z.strictObject({ items: z.array(t) });
@@ -91,25 +93,25 @@ const RAW = [
 
   // ================= Acceso =================
   { id: 'register', method: 'POST', path: '/auth/register', tag: 'Acceso', summary: 'Solicitar el alta con código de invitación', roles: ['public'],
-    body: A.RegisterRequest, response: { status: 202, schema: A.RegisterResponse }, errors: ['REGISTRATION_FAILED'], delivery: 1, audited: true,
+    body: A.RegisterRequest, response: { status: 202, schema: A.RegisterResponse }, errors: ['REGISTRATION_FAILED', 'DEMO_RESTRICTED'], delivery: 1, audited: true,
     notes: 'Código inválido y correo ya registrado devuelven el mismo REGISTRATION_FAILED. Nunca concede rol (RN-25): crea una cuenta pendiente, sin sesión. Límite de peticiones por IP y operación: 429 RATE_LIMITED con retryAfterSeconds.' },
   { id: 'login', method: 'POST', path: '/auth/login', tag: 'Acceso', summary: 'Iniciar sesión (cookie de sesión + token CSRF)', roles: ['public'],
     body: A.LoginRequest, response: { status: 200, schema: A.LoginResponse }, errors: ['INVALID_CREDENTIALS', 'ACCOUNT_LOCKED', 'ACCOUNT_DISABLED', 'ACCOUNT_REJECTED'], delivery: 1,
-    notes: 'Una cuenta pendiente SÍ inicia sesión: la respuesta trae nextStep = awaiting-approval y no puede llamar a nada más que /auth/me y /auth/logout.' },
+    notes: 'Una cuenta pendiente SÍ inicia sesión: la respuesta trae nextStep = awaiting-approval y no puede llamar a nada más que /auth/me y /auth/logout. Límite de peticiones por IP, antes de comprobar la contraseña: 429 RATE_LIMITED con retryAfterSeconds.' },
   { id: 'logout', method: 'POST', path: '/auth/logout', tag: 'Acceso', summary: 'Cerrar sesión', roles: SESSION, response: { status: 204 }, delivery: 1 },
   { id: 'getMe', method: 'GET', path: '/auth/me', tag: 'Acceso', summary: 'Usuario de la sesión actual y a dónde debe ir la web', roles: SESSION,
     response: { status: 200, schema: A.MeResponse }, errors: ['SESSION_EXPIRED'], delivery: 1 },
   { id: 'updateMe', method: 'PATCH', path: '/auth/me', tag: 'Acceso', summary: 'Cambiar nombre visible o idioma', roles: ALL,
-    body: A.UpdateMeRequest, response: { status: 200, schema: A.MeResponse }, delivery: 1,
+    body: A.UpdateMeRequest, response: { status: 200, schema: A.MeResponse }, errors: ['DEMO_RESTRICTED'], delivery: 1,
     notes: '`locale` es el idioma de la cuenta: el de los correos y el inicial de la web. El rol y el correo no se cambian aquí (cuerpo estricto: `VALIDATION_FAILED`).' },
   { id: 'changePassword', method: 'POST', path: '/auth/password/change', tag: 'Acceso', summary: 'Cambiar la contraseña (cierra las demás sesiones)', roles: ALL,
-    body: A.ChangePasswordRequest, response: { status: 204 }, errors: ['INVALID_CREDENTIALS', 'ACCOUNT_LOCKED'], delivery: 1, audited: true,
+    body: A.ChangePasswordRequest, response: { status: 204 }, errors: ['INVALID_CREDENTIALS', 'ACCOUNT_LOCKED', 'DEMO_RESTRICTED'], delivery: 1, audited: true,
     notes: 'Mantiene la sesión actual y cierra todas las demás. Una contraseña actual errónea responde `INVALID_CREDENTIALS` y cuenta como intento fallido, con el mismo bloqueo que el inicio de sesión (`ACCOUNT_LOCKED` con retryAfterSeconds).' },
   { id: 'forgotPassword', method: 'POST', path: '/auth/password/forgot', tag: 'Acceso', summary: 'Pedir enlace para restablecer contraseña', roles: ['public'],
-    body: A.ForgotPasswordRequest, response: { status: 202, schema: Ok }, delivery: 1, audited: false,
+    body: A.ForgotPasswordRequest, response: { status: 202, schema: Ok }, errors: ['DEMO_RESTRICTED'], delivery: 1, audited: false,
     notes: 'Responde siempre 202, exista o no el correo. Envía por el puerto Mailer un enlace con un token de un solo uso que caduca en 1 h (auth_request_password_reset; máx. 3 por hora y cuenta). El enlace es PUBLIC_BASE_URL/reset-password#token=<token>: el token viaja en el fragmento, que el navegador no envía al servidor. Límite de peticiones por IP y operación: 429 RATE_LIMITED con retryAfterSeconds.' },
   { id: 'resetPassword', method: 'POST', path: '/auth/password/reset', tag: 'Acceso', summary: 'Restablecer la contraseña con el token recibido', roles: ['public'],
-    body: A.ResetPasswordRequest, response: { status: 204 }, errors: ['INVALID_RESET_TOKEN'], delivery: 1, audited: true,
+    body: A.ResetPasswordRequest, response: { status: 204 }, errors: ['INVALID_RESET_TOKEN', 'DEMO_RESTRICTED'], delivery: 1, audited: true,
     notes: 'Cierra todas las sesiones y quita el bloqueo por intentos (auth_consume_password_reset). Token inexistente, usado, caducado o mal formado (también demasiado corto o largo): el mismo error 422 INVALID_RESET_TOKEN. La contraseña nueva cumple el mismo esquema que la del registro; si no lo cumple, 400 VALIDATION_FAILED y el token no se consume. Límite de peticiones por IP y operación: 429 RATE_LIMITED con retryAfterSeconds.' },
 
   // ================= Organización =================
@@ -202,7 +204,7 @@ const RAW = [
 
   // ================= Archivos =================
   { id: 'uploadFile', method: 'POST', path: '/files', tag: 'Archivos', summary: 'Subir un certificado (PDF/JPG/PNG) o un GPX/KML', roles: ALL,
-    multipart: F.UploadFileFields, response: { status: 201, schema: F.FileRef }, errors: ['FILE_TOO_LARGE', 'UNSUPPORTED_FILE_TYPE', 'INVALID_FILE_CONTENT'], delivery: 1,
+    multipart: F.UploadFileFields, response: { status: 201, schema: F.FileRef }, errors: ['FILE_TOO_LARGE', 'UNSUPPORTED_FILE_TYPE', 'INVALID_FILE_CONTENT', 'DEMO_RESTRICTED'], delivery: 1,
     notes: 'purpose = certificate: solo rescatista (el coordinador y el administrador reciben FORBIDDEN); el archivo queda a nombre de quien lo sube y no se puede ver más que con `getCertificateLink`. purpose = route_import: quien puede crear rutas o puntos. Máx. 10 MB; el tipo se comprueba por contenido.' },
 
   // ================= Equipos =================
@@ -330,12 +332,12 @@ const RAW = [
     response: { status: 200, schema: P.MyProfile }, delivery: 1,
     notes: 'Contacto y sensibles se leen cada uno de su tabla (INV-32). Enmascarado: el documento deja los dos últimos caracteres (`•••••••8Z`) y la dirección es `•••••, <código postal> <localidad> (<país>)`. `missingFields` dice qué falta para el alta.' },
   { id: 'updateMyProfile', method: 'PATCH', path: '/my/profile', tag: 'Perfil', summary: 'Rellenar el alta o corregir mis datos', roles: ['rescuer'],
-    body: P.UpdateMyProfileRequest, response: { status: 200, schema: P.MyProfile }, errors: ['INVALID_DOCUMENT', 'DOCUMENT_ALREADY_REGISTERED'], delivery: 1, audited: true,
+    body: P.UpdateMyProfileRequest, response: { status: 200, schema: P.MyProfile }, errors: ['INVALID_DOCUMENT', 'DOCUMENT_ALREADY_REGISTERED', 'DEMO_RESTRICTED'], delivery: 1, audited: true,
     notes: 'Actualización parcial. `document` y `address` van completos y cifrados (AES-256-GCM); el primer documento exige también la dirección y al revés (`VALIDATION_FAILED`). El perfil pasa a `complete` en cuanto no falta nada, y `getMe.nextStep` deja de ser `complete-profile`. La auditoría guarda qué bloques cambiaron, nunca los valores. DOCUMENT_ALREADY_REGISTERED no revela de quién es (INV-24).' },
   { id: 'getMySensitive', method: 'GET', path: '/my/profile/sensitive', tag: 'Perfil', summary: 'Ver mi documento y dirección sin enmascarar', roles: ['rescuer'],
     response: { status: 200, schema: P.MySensitive }, delivery: 1, notes: 'Cache-Control: no-store.' },
   { id: 'deleteMyData', method: 'DELETE', path: '/my/profile', tag: 'Perfil', summary: 'Eliminar mis datos (el historial queda anonimizado)', roles: ['rescuer'],
-    body: P.DeleteMyDataRequest, response: { status: 204 }, errors: ['INVALID_CREDENTIALS'], delivery: 1, audited: true,
+    body: P.DeleteMyDataRequest, response: { status: 204 }, errors: ['INVALID_CREDENTIALS', 'DEMO_RESTRICTED'], delivery: 1, audited: true,
     notes: 'Irreversible (RF-812, INV-22, doc 03 §8.10). Con la contraseña errónea, `INVALID_CREDENTIALS` y no se borra nada. Borra nombre, contacto, documento, dirección, habilidades y certificados (los archivos, del almacenamiento al confirmar, D-P6); anonimiza el correo y el nombre visible, quita el alias (D-P1), desactiva la cuenta y cierra sus sesiones (la respuesta borra la cookie). Las ofertas pendientes pasan a retiradas (D-P5); las demás participaciones se conservan con `participated`, y en las listas la persona sale con `anonymized: true`. Deja la fila `personal_data_deleted`, sin los datos.' },
   { id: 'exportMyData', method: 'GET', path: '/my/data-export', tag: 'Perfil', summary: 'Descargar mis datos (JSON)', roles: ['rescuer'],
     response: { status: 200, file: 'application/json' }, delivery: 1,
@@ -362,7 +364,7 @@ const RAW = [
     query: AD.ListSignupRequestsQuery, response: { status: 200, schema: AD.SignupRequestsPage }, delivery: 1,
     notes: 'Solo las de la organización del administrador. Por defecto las pendientes; `q` busca por correo o nombre. Más recientes primero. Cada fila lleva solo `userId`, correo, nombre, estado y fecha (Q-34): nunca teléfono, documento, dirección ni rol. `Cache-Control: no-store`.' },
   { id: 'decideSignupRequests', method: 'POST', path: '/admin/signup-requests/decide', tag: 'Administración', summary: 'Aprobar (con rol) o rechazar, también en bloque', roles: ['admin'],
-    body: AD.DecideSignupRequest, response: { status: 200, schema: AD.DecideSignupResponse }, errors: ['INVALID_STATE_TRANSITION'], delivery: 1, audited: true,
+    body: AD.DecideSignupRequest, response: { status: 200, schema: AD.DecideSignupResponse }, errors: ['INVALID_STATE_TRANSITION', 'DEMO_RESTRICTED'], delivery: 1, audited: true,
     notes: 'Atómica (D-A4): toda la selección se decide en una sola transacción y, si una persona falla, no cambia ninguna. Un id que no es una solicitud de esta organización (inexistente o de otra) da `NOT_FOUND` y no se decide nada (INV-01); una solicitud que ya no está pendiente da `INVALID_STATE_TRANSITION`. Por eso `skipped` va siempre vacío y `affected` es el número de personas decididas. Con `selection.mode = "filter"` se decide lo que cumple el filtro menos `exceptIds`. Cada persona deja su fila de auditoría (`signup_approved` / `signup_rejected`).' },
   { id: 'listUsers', method: 'GET', path: '/admin/users', tag: 'Administración', summary: 'Usuarios de la organización', roles: ['admin'],
     query: AD.ListUsersQuery, response: { status: 200, schema: AD.UsersPage }, delivery: 1,
@@ -371,7 +373,7 @@ const RAW = [
     params: p.user, response: { status: 200, schema: AD.AdminUserDetail }, delivery: 1,
     notes: 'Sin documento ni dirección (regla 3; van por `readUserSensitive`). Los certificados se abren con `getCertificateLink`, que deja registro. Una persona de otra organización o inexistente da `NOT_FOUND`.' },
   { id: 'updateUser', method: 'PATCH', path: '/admin/users/{userId}', tag: 'Administración', summary: 'Cambiar rol, desactivar o reactivar', roles: ['admin'],
-    params: p.user, body: AD.UpdateUserRequest, response: { status: 200, schema: AD.AdminUserDetail }, errors: ['COORDINATOR_HAS_MISSIONS', 'LAST_ADMIN', 'INVALID_STATE_TRANSITION'], delivery: 1, audited: true,
+    params: p.user, body: AD.UpdateUserRequest, response: { status: 200, schema: AD.AdminUserDetail }, errors: ['COORDINATOR_HAS_MISSIONS', 'LAST_ADMIN', 'INVALID_STATE_TRANSITION', 'DEMO_RESTRICTED'], delivery: 1, audited: true,
     notes: 'Cambiar el rol de un coordinador, o desactivarlo, cuando es responsable de misiones no cerradas exige `reassignMissionsTo` (otro coordinador activo; RN-11). Sin él, `COORDINATOR_HAS_MISSIONS` con `details.missionIds`; con un destino no válido, `VALIDATION_FAILED` con `path = reassignMissionsTo`. Las misiones cerradas no cambian (INV-11). `LAST_ADMIN` sale al quitar el rol o desactivar al último administrador activo. Pasar a rescatista crea un perfil incompleto si no lo tenía. Reactivar solo vale para cuentas desactivadas; un cambio que no cambia nada da `INVALID_STATE_TRANSITION`. Cada cambio deja su línea de auditoría (`role_changed`, `account_disabled`, `account_active`).' },
   { id: 'readUserSensitive', method: 'POST', path: '/admin/users/{userId}/sensitive', tag: 'Administración', summary: 'Leer documento y dirección (auditado)', roles: ['admin'],
     params: p.user, response: { status: 200, schema: AD.SensitiveRead }, delivery: 1, audited: true,
@@ -383,10 +385,10 @@ const RAW = [
     query: AD.ListAuditLogQuery, response: { status: 200, schema: AD.AuditLogPage }, delivery: 1,
     notes: 'Solo las acciones de `AuditAction` (accesos a datos personales y cambios de cuenta, D-P7); las de misiones, rutas y equipos están en sus historiales. `onlyAccessToPersonalData` deja `sensitive_data_read` y `certificate_opened`; `userId` filtra por el sujeto de los datos; `from` y `to` incluyen los extremos. Actor y sujeto por su nombre (D-AL1). Más recientes primero.' },
   { id: 'getInviteCode', method: 'GET', path: '/admin/invite-code', tag: 'Administración', summary: 'Ver el código de invitación', roles: ['admin'],
-    response: { status: 200, schema: AD.InviteCodeResponse }, delivery: 1,
+    response: { status: 200, schema: AD.InviteCodeResponse }, errors: ['DEMO_RESTRICTED'], delivery: 1,
     notes: 'El código vigente de la organización del administrador (D-A6): ningún otro rol lo ve y no sale en ningún listado ni en el historial. `Cache-Control: no-store`.' },
   { id: 'rotateInviteCode', method: 'POST', path: '/admin/invite-code/rotate', tag: 'Administración', summary: 'Regenerar el código de invitación', roles: ['admin'],
-    body: Empty, response: { status: 200, schema: AD.InviteCodeResponse }, delivery: 1, audited: true,
+    body: Empty, response: { status: 200, schema: AD.InviteCodeResponse }, errors: ['DEMO_RESTRICTED'], delivery: 1, audited: true,
     notes: 'Genera un código nuevo (16 letras y cifras sin caracteres ambiguos, en grupos de 4) que invalida el anterior en el acto (D-A5). Deja la fila de auditoría `invite_code_rotated` sin el código. `Cache-Control: no-store`.' },
 ] as const satisfies readonly Omit<Endpoint, 'milestone'>[];
 

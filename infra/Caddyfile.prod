@@ -1,0 +1,25 @@
+# Caddy de producción (H7, S4): HTTPS con certificado automático (Let's Encrypt) para el dominio de `SITE_ADDRESS`, y el puerto 80 solo para la
+# validación del certificado y la redirección a HTTPS. Cabeceras y rutas, las mismas que en local (`site.caddy`).
+# El certificado y la cuenta ACME viven en el volumen `caddy-data`: perderlo a menudo agota el límite de emisiones de Let's Encrypt.
+{
+	admin off
+}
+
+import site.caddy
+
+{$SITE_ADDRESS} {
+	# Un año, sin `includeSubDomains` ni `preload`: el dominio puede tener otros usos y `preload` no se deshace fácilmente.
+	header Strict-Transport-Security "max-age=31536000"
+	import onway_site
+}
+
+# Solo para la comprobación de salud del contenedor (compose.yml): no sale de él.
+http://:8080 {
+	bind 127.0.0.1
+	handle /api/v1/health {
+		reverse_proxy api:3000
+	}
+	handle {
+		respond 404
+	}
+}

@@ -6,6 +6,7 @@ import { ClockModule } from './clock/clock.module.js';
 import { CommonModule } from './common/common.module.js';
 import type { DbConnection } from './db/config.js';
 import { DatabaseModule } from './db/database.module.js';
+import { DemoModule } from './demo/demo.module.js';
 import { FilesModule, type FilesOptions } from './files/files.module.js';
 import { GeoModule, type GeoOptions } from './geo/geo.module.js';
 import { RoutingModule, type RoutingOptions } from './routing/routing.module.js';
@@ -32,6 +33,8 @@ export interface AppOptions {
   /** Secret and lifetime of sessions (D-H0-07, D-H0-08). */
   identity: IdentityOptions;
   clock?: Clock;
+  /** Public demonstration with shared accounts (D-36): refuses what would spoil them. Off by default; `main.ts` reads `DEMO_MODE`. */
+  demoMode?: boolean;
   /** Altitude source, address search and the per-user altitude limit. Without them the test implementations answer; `main.ts` passes the real ones. */
   geo?: GeoOptions;
   routing?: RoutingOptions;
@@ -56,6 +59,7 @@ export class AppModule {
       module: AppModule,
       imports: [
         ClockModule.register(options.clock),
+        DemoModule.register(options.demoMode),
         MailModule.register(options.mail),
         GeoModule.register(options.geo),
         RoutingModule.register(options.routing),

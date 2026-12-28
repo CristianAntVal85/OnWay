@@ -43,7 +43,13 @@ describe('sin recursos externos', () => {
   });
 
   it('la CSP de Caddy admite esos mismos anfitriones en img-src y connect-src, y ninguno más', () => {
-    const caddyfile = readFileSync(join(ROOT, '../../infra/Caddyfile'), 'utf8');
+    // Una sola copia, en el fragmento que importan el Caddyfile local y el de producción (H7, S4).
+    const caddyfile = readFileSync(join(ROOT, '../../infra/site.caddy'), 'utf8');
+    for (const name of ['Caddyfile', 'Caddyfile.prod']) {
+      const entry = readFileSync(join(ROOT, '../../infra', name), 'utf8');
+      expect(entry, name).toMatch(/^\s*import onway_site$/m);
+      expect(entry, name).not.toContain('Content-Security-Policy');
+    }
     const csp = /Content-Security-Policy\s+"([^"]+)"/.exec(caddyfile)?.[1];
     expect(csp).toBeTruthy();
     const directives = new Map(
