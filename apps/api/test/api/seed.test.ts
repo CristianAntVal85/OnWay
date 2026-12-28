@@ -594,4 +594,68 @@ describe('seed (T7: R-10, D-H0-17, D-H0-18)', () => {
       expect(await count(`SELECT count(*) n FROM mission_routes WHERE organization_id = $1`, [first.organizationId])).toBe(4);
     });
   });
+
+  describe('content of the published demo (DEMO_CONTENT=public, D-36)', () => {
+    const published = loadDemo(undefined, 'public');
+    // The audit is append-only: a second organization, with its own people, keeps it apart from the rest of the file.
+    const elsewhere = {
+      ...published,
+      organization: { ...published.organization, name: 'Servicio de prueba de la demo publicada' },
+      members: published.members.map((m) => ({ ...m, email: `pub-${m.email}`, profile: undefined, skills: [] })),
+      applicants: published.applicants.map((a) => ({ ...a, email: `pub-${a.email}` })),
+      missions: published.missions.map((m) => ({ ...m, volunteers: [] })),
+    };
+    let org: string;
+
+    beforeAll(async () => {
+      const { owner } = inject('database');
+      const first = await seedDemo(owner, elsewhere, options);
+      expect(first).toMatchObject({ seeded: true, missions: 3, routes: 14, missionRoutes: 11 });
+      org = first.organizationId;
+      expect(await seedDemo(owner, elsewhere, options)).toMatchObject({ seeded: false, missions: 0, routes: 0, missionRoutes: 0 });
+    });
+
+    it('stores the routes as the engine left them: generated, with one line per stretch and its road type; the version edited by hand stays edited', async () => {
+      const versions = await fixtures.query<{
+        name: string;
+        version_number: number;
+        provenance: string;
+        manually_modified: boolean;
+        status: string;
+        types: string[];
+        whole: boolean;
+        sum: number;
+        distance_m: number;
+      }>(
+        `SELECT r.name, v.version_number, v.provenance::text provenance, v.manually_modified, v.status::text status, v.distance_m::float8 distance_m,
+                array_agg(s.road_type::text ORDER BY s.position) types, sum(s.distance_m)::float8 sum,
+                sum(ST_NPoints(s.geom)) - count(*) + 1 = ST_NPoints(v.geom) whole
+           FROM route_versions v JOIN routes r ON r.id = v.route_id JOIN route_segments s ON s.version_id = v.id
+          WHERE v.organization_id = $1 GROUP BY r.name, v.id ORDER BY r.name, v.version_number`,
+        [org],
+      );
+      expect(versions).toHaveLength(15);
+      for (const v of versions) {
+        expect(v.whole).toBe(true);
+        expect(Math.abs(v.sum - v.distance_m)).toBeLessThan(2);
+      }
+      const byHand = versions.filter((v) => v.provenance !== 'generated');
+      expect(byHand).toMatchObject([{ name: 'R. Coronas - Aneto', version_number: 2, provenance: 'edited', manually_modified: true, status: 'validated', types: ['unknown'] }]);
+      expect(versions.find((v) => v.name === 'Valle de Pineta 1')!.types).toHaveLength(11);
+      expect(versions.filter((v) => v.provenance === 'generated').every((v) => !v.manually_modified && !v.types.includes('unknown'))).toBe(true);
+    });
+
+    it('puts each route in its mission from its origin, and says in the history that it was generated (INV-16)', async () => {
+      const placed = await fixtures.query<{ mission: string; route: string; origin: string }>(
+        `SELECT m.name mission, r.name route, p.name origin FROM mission_routes mr JOIN missions m ON m.id = mr.mission_id JOIN routes r ON r.id = mr.route_id
+           JOIN mission_points p ON p.id = mr.origin_point_id AND p.mission_id = m.id AND p.kind = 'origin' WHERE mr.organization_id = $1`,
+        [org],
+      );
+      const expected = published.missions.flatMap((m) => m.routes.map((r) => ({ mission: m.name, route: r.route, origin: r.origin })));
+      expect(placed).toHaveLength(11);
+      expect(placed).toEqual(expect.arrayContaining(expected));
+      expect(await count(`SELECT count(*) n FROM audit_log WHERE organization_id = $1 AND action = 'route_created' AND detail->>'source' = 'generated'`, [org])).toBe(14);
+      expect(await count(`SELECT count(*) n FROM audit_log WHERE organization_id = $1 AND action = 'route_added' AND detail->>'source' = 'generated'`, [org])).toBe(11);
+    });
+  });
 });

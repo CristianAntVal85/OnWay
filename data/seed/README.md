@@ -31,6 +31,15 @@ Equipos, con su código de tres letras (H5-equipos): Valle de Tena (Biescas, `BS
 
 **Alias (H5-equipos, Q-36).** Cada miembro lleva un alias fijo: las tres primeras letras de cada una de las tres primeras palabras de su nombre, en minúscula, más el código de su primer equipo si lo tiene. El del rescatista sale del nombre de su perfil (así que `rescatista6`, con el perfil incompleto, no lo tiene aún) y el del personal, de su nombre visible. Por ejemplo, `rescatista1` (sin equipo) es `aitlasgil`, `rescatista2` es `pilezqmur BSC` y `rescatista4` (en dos equipos) es `eleparsan BSC`; el administrador es `marsolvid`. Es lo que ve un rescatista en lugar del nombre del coordinador responsable. El comando `seed` los fija si faltan y no cambia los que existen.
 
+## Contenido de la demo publicada
+
+Con `DEMO_CONTENT=public` la semilla cambia las misiones y rutas de este archivo por las de `public-demo/`; cuentas y equipos son los mismos. Lo ponen los scripts del servidor (`infra/scripts/prod-env.sh`). En local, el E2E y el CI siguen las sintéticas de abajo, de las que dependen las pruebas.
+
+- `content.json`: tres misiones ficticias (dos en planificación y una activa, con el equipo `TRL` y `rescatista2` ofrecido) y 14 rutas. No hay ninguna misión cerrada: el historial de los rescatistas sale vacío.
+- `lines/*.json`: el trazado de cada versión, con el tipo de vía de cada tramo y sin altitudes, que mide el servidor (RN-10). Son rutas calculadas con el motor de OnWay, y una recortada a mano. Derivan de datos de © OpenStreetMap contributors (ODbL 1.0).
+
+La semilla solo añade. Para quitar las misiones y rutas anteriores de una pila en marcha hay que reiniciarla con `infra/scripts/demo-reset.sh`.
+
 ## Misiones (H1)
 
 Tres misiones inventadas en el Pirineo central, una por estado, todas con «ficticio» en el nombre. Las crea el comando `seed` como las crearía la aplicación (misma altitud calculada por el servidor, mismas filas de historial: `mission_created`, `point_added`, `mission_activated`, `mission_closed`). Se crean si no existen por nombre, así que una pila sembrada antes de H1 las recibe en el siguiente `up`.

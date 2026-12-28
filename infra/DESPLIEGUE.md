@@ -61,6 +61,8 @@ Para usar `docker compose` a mano (`ps`, `logs`…) o repetir el humo (`infra/sc
 
 ## Reinicio nocturno
 
+Las misiones y rutas de la demo son las de `data/seed/public-demo`. La semilla solo añade: tras un despliegue que las cambie, `infra/scripts/demo-reset.sh` quita las anteriores (o se espera al reinicio de la noche).
+
 `demo-reset.sh` borra los volúmenes `db-data` y `files` y vuelve a sembrar; conserva las claves, el mapa y los datos del motor. Cierra todas las sesiones y la demo no responde durante cerca de un minuto. Se niega si la pila no está en modo demostración. Corre a las 04:00 (hora de Madrid); un fallo aparece en `systemctl --failed` y `journalctl -u onway-demo-reset`.
 
 ## Copia y restauración

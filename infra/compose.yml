@@ -196,6 +196,8 @@ services:
       <<: *db-env
       DB_OWNER_PASSWORD_FILE: /run/onway/owner/password
       ELEVATION_DEM_DIR: /geodata/dem
+      # Vacío: misiones y rutas sintéticas (pruebas). `public`: las de la demo publicada (lo pone infra/scripts/prod-env.sh).
+      DEMO_CONTENT: ${DEMO_CONTENT:-}
       # La semilla cifra los perfiles de demostración con las mismas claves que la API (H5-perfil).
       SENSITIVE_KEY_FILE: /run/onway/sensitive/key
       DOCUMENT_HASH_KEY_FILE: /run/onway/fingerprint/key

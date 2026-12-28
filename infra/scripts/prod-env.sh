@@ -11,6 +11,8 @@ if [ -r "$ONWAY_ENV_FILE" ]; then
   set +a
 fi
 export COMPOSE_FILE="${COMPOSE_FILE:-compose.yml:infra/compose.prod.yml}"
+# Misiones y rutas de la demo publicada (`data/seed/public-demo`): las leen la semilla y `smoke.sh`.
+export DEMO_CONTENT="${DEMO_CONTENT:-public}"
 # Siempre el commit actual: una terminal con este entorno ya cargado no debe arrastrar la versión de antes de un despliegue.
 ONWAY_VERSION="$(git -C "$ONWAY_ROOT" rev-parse HEAD)"
 export ONWAY_VERSION

@@ -1,6 +1,6 @@
 import { readFileSync } from 'node:fs';
 import { describe, expect, it } from 'vitest';
-import { Demo, loadDemo, resolveSeedFile } from '../../src/seed/demo.js';
+import { Demo, loadDemo, loadLine, resolveSeedFile } from '../../src/seed/demo.js';
 
 const raw = () => JSON.parse(readFileSync(resolveSeedFile(), 'utf8')) as Record<string, unknown>;
 
@@ -166,5 +166,49 @@ describe('data/seed/demo.json (D-H0-18, R-10)', () => {
       ).success,
     ).toBe(false);
     expect(Demo.safeParse({ ...raw(), members: members.map((m) => (m.key === 'admin' ? { ...m, skills: [{ name: 'X', kind: 'skill' }] } : m)) }).success).toBe(false);
+  });
+});
+
+describe('data/seed/public-demo (the content of the published demo, D-36)', () => {
+  const synthetic = loadDemo();
+  const published = loadDemo(undefined, 'public');
+
+  it('keeps the people and teams and replaces every mission and route', () => {
+    expect(published.members).toEqual(synthetic.members);
+    expect(published.teams).toEqual(synthetic.teams);
+    expect(published.missions.map((m) => [m.name, m.status])).toEqual([
+      ['v46a precipitado cima posets', 'planning'],
+      ['m32a desliza 50m en glaciar Aneto', 'planning'],
+      ['v36a desprendimiento de roca golpea en cabeza', 'active'],
+    ]);
+    expect(published.routes).toHaveLength(14);
+    const old = new Set([...synthetic.missions, ...synthetic.routes].map((x) => x.name));
+    expect([...published.missions, ...published.routes].filter((x) => old.has(x.name))).toEqual([]);
+  });
+
+  it('says in every mission that it is fictitious (R-10)', () => {
+    for (const mission of published.missions) expect(mission.description).toContain('Simulacro ficticio.');
+  });
+
+  it('carries, for every version, a continuous line with its road types and no altitudes (RN-10)', () => {
+    for (const version of published.routes.flatMap((r) => r.versions)) {
+      const { vertices, stretches } = loadLine(version.line!);
+      expect(vertices.length).toBeGreaterThan(100);
+      expect(vertices.every((v) => v.length === 2)).toBe(true);
+      expect(stretches[0]!.fromIndex).toBe(0);
+      expect(stretches.at(-1)!.toIndex).toBe(vertices.length - 1);
+      for (const [i, stretch] of stretches.entries()) if (i > 0) expect(stretch.fromIndex).toBe(stretches[i - 1]!.toIndex);
+    }
+  });
+
+  it('rejects an unknown content, a version with both or no source, and an origin the mission does not have', () => {
+    expect(() => loadDemo(undefined, 'other')).toThrow(/DEMO_CONTENT/);
+    const route = published.routes[0]!;
+    const withVersion = (version: object) => ({ ...published, missions: [], routes: [{ ...route, versions: [version] }] });
+    expect(Demo.safeParse(withVersion({ line: 'renclusa-1.json', daysAgo: 1 })).success).toBe(true);
+    expect(Demo.safeParse(withVersion({ daysAgo: 1 })).success).toBe(false);
+    expect(Demo.safeParse(withVersion({ gpx: 'circo-v1.gpx', line: 'renclusa-1.json', daysAgo: 1 })).success).toBe(false);
+    const mission = published.missions[0]!;
+    expect(Demo.safeParse({ ...published, missions: [{ ...mission, routes: [{ route: route.name, origin: 'Nowhere' }] }] }).success).toBe(false);
   });
 });

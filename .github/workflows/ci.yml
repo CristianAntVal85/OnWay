@@ -149,7 +149,8 @@ jobs:
           docker compose up --wait --no-build
           infra/scripts/demo-reset.sh
           [ "$(rows)" = 0 ]
-          infra/scripts/smoke.sh
+          # Los scripts del servidor siembran las misiones y rutas de la demo publicada.
+          DEMO_CONTENT=public infra/scripts/smoke.sh
 
       - name: Encrypted backup, restored into an empty stack
         run: |
@@ -161,7 +162,7 @@ jobs:
           if infra/scripts/restore.sh "$RUNNER_TEMP"/backups/onway-*; then echo "it must refuse a stack with data"; exit 1; fi
           docker compose down -v
           infra/scripts/restore.sh "$RUNNER_TEMP"/backups/onway-* "$RUNNER_TEMP/secrets.gpg"
-          infra/scripts/smoke.sh
+          DEMO_CONTENT=public infra/scripts/smoke.sh
 
       - name: Service logs (on failure)
         if: failure()

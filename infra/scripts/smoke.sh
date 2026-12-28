@@ -6,6 +6,7 @@
 # Y la privacidad (H6): historial de rescatista4, registro de accesos de rescatista1 y la lectura auditada del administrador. No registra ninguna cuenta ni
 # envía ningún correo (el correo del `forgotPassword` no existe); solo deja en el registro de accesos la línea de esa lectura.
 # En modo demostración (D-36) comprueba que el código de invitación, `register` y `forgotPassword` respondan DEMO_RESTRICTED.
+# Con DEMO_CONTENT=public (lo exporta prod-env.sh) espera las misiones y rutas de la demo publicada (data/seed/public-demo) en vez de las sintéticas.
 # Uso (desde la raíz del repositorio): infra/scripts/smoke.sh [URL]   (por defecto http://localhost:8080)
 # La contraseña es la ficticia y pública de data/seed/demo.json (R-10); no hay ninguna otra.
 # También comprueba en la base real los roles (regla inviolable 1): necesita `docker compose` y el servicio `db`;
@@ -13,6 +14,11 @@
 set -eu
 
 base="${1:-http://localhost:8080}"
+if [ "${DEMO_CONTENT:-}" = public ]; then
+  public=1 active_routes=14 active_mission='v36a desprendimiento de roca golpea en cabeza' rescuer_routes=4 unavailable_routes=0
+else
+  public=0 active_routes=5 active_mission='Simulacro ficticio · Valle de Ordesa' rescuer_routes=3 unavailable_routes=1
+fi
 seed="$(dirname "$0")/../../data/seed/demo.json"
 password="$(sed -n 's/.*"demoPassword": *"\([^"]*\)".*/\1/p' "$seed")"
 [ -n "$password" ] || { echo "demoPassword not found in $seed" >&2; exit 1; }
@@ -141,8 +147,10 @@ check_routes() {
 check_routes coordinador@example.org 200
 routes="$(curl -s -b "$jar" "$base/api/v1/routes?pageSize=50")"
 echo "$routes" | grep -Eq '"total":[0-9]+' || fail "listRoutes returned no total: $routes"
-[ "$(echo "$routes" | grep -o '"previewGeometry"' | wc -l)" -ge 5 ] || fail "listRoutes must list the 5 active demo routes: $routes"
-curl -s -b "$jar" "$base/api/v1/routes?status=archived&q=Camino%20antiguo" | grep -q 'Camino antiguo' || fail "the archived demo route is not in the archived list"
+[ "$(echo "$routes" | grep -o '"previewGeometry"' | wc -l)" -ge "$active_routes" ] || fail "listRoutes must list the $active_routes active demo routes: $routes"
+if [ "$public" = 0 ]; then
+  curl -s -b "$jar" "$base/api/v1/routes?status=archived&q=Camino%20antiguo" | grep -q 'Camino antiguo' || fail "the archived demo route is not in the archived list"
+fi
 first="$(echo "$routes" | sed -n 's/.*"items":\[{"id":"\([^"]*\)".*/\1/p')"
 [ -n "$first" ] || fail "listRoutes returned no id: $routes"
 export_file="$(curl -s -b "$jar" "$base/api/v1/routes/$first/export")"
@@ -150,27 +158,33 @@ echo "$export_file" | grep -q '<trk>' || fail "exportRoute returned no track"
 echo "$export_file" | grep -Eq '<author|@' && fail "exportRoute carries an author or an e-mail"
 check_routes admin@example.org 200
 check_routes rescatista1@example.org 403
-echo "ok  routes: coordinator lists the 5 active demo routes plus the archived one and exports one without author, administrator reads, rescuer 403"
+echo "ok  routes: coordinator lists the $active_routes active demo routes and exports one without author, administrator reads, rescuer 403"
 
-# Rutas en la misión (H4-T7): la semilla pone 4 rutas en la misión activa «Valle de Ordesa». El coordinador las ve todas (incluida la de versión
+# Rutas en la misión (H4-T7): la semilla pone 4 rutas en la misión activa. En la sintética, «Valle de Ordesa», el coordinador las ve todas (incluida la de versión
 # fijada en borrador); el rescatista solo las de versión validada fijada: 3 de las 4, y una de ellas marcada como no disponible (INV-05, RF-508).
+# En la publicada las 4 están validadas, y lo que el rescatista no ve son las misiones en planificación.
 login_as coordinador@example.org
 missions="$(curl -s -b "$jar" "$base/api/v1/missions?status=active&pageSize=50")"
-mission="$(echo "$missions" | sed -n 's/.*"id":"\([^"]*\)","name":"Simulacro ficticio · Valle de Ordesa".*/\1/p')"
+mission="$(echo "$missions" | sed -n 's/.*"id":"\([^"]*\)","name":"'"$active_mission"'".*/\1/p')"
 [ -n "$mission" ] || fail "the active demo mission is not listed: $missions"
 staff_routes="$(curl -s -b "$jar" "$base/api/v1/missions/$mission/routes")"
 [ "$(echo "$staff_routes" | grep -o '"previewGeometry"' | wc -l)" = 4 ] || fail "the coordinator must see the 4 routes of the demo mission: $staff_routes"
-echo "$staff_routes" | grep -q 'Variante de la Pradera' || fail "the coordinator does not see the route pinned to a Draft"
-echo "$staff_routes" | grep -q '"newerValidatedVersion":{' || fail "the demo mission shows no newer validated version notice"
+if [ "$public" = 0 ]; then
+  echo "$staff_routes" | grep -q 'Variante de la Pradera' || fail "the coordinator does not see the route pinned to a Draft"
+  echo "$staff_routes" | grep -q '"newerValidatedVersion":{' || fail "the demo mission shows no newer validated version notice"
+fi
 login_as rescatista1@example.org
 my_routes="$(curl -s -b "$jar" "$base/api/v1/my/missions/$mission/routes")"
-[ "$(echo "$my_routes" | grep -o '"previewGeometry"' | wc -l)" = 3 ] || fail "the rescuer must see 3 of the 4 routes of the demo mission: $my_routes"
+[ "$(echo "$my_routes" | grep -o '"previewGeometry"' | wc -l)" = "$rescuer_routes" ] || fail "the rescuer must see $rescuer_routes of the 4 routes of the demo mission: $my_routes"
 echo "$my_routes" | grep -q 'Variante de la Pradera' && fail "the rescuer sees a route whose pinned version is a Draft"
-[ "$(echo "$my_routes" | grep -o '"status":"unavailable"' | wc -l)" = 1 ] || fail "the rescuer must see exactly one route marked unavailable: $my_routes"
+if [ "$public" = 1 ]; then
+  curl -s -b "$jar" "$base/api/v1/my/missions?pageSize=50" | grep -q 'v46a precipitado' && fail "the rescuer sees a mission in planning"
+fi
+[ "$(echo "$my_routes" | grep -o '"status":"unavailable"' | wc -l)" = "$unavailable_routes" ] || fail "the rescuer must see $unavailable_routes routes marked unavailable: $my_routes"
 echo "$my_routes" | grep -Eq '"note"|validatedBy' && fail "the rescuer's routes carry a note or who validated"
-echo "ok  demo mission: coordinator sees its 4 routes, rescuer sees 3 (one marked unavailable) and not the Draft"
+echo "ok  demo mission: coordinator sees its 4 routes, rescuer sees $rescuer_routes ($unavailable_routes marked unavailable) and no Draft"
 
-# Voluntarios (H6-voluntariado): la semilla asigna el equipo BNS a la misión activa (sus miembros, aceptados) y deja a rescatista2 ofrecido.
+# Voluntarios (H6-voluntariado): la semilla asigna un equipo a la misión activa (sus miembros, aceptados) y deja a rescatista2 ofrecido.
 # Las listas llevan solo el alias (D-35, RN-21): ni nombre ni contacto. El rescatista no lee la bandeja (403).
 login_as coordinador@example.org
 [ "$(status -b "$jar" "$base/api/v1/missions/$mission/participations?status=accepted")" = 200 ] || fail "the coordinator cannot list the participants of the demo mission"
@@ -261,14 +275,18 @@ echo "ok  teams: the coordinator lists the active teams, the 4 demo ones with th
 login_as coordinador@example.org
 closed="$(curl -s -b "$jar" "$base/api/v1/missions?status=closed&pageSize=50")"
 closed_id="$(echo "$closed" | sed -n 's/.*"id":"\([^"]*\)","name":"Simulacro ficticio · Maladeta".*/\1/p')"
-[ -n "$closed_id" ] || fail "the closed demo mission is not listed: $closed"
-attendees="$(curl -s -b "$jar" "$base/api/v1/missions/$closed_id/participations?status=accepted" | sed -n 's/.*"total":\([0-9]*\).*/\1/p')"
+# La demo publicada no tiene ninguna misión cerrada: el historial responde, vacío.
+[ -n "$closed_id" ] || [ "$public" = 1 ] || fail "the closed demo mission is not listed: $closed"
+attendees=0
+[ -z "$closed_id" ] || attendees="$(curl -s -b "$jar" "$base/api/v1/missions/$closed_id/participations?status=accepted" | sed -n 's/.*"total":\([0-9]*\).*/\1/p')"
 login_as rescatista4@example.org
 history="$(curl -s -b "$jar" "$base/api/v1/my/history?pageSize=50")"
 echo "$history" | grep -Eq '"total":[0-9]+' || fail "listMyHistory of rescatista4 returned no page: $history"
 if [ "${attendees:-0}" -gt 0 ]; then
   echo "$history" | grep -q 'Simulacro ficticio · Maladeta' || fail "listMyHistory of rescatista4 does not show «Maladeta»: $history"
   history_note="with «Maladeta»"
+elif [ "$public" = 1 ]; then
+  history_note="(the published demo has no closed mission)"
 else
   history_note="(this database predates H6: «Maladeta» has no participants)"
 fi
