@@ -38,7 +38,7 @@ El mapa (H1-T6): el extracto y sus fuentes los sirve Caddy en `/tiles/`; satéli
 
 ## Motor de rutas y trabajos (`routing-data`, `routing`, `worker`)
 
-**Motor de rutas y trabajos** (H3): `routing-data` (un solo uso, imagen Debian con osmium) baja de Geofabrik las siete regiones de los Pirineos (~1,3 GB, MD5 comprobado), las recorta a lon −1,9…3,3 / lat 42,0…43,2 (`--strategy simple`: sin nodos fuera del DEM) y convierte el DEM de OnWay al formato del motor (`build-hgt`, 12 teselas × ~43 s); `routing` es GraphHopper 11.1 con el perfil de `infra/routing/mountain.json`, grafo en el volumen `routing-graph`, sin salida a Internet, y `worker` es la misma imagen de la API con `src/worker.ts` (cola pg-boss, salud en :3001).
+**Motor de rutas y trabajos** (H3): `routing-data` (un solo uso, imagen Debian con osmium) baja de Geofabrik las siete regiones de los Pirineos (~1,3 GB, MD5 comprobado; si la instantánea fijada ya no está publicada, la última disponible), las recorta a lon −1,9…3,3 / lat 42,0…43,2 (`--strategy simple`: sin nodos fuera del DEM) y convierte el DEM de OnWay al formato del motor (`build-hgt`, 12 teselas × ~43 s); `routing` es GraphHopper 11.1 con el perfil de `infra/routing/mountain.json`, grafo en el volumen `routing-graph`, sin salida a Internet, y `worker` es la misma imagen de la API con `src/worker.ts` (cola pg-boss, salud en :3001).
 
 Sin red de caminos el motor queda en reposo sano y la API responde `ROUTING_UNAVAILABLE`; tras bajarla hay que reiniciar `routing` (`docker compose restart routing`).
 
