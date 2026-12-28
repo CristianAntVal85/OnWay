@@ -27,6 +27,14 @@ function dropPrivateData(client: QueryClient): void {
   client.removeQueries({ predicate: ({ queryKey }) => queryKey[0] !== SESSION_KEY[0] && queryKey[0] !== DEMO_MODE_KEY[0] });
 }
 
+/**
+ * Actualiza los datos de quien está dentro. Una respuesta que llega cuando la sesión ya se cerró, o cuando ha entrado otra persona,
+ * se descarta: solo `login` y `getMe` pueden abrir la sesión en la web.
+ */
+function refreshUser(client: QueryClient, user: SessionUser): void {
+  client.setQueryData<SessionState>(SESSION_KEY, (current) => (current?.status === 'authenticated' && current.user.id === user.id ? authenticated(user) : current));
+}
+
 /** ¿Este error significa «ya no hay sesión válida»? */
 export function endsSession(error: unknown): error is ApiError {
   return error instanceof ApiError && (error.code === 'UNAUTHENTICATED' || error.code === 'SESSION_EXPIRED');
@@ -105,7 +113,7 @@ export function useRefreshSelf() {
     try {
       const { user } = await api.getMe();
       go(user);
-      queryClient.setQueryData(SESSION_KEY, authenticated(user));
+      refreshUser(queryClient, user);
     } catch {
       await queryClient.invalidateQueries({ queryKey: SESSION_KEY });
     }
@@ -168,13 +176,13 @@ export function useResetPassword() {
   });
 }
 
-/** `updateMe` (H5-perfil, D-P6): nombre visible e idioma de la cuenta. La sesión de la caché pasa a ser la que devuelve el servidor. */
+/** `updateMe` (H5-perfil, D-P6): nombre visible e idioma de la cuenta. Si la sesión sigue abierta, la caché pasa a tener lo que devuelve el servidor. */
 export function useUpdateMe() {
   const api = useApi();
   const queryClient = useQueryClient();
   return useMutation({
     mutationFn: (body: OperationInput<'updateMe'>['body']) => api.updateMe({ body }),
-    onSuccess: ({ user }) => queryClient.setQueryData(SESSION_KEY, authenticated(user)),
+    onSuccess: ({ user }) => refreshUser(queryClient, user),
   });
 }
 
