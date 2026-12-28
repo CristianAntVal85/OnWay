@@ -1,0 +1,298 @@
+{
+  "notice": "DATOS FICTICIOS. Misiones inventadas para la demostración pública (R-10). Rutas calculadas con OnWay sobre datos de © OpenStreetMap contributors (ODbL 1.0). Prohibido usarlas en rescates reales.",
+  "missions": [
+    {
+      "name": "v46a precipitado cima posets",
+      "description": "Varón 46 años se precipita +- 10 metros por las inmediaciones de la cima posets. Simulacro ficticio.",
+      "status": "planning",
+      "coordinator": "coordinator-fr",
+      "target": {
+        "lat": 42.654608,
+        "lon": 0.435242
+      },
+      "points": [
+        {
+          "kind": "origin",
+          "name": "Parking a Posets desde Eriste",
+          "lat": 42.614041,
+          "lon": 0.478418
+        },
+        {
+          "kind": "origin",
+          "name": "Borda de Viadós",
+          "lat": 42.660634,
+          "lon": 0.385448
+        }
+      ],
+      "routes": [
+        {
+          "route": "Eriste – Posets 1",
+          "origin": "Parking a Posets desde Eriste"
+        },
+        {
+          "route": "Eriste – Posets 2",
+          "origin": "Parking a Posets desde Eriste"
+        },
+        {
+          "route": "Viadós – Posets 1",
+          "origin": "Borda de Viadós"
+        },
+        {
+          "route": "Viadós – Posets 2",
+          "origin": "Borda de Viadós"
+        }
+      ]
+    },
+    {
+      "name": "m32a desliza 50m en glaciar Aneto",
+      "description": "Posible pierna rota. No puede andar. Simulacro ficticio.",
+      "status": "planning",
+      "coordinator": "coordinator-es",
+      "target": {
+        "lat": 42.635519,
+        "lon": 0.655871
+      },
+      "points": [
+        {
+          "kind": "origin",
+          "name": "Refugio de la Renclusa",
+          "lat": 42.669329,
+          "lon": 0.65057
+        },
+        {
+          "kind": "origin",
+          "name": "Refugio de Coronas",
+          "lat": 42.61045,
+          "lon": 0.621259
+        }
+      ],
+      "routes": [
+        {
+          "route": "R. Renclusa 1",
+          "origin": "Refugio de la Renclusa"
+        },
+        {
+          "route": "R. Renclusa 2",
+          "origin": "Refugio de la Renclusa"
+        },
+        {
+          "route": "R. Coronas - Aneto",
+          "origin": "Refugio de Coronas"
+        }
+      ]
+    },
+    {
+      "name": "v36a desprendimiento de roca golpea en cabeza",
+      "description": "Simulacro ficticio.",
+      "status": "active",
+      "coordinator": "coordinator-es",
+      "target": {
+        "lat": 42.676889,
+        "lon": 0.031693
+      },
+      "points": [
+        {
+          "kind": "origin",
+          "name": "parking ordesa",
+          "lat": 42.649266,
+          "lon": -0.058517
+        },
+        {
+          "kind": "origin",
+          "name": "Valle de Pineta",
+          "lat": 42.678425,
+          "lon": 0.085594
+        }
+      ],
+      "routes": [
+        {
+          "route": "P. Ordesa - Escupidera",
+          "origin": "parking ordesa"
+        },
+        {
+          "route": "P. Ordesa - Escupidera 2",
+          "origin": "parking ordesa"
+        },
+        {
+          "route": "Valle de Pineta 1",
+          "origin": "Valle de Pineta"
+        },
+        {
+          "route": "Valle de Pineta 2",
+          "origin": "Valle de Pineta"
+        }
+      ],
+      "teams": [
+        "TRL"
+      ],
+      "volunteers": [
+        "rescuer-2"
+      ]
+    }
+  ],
+  "routes": [
+    {
+      "name": "Circo de Piedrafita 1",
+      "coordinator": "coordinator-es",
+      "generated": true,
+      "versions": [
+        {
+          "line": "circo-de-piedrafita-1.json",
+          "daysAgo": 52
+        }
+      ]
+    },
+    {
+      "name": "Circo de Piedrafita 2",
+      "coordinator": "coordinator-es",
+      "generated": true,
+      "versions": [
+        {
+          "line": "circo-de-piedrafita-2.json",
+          "daysAgo": 52
+        }
+      ]
+    },
+    {
+      "name": "Circo de Piedrafita 3",
+      "coordinator": "coordinator-es",
+      "generated": true,
+      "versions": [
+        {
+          "line": "circo-de-piedrafita-3.json",
+          "daysAgo": 52
+        }
+      ]
+    },
+    {
+      "name": "Eriste – Posets 1",
+      "coordinator": "coordinator-es",
+      "generated": true,
+      "versions": [
+        {
+          "line": "eriste-posets-1.json",
+          "daysAgo": 43
+        }
+      ]
+    },
+    {
+      "name": "Eriste – Posets 2",
+      "coordinator": "coordinator-es",
+      "generated": true,
+      "versions": [
+        {
+          "line": "eriste-posets-2.json",
+          "daysAgo": 43
+        }
+      ]
+    },
+    {
+      "name": "Viadós – Posets 1",
+      "coordinator": "coordinator-es",
+      "generated": true,
+      "versions": [
+        {
+          "line": "viados-posets-1.json",
+          "daysAgo": 43
+        }
+      ]
+    },
+    {
+      "name": "Viadós – Posets 2",
+      "coordinator": "coordinator-es",
+      "generated": true,
+      "versions": [
+        {
+          "line": "viados-posets-2.json",
+          "daysAgo": 43
+        }
+      ]
+    },
+    {
+      "name": "R. Renclusa 1",
+      "coordinator": "coordinator-es",
+      "generated": true,
+      "versions": [
+        {
+          "line": "renclusa-1.json",
+          "daysAgo": 37
+        }
+      ]
+    },
+    {
+      "name": "R. Renclusa 2",
+      "coordinator": "coordinator-es",
+      "generated": true,
+      "versions": [
+        {
+          "line": "renclusa-2.json",
+          "daysAgo": 37
+        }
+      ]
+    },
+    {
+      "name": "P. Ordesa - Escupidera",
+      "coordinator": "coordinator-es",
+      "generated": true,
+      "versions": [
+        {
+          "line": "ordesa-escupidera-1.json",
+          "daysAgo": 37,
+          "validatedDaysAgo": 36
+        }
+      ]
+    },
+    {
+      "name": "P. Ordesa - Escupidera 2",
+      "coordinator": "coordinator-es",
+      "generated": true,
+      "versions": [
+        {
+          "line": "ordesa-escupidera-2.json",
+          "daysAgo": 37,
+          "validatedDaysAgo": 36
+        }
+      ]
+    },
+    {
+      "name": "R. Coronas - Aneto",
+      "coordinator": "coordinator-es",
+      "generated": true,
+      "versions": [
+        {
+          "line": "coronas-aneto-v1.json",
+          "daysAgo": 37
+        },
+        {
+          "line": "coronas-aneto-v2.json",
+          "daysAgo": 37,
+          "validatedDaysAgo": 37
+        }
+      ]
+    },
+    {
+      "name": "Valle de Pineta 1",
+      "coordinator": "coordinator-es",
+      "generated": true,
+      "versions": [
+        {
+          "line": "pineta-1.json",
+          "daysAgo": 37,
+          "validatedDaysAgo": 36
+        }
+      ]
+    },
+    {
+      "name": "Valle de Pineta 2",
+      "coordinator": "coordinator-es",
+      "generated": true,
+      "versions": [
+        {
+          "line": "pineta-2.json",
+          "daysAgo": 37,
+          "validatedDaysAgo": 36
+        }
+      ]
+    }
+  ]
+}
