@@ -618,7 +618,7 @@ Orden de ejecución y responsabilidades:
 
 ## 10. Datos de ejemplo
 
-Parte del proyecto (`data/seed/demo.json`, comando `pnpm --filter @onway/api seed`), siempre ficticios (R-10). Se cargan como `onway_owner`, no por la API. Cada hito añade los datos que su demostración necesita; la tabla es el objetivo de v1 y la columna «Hecho» dice lo que existe hoy y en qué hito se hizo.
+Parte del proyecto (`data/seed/demo.json`, comando `pnpm --filter @onway/api seed`), siempre ficticios (R-10). La demo publicada usa otras misiones y rutas, también ficticias (`DEMO_CONTENT=public`, `data/seed/README.md`). Se cargan como `onway_owner`, no por la API. Cada hito añade los datos que su demostración necesita; la tabla es el objetivo de v1 y la columna «Hecho» dice lo que existe hoy y en qué hito se hizo.
 
 | Dato | Cantidad | Hecho |
 |---|---|---|

@@ -10,7 +10,7 @@ Memoria entre sesiones. **Máximo 30 líneas, una idea por línea.** Lo que ya n
 - El flujo propio de `.claude/` se retiró: ahora lo pone gentle-ai. Las listas de revisión están en `docs/listas-de-revision.md`.
 
 ## Siguiente paso
-- Fusionar `fix/geofabrik-redirects` y repetir `deploy.sh origin/main` en el servidor. Después: copia de claves, reinicio nocturno, prueba de reinicio del equipo y vigilancia externa (T10, `infra/DESPLIEGUE.md`).
+- Repetir `deploy.sh origin/main` en el servidor (PR #43). Fusionar `feat/demo-real-routes` (misiones y rutas reales del motor en la demo publicada), desplegar y `demo-reset.sh`. Después: copia de claves, reinicio nocturno, prueba de reinicio del equipo y vigilancia externa (T10, `infra/DESPLIEGUE.md`).
 - En la pila `onway`, tras cambiar de rama o fusionar: `docker compose up --build` (y `down -v` para tener el historial de la semilla).
 
 ## Pendiente del usuario

@@ -1,8 +1,9 @@
 import { existsSync, readFileSync } from 'node:fs';
 import { dirname, join, resolve } from 'node:path';
 import { fileURLToPath } from 'node:url';
-import { Address, DocumentInput, Phone, SkillFields } from '@onway/contracts';
+import { Address, DocumentInput, Phone, RouteSegment, SkillFields } from '@onway/contracts';
 import { z } from 'zod';
+import type { RoadStretch } from '../routes/route-measurement.js';
 
 const EXAMPLE_ORG = /^[^@\s]+@example\.org$/i;
 const Email = z.string().max(254).regex(EXAMPLE_ORG, 'demo emails must be on example.org (RFC 2606): nothing here is real (R-10)');
@@ -67,6 +68,8 @@ const DemoMissionRoute = z.strictObject({
   route: z.string().trim().min(3).max(160),
   version: z.number().int().min(1).max(10).optional(),
   unavailable: z.boolean().default(false),
+  /** Name of the origin of the mission the route starts from. */
+  origin: z.string().trim().min(1).max(120).optional(),
 });
 
 /** A made-up mission (P4 b). Altitudes are not in the file: the seed asks the configured `ElevationProvider`, as the API does (RN-07). */
@@ -91,18 +94,28 @@ const DemoMission = z.strictObject({
   attendance: z.strictObject({ participated: z.array(Key).min(1), notParticipated: z.array(Key).default([]) }).optional(),
 });
 
-/** A made-up route (P6): its versions come from invented GPX files in `data/seed/gpx/`; altitudes and metrics are measured at seeding, like the API does (RN-10). */
+/** A made-up route (P6): its versions come from invented GPX files in `data/seed/gpx/`, or from lines of the routing engine (`loadLine`); altitudes and metrics are measured at seeding, like the API does (RN-10). */
 const DemoRoute = z.strictObject({
   name: z.string().trim().min(3).max(160),
   /** Key of a coordinator of `members`: who created and validated it. */
   coordinator: Key,
   archived: z.boolean().default(false),
+  /** Its first version was calculated by the routing engine, not imported. */
+  generated: z.boolean().default(false),
   /** Route (by name, earlier in the list) and version number this one is a copy of. */
   derivedFrom: z.strictObject({ route: z.string(), version: z.number().int().min(1) }).optional(),
   versions: z
     .array(
       z.strictObject({
-        gpx: z.string().regex(/^[a-z0-9-]+\.gpx$/),
+        /** Where the line comes from: one of the two. */
+        gpx: z
+          .string()
+          .regex(/^[a-z0-9-]+\.gpx$/)
+          .optional(),
+        line: z
+          .string()
+          .regex(/^[a-z0-9-]+\.json$/)
+          .optional(),
         /** Age of the version; the first one is the oldest. */
         daysAgo: z.number().int().min(0).max(3650),
         /** Present = the version is Validated, that many days ago (never before it was created). */
@@ -172,6 +185,7 @@ export const Demo = z
       routeNames.add(route.name.toLowerCase());
       let previous = Number.POSITIVE_INFINITY;
       for (const [v, version] of route.versions.entries()) {
+        if ((version.gpx === undefined) === (version.line === undefined)) ctx.addIssue({ code: 'custom', message: 'a version has either a gpx or a line', path: ['routes', index, 'versions', v] });
         if (version.daysAgo > previous) ctx.addIssue({ code: 'custom', message: 'versions must go from the oldest to the newest', path: ['routes', index, 'versions', v, 'daysAgo'] });
         if (version.validatedDaysAgo !== undefined && version.validatedDaysAgo > version.daysAgo)
           ctx.addIssue({ code: 'custom', message: 'a version cannot be validated before it was created', path: ['routes', index, 'versions', v, 'validatedDaysAgo'] });
@@ -210,6 +224,8 @@ export const Demo = z
           if (placed.version !== undefined && placed.version > library.versions.length)
             ctx.addIssue({ code: 'custom', message: `route ${library.name} has no version ${placed.version}`, path: ['missions', index, 'routes', r, 'version'] });
         }
+        if (placed.origin !== undefined && !mission.points.some((p) => p.kind === 'origin' && p.name === placed.origin))
+          ctx.addIssue({ code: 'custom', message: `${placed.origin} is not an origin of the mission`, path: ['missions', index, 'routes', r, 'origin'] });
         if (used.has(placed.route.toLowerCase()))
           ctx.addIssue({ code: 'custom', message: `route ${placed.route} appears twice in the mission (INV-13)`, path: ['missions', index, 'routes', r, 'route'] });
         used.add(placed.route.toLowerCase());
@@ -236,6 +252,37 @@ export function resolveSeedFile(env: Record<string, string | undefined> = proces
 /** The folder with the invented GPX files of the demo: `gpx/` next to the seed file. */
 export const gpxDirOf = (seedFile = resolveSeedFile()): string => join(dirname(seedFile), 'gpx');
 
-export function loadDemo(file = resolveSeedFile()): Demo {
-  return Demo.parse(JSON.parse(readFileSync(file, 'utf8')));
+/** What the published demo shows instead of the synthetic missions and routes: `content.json` and the lines of its routes. */
+const publicDemoDirOf = (seedFile = resolveSeedFile()): string => join(dirname(seedFile), 'public-demo');
+
+const PublicContent = z.strictObject({ notice: z.string().min(1), missions: z.array(z.unknown()).min(1), routes: z.array(z.unknown()).min(1) });
+
+/**
+ * The demo of `file`. With the content `public` (`DEMO_CONTENT=public`, set by the production scripts) its missions and routes are replaced by
+ * those of `public-demo/`; people and teams are the same. The tests and the CI depend on the synthetic ones, which stay the default.
+ */
+export function loadDemo(file = resolveSeedFile(), content = process.env.DEMO_CONTENT || 'synthetic'): Demo {
+  const base = JSON.parse(readFileSync(file, 'utf8')) as Record<string, unknown>;
+  if (content === 'synthetic') return Demo.parse(base);
+  if (content !== 'public') throw new Error(`DEMO_CONTENT must be "synthetic" or "public", got "${content}"`);
+  const { missions, routes } = PublicContent.parse(JSON.parse(readFileSync(join(publicDemoDirOf(file), 'content.json'), 'utf8')));
+  return Demo.parse({ ...base, missions, routes });
+}
+
+const LineFile = z.strictObject({
+  stretches: z.array(z.strictObject({ roadType: RouteSegment.shape.roadType, coordinates: z.array(z.tuple([z.number().min(-180).max(180), z.number().min(-90).max(90)])).min(2) })).min(1),
+});
+
+/** A line of `public-demo/lines/`: `[lon, lat]` vertices and the road type of each stretch. Each stretch starts where the previous one ends. */
+export function loadLine(name: string, seedFile = resolveSeedFile()): { vertices: [number, number][]; stretches: RoadStretch[] } {
+  const file = LineFile.parse(JSON.parse(readFileSync(join(publicDemoDirOf(seedFile), 'lines', name), 'utf8')));
+  const vertices: [number, number][] = [];
+  const stretches = file.stretches.map(({ roadType, coordinates }) => {
+    const last = vertices.at(-1);
+    const [first] = coordinates;
+    if (last && (last[0] !== first![0] || last[1] !== first![1])) throw new Error(`${name}: a stretch does not start where the previous one ends`);
+    vertices.push(...(last ? coordinates.slice(1) : coordinates));
+    return { fromIndex: vertices.length - coordinates.length, toIndex: vertices.length - 1, roadType };
+  });
+  return { vertices, stretches };
 }

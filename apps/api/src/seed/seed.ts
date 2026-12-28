@@ -14,7 +14,7 @@ import type { SensitiveKeys } from '../sensitive/config.js';
 import { DocumentFingerprint } from '../sensitive/document-fingerprint.js';
 import { SensitiveCipher } from '../sensitive/sensitive-cipher.js';
 import { demoCertificatePdf } from './demo-certificate.js';
-import { gpxDirOf, type Demo } from './demo.js';
+import { gpxDirOf, loadLine, type Demo } from './demo.js';
 
 export interface SeedResult {
   /** `false` when the organization already existed: the people and teams are then left as they are (D-H0-17). */
@@ -417,7 +417,12 @@ async function seedRoutes(pool: pg.Pool, orgId: string, demo: Demo, options: See
 
     const measured: MeasuredPath[] = [];
     try {
-      for (const version of route.versions) measured.push(await measurement.measure(parseTrack(readFileSync(join(gpxDir, version.gpx), 'utf8')).line));
+      for (const version of route.versions) {
+        if (version.line !== undefined) {
+          const { vertices, stretches } = loadLine(version.line);
+          measured.push(await measurement.measure(vertices, stretches));
+        } else measured.push(await measurement.measure(parseTrack(readFileSync(join(gpxDir, version.gpx!), 'utf8')).line));
+      }
     } catch (error) {
       if (!(error instanceof DomainError && error.code === 'OUTSIDE_COVERAGE')) throw error;
       warn(`demo route "${route.name}" skipped: no elevation source covers all its points (is the geodata volume loaded?)`);
@@ -512,24 +517,33 @@ async function seedRoutes(pool: pg.Pool, orgId: string, demo: Demo, options: See
             metrics.minElevationM,
             metrics.maxElevationM,
             metrics.maxSlopePct,
-            first && !derived ? 'imported' : 'edited',
+            first && !derived ? (route.generated ? 'generated' : 'imported') : 'edited',
             !(first && !derived),
             version.note ?? null,
             userId,
             validated ? userId : null,
           ],
         );
-        for (const segment of path.segments) {
+        for (const [stretch, segment] of path.segments.entries()) {
           await client.query(
             `INSERT INTO route_segments (organization_id, version_id, position, geom, road_type, distance_m, ascent_m, descent_m)
              VALUES ($1, $2, $3, ST_SetSRID(ST_GeomFromGeoJSON($4::text), 4326), $5, $6, $7, $8)`,
-            [orgId, versionIds[index], segment.position, geometry, segment.roadType, segment.distanceM, segment.ascentM, segment.descentM],
+            [
+              orgId,
+              versionIds[index],
+              segment.position,
+              JSON.stringify({ type: 'LineString', coordinates: path.segmentLines[stretch] }),
+              segment.roadType,
+              segment.distanceM,
+              segment.ascentM,
+              segment.descentM,
+            ],
           );
         }
         if (first && derived) {
           await audit('route_derived', version.daysAgo, { name: route.name, versionNumber: 1, fromRouteId: derived.routeId, fromVersionNumber: derived.versionNumber, geometryChanged: true });
         } else if (first) {
-          await audit('route_created', version.daysAgo, { name: route.name, versionNumber: 1, source: 'import' });
+          await audit('route_created', version.daysAgo, { name: route.name, versionNumber: 1, source: route.generated ? 'generated' : 'import' });
         } else {
           await audit('route_version_created', version.daysAgo, { name: route.name, versionNumber: index + 1, baseVersionNumber: index });
         }
@@ -594,9 +608,9 @@ async function seedMissionRoutes(pool: pg.Pool, orgId: string, demo: Demo, _opti
         const userId = (await client.query<{ id: string }>(`SELECT id FROM users WHERE email = $1`, [coordinator.email])).rows[0]!.id;
 
         await client.query(
-          `INSERT INTO mission_routes (organization_id, mission_id, route_id, pinned_version_id, status, added_by, added_at)
-           VALUES ($1, $2, $3, $4, $5, $6, clock_timestamp())`,
-          [orgId, target.mission_id, target.route_id, pinned.id, placed.unavailable ? 'unavailable' : 'added', userId],
+          `INSERT INTO mission_routes (organization_id, mission_id, route_id, pinned_version_id, origin_point_id, status, added_by, added_at)
+           VALUES ($1, $2, $3, $4, (SELECT id FROM mission_points WHERE mission_id = $2 AND kind = 'origin' AND name = $7), $5, $6, clock_timestamp())`,
+          [orgId, target.mission_id, target.route_id, pinned.id, placed.unavailable ? 'unavailable' : 'added', userId, placed.origin ?? null],
         );
         const audit = (action: string, detail: Record<string, unknown>) =>
           client.query(`INSERT INTO audit_log (organization_id, entity_type, entity_id, action, actor_user_id, detail) VALUES ($1, 'mission', $2, $3, $4, $5)`, [
@@ -606,7 +620,12 @@ async function seedMissionRoutes(pool: pg.Pool, orgId: string, demo: Demo, _opti
             userId,
             JSON.stringify(detail),
           ]);
-        await audit('route_added', { name: target.name, routeId: target.route_id, versionNumber: pinned.version_number, source: 'library' });
+        await audit('route_added', {
+          name: target.name,
+          routeId: target.route_id,
+          versionNumber: pinned.version_number,
+          source: demo.routes.find((r) => r.name === placed.route)?.generated ? 'generated' : 'library',
+        });
         if (placed.unavailable) await audit('route_marked_unavailable', { name: target.name, routeId: target.route_id });
         await client.query('COMMIT');
         created += 1;
